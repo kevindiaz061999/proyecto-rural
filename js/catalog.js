@@ -1,0 +1,124 @@
+// Catálogo de herramientas de Rural360. estado: 'listo' (tiene ruta) | 'pronto' (en desarrollo)
+// carreras: null = todas · ['medicina','enfermeria','odontologia']
+const M = 'medicina', E = 'enfermeria', O = 'odontologia';
+
+export const CARRERAS = {
+  medicina: { nombre: 'Medicina', icono: '🩺' },
+  enfermeria: { nombre: 'Enfermería', icono: '💉' },
+  odontologia: { nombre: 'Odontología', icono: '🦷' },
+};
+
+export const CATEGORIAS = [
+  { id: 'midia', nombre: 'Mi día', color: '#0ea5e9', icono: '📅', items: [
+    { id: 'agenda', nombre: 'Agenda', desc: 'Citas y controles: cumplido / no asistió', estado: 'listo', ruta: '#/agenda' },
+    { id: 'bitacora', nombre: 'Bitácora diaria', desc: 'Lo que hiciste hoy, en segundos', estado: 'listo', ruta: '#/bitacora' },
+    { id: 'produccion', nombre: 'Producción mensual', desc: 'Se arma sola con tu agenda y bitácora', estado: 'listo', ruta: '#/produccion' },
+    { id: 'countdown', nombre: 'Countdown del rural', desc: 'Días, viernes y % completado', estado: 'listo', ruta: '#/inicio' },
+    { id: 'alertas', nombre: 'Alertas al celular', desc: 'Pacientes que no llegaron a su vacuna o control', estado: 'pronto' },
+    { id: 'turnos', nombre: 'Turnos y guardias', desc: 'Calendario con recordatorio', estado: 'pronto' },
+  ]},
+  { id: 'peldi', nombre: 'PELDI', color: '#16a34a', icono: '🌱', items: [
+    { id: 'peldi-panel', nombre: 'Panel PELDI', desc: 'Embarazadas y menores de 2 años con semáforo de paquete completo', estado: 'pronto' },
+    { id: 'peldi-embarazada', nombre: 'Seguimiento de embarazada', desc: 'Captación, controles, hierro + ácido fólico, Hb', estado: 'pronto' },
+    { id: 'peldi-nino', nombre: 'Seguimiento niño < 2 años', desc: 'Crecimiento, vacunas, micronutrientes, lactancia, Registro Civil', estado: 'pronto' },
+    { id: 'peldi-matriz', nombre: 'Matriz PELDI para el distrito', desc: 'Exporta a Excel', estado: 'pronto' },
+  ]},
+  { id: 'pacientes', nombre: 'Pacientes y captación', color: '#6366f1', icono: '👥', items: [
+    { id: 'pacientes', nombre: 'Mis pacientes', desc: 'Ficha, grupos prioritarios, historial', estado: 'listo', ruta: '#/pacientes' },
+    { id: 'embarazadas', nombre: 'Embarazadas', desc: 'Captación y 8 contactos prenatales', estado: 'pronto' },
+    { id: 'nino-sano', nombre: 'Niño sano', desc: 'Controles 0–15 años', estado: 'pronto' },
+    { id: 'ecnt', nombre: 'ECNT', desc: 'HTA, diabetes: metas y control mensual', estado: 'pronto' },
+    { id: 'tamizajes', nombre: 'Tamizajes', desc: 'Neonatal, PAP/VPH, mama, visual, auditivo', estado: 'pronto' },
+    { id: 'adulto-mayor', nombre: 'Adulto mayor', desc: 'Barthel, Lawton, caídas', estado: 'pronto' },
+    { id: 'planificacion', nombre: 'Planificación familiar', desc: 'Método y próxima dosis con alerta', estado: 'pronto' },
+    { id: 'tb', nombre: 'Tuberculosis', desc: 'Sintomáticos respiratorios y DOT', estado: 'pronto' },
+    { id: 'mapa-pacientes', nombre: 'Mapa de mis pacientes', desc: 'Mapa parlante por riesgo', estado: 'pronto' },
+  ]},
+  { id: 'documentos', nombre: 'Documentos y generadores', color: '#2563eb', icono: '📄', items: [
+    { id: 'recetas', nombre: 'Recetas', desc: 'A5/A4 con tus datos y el paciente', estado: 'pronto' },
+    { id: 'certificados', nombre: 'Certificados médicos', desc: 'MSP / IESS, con o sin reposo', estado: 'pronto' },
+    { id: 'f053', nombre: 'Formulario 053', desc: 'Referencia y contrarreferencia', estado: 'pronto' },
+    { id: 'f010', nombre: 'Pedido de exámenes 010A', desc: 'Con perfiles predefinidos', estado: 'pronto' },
+    { id: 'plantillas', nombre: 'Plantillas de historia clínica', desc: 'Listas para copiar al PRAS', estado: 'pronto' },
+    { id: 'informes', nombre: 'Informes del rural', desc: 'Mensual, trimestral y final', estado: 'pronto' },
+    { id: 'tramites', nombre: 'Trámites', desc: 'Oficios, permisos, vacaciones', estado: 'pronto' },
+    { id: 'matrices', nombre: 'Matrices de seguimiento', desc: 'Excel por grupo', estado: 'pronto' },
+    { id: 'consentimientos', nombre: 'Consentimientos informados', desc: '', estado: 'pronto' },
+    { id: 'asis', nombre: 'Generador de ASIS', desc: 'Análisis situacional con tus fichas', estado: 'pronto' },
+    { id: 'kardex', nombre: 'Kardex y notas SOAPIE', desc: '', estado: 'pronto', carreras: [E] },
+  ]},
+  { id: 'buscadores', nombre: 'Buscadores y fármacos', color: '#7c3aed', icono: '🔎', items: [
+    { id: 'cie10', nombre: 'Buscador CIE-10', desc: 'Favoritos y copiar con un toque', estado: 'pronto' },
+    { id: 'cie10-obl', nombre: 'Notificación obligatoria', desc: 'CIE-10 de reporte obligatorio', estado: 'pronto' },
+    { id: 'vademecum', nombre: 'Vademécum clínico', desc: 'Adultos y niños, embarazo', estado: 'pronto' },
+    { id: 'cnmb', nombre: 'CNMB', desc: 'Cuadro Nacional de Medicamentos Básicos', estado: 'pronto' },
+    { id: 'interacciones', nombre: 'Interacciones', desc: '', estado: 'pronto' },
+  ]},
+  { id: 'calculadoras', nombre: 'Calculadoras', color: '#9333ea', icono: '🧮', items: [
+    { id: 'imc', nombre: 'IMC + FINDRISC', desc: '', estado: 'pronto' },
+    { id: 'tfg', nombre: 'Filtrado glomerular', desc: 'CKD-EPI 2021 y Cockcroft-Gault', estado: 'pronto' },
+    { id: 'hearts', nombre: 'Riesgo CV HEARTS', desc: 'OMS/OPS, el que usa el MSP', estado: 'pronto' },
+    { id: 'goteo', nombre: 'Goteo IV', desc: 'Macro y microgotero', estado: 'pronto' },
+    { id: 'diluciones', nombre: 'Diluciones', desc: 'C1V1 = C2V2', estado: 'pronto' },
+    { id: 'balance', nombre: 'Balance hídrico', desc: '', estado: 'pronto' },
+    { id: 'insulina', nombre: 'Esquema de insulina', desc: '', estado: 'pronto' },
+  ]},
+  { id: 'pediatria', nombre: 'Pediatría', color: '#ea580c', icono: '👶', items: [
+    { id: 'dosis-ped', nombre: 'Dosis pediátricas', desc: 'mg y mL por peso e indicación', estado: 'pronto' },
+    { id: 'aiepi', nombre: 'Consulta AIEPI guiada', desc: '', estado: 'pronto' },
+    { id: 'rehidratacion', nombre: 'Rehidratación A/B/C', desc: '', estado: 'pronto' },
+    { id: 'nutricional', nombre: 'Estado nutricional', desc: 'Curvas OMS', estado: 'pronto' },
+    { id: 'holliday', nombre: 'Holliday-Segar', desc: '', estado: 'pronto' },
+    { id: 'ictericia', nombre: 'Ictericia neonatal', desc: '', estado: 'pronto' },
+  ]},
+  { id: 'obstetricia', nombre: 'Obstetricia', color: '#db2777', icono: '🤰', items: [
+    { id: 'fpp', nombre: 'FPP y edad gestacional', desc: '', estado: 'pronto' },
+    { id: 'prenatal', nombre: 'Plan de controles prenatales', desc: '8 contactos con fechas', estado: 'pronto' },
+    { id: 'score-mama', nombre: 'Score MAMÁ', desc: '', estado: 'pronto' },
+    { id: 'claves', nombre: 'Claves obstétricas', desc: 'Roja, azul, amarilla', estado: 'pronto' },
+    { id: 'riesgo-obs', nombre: 'Riesgo obstétrico', desc: '', estado: 'pronto' },
+    { id: 'elegibilidad', nombre: 'Criterios de elegibilidad OMS', desc: 'Anticoncepción', estado: 'pronto' },
+  ]},
+  { id: 'vacunas', nombre: 'Vacunación', color: '#15803d', icono: '💉', items: [
+    { id: 'esquema', nombre: 'Esquema oficial vigente', desc: '', estado: 'pronto' },
+    { id: 'tarjetero', nombre: 'Tarjetero digital', desc: 'Próxima dosis y aviso de inasistencia', estado: 'pronto' },
+    { id: 'tardia', nombre: 'Vacunación tardía', desc: '', estado: 'pronto' },
+    { id: 'cadena-frio', nombre: 'Cadena de frío', desc: 'Registro de temperatura con alerta', estado: 'pronto' },
+  ]},
+  { id: 'enfermeria', nombre: 'Enfermería', color: '#0891b2', icono: '🩹', items: [
+    { id: 'pae', nombre: 'Proceso de atención (NANDA-NIC-NOC)', desc: '', estado: 'pronto', carreras: [E] },
+    { id: 'braden', nombre: 'Braden / Norton / Downton', desc: '', estado: 'pronto', carreras: [E, M] },
+    { id: 'signos', nombre: 'Signos vitales por edad', desc: '', estado: 'pronto' },
+  ]},
+  { id: 'odontologia', nombre: 'Odontología', color: '#b45309', icono: '🦷', items: [
+    { id: 'odontograma', nombre: 'Odontograma + 033', desc: 'CPOD/ceod, IHOS', estado: 'pronto', carreras: [O] },
+    { id: 'anest-dental', nombre: 'Anestésicos dentales', desc: 'Máximo de cartuchos por peso', estado: 'pronto', carreras: [O] },
+    { id: 'preventivo', nombre: 'Calendario preventivo dental', desc: 'Flúor, sellantes', estado: 'pronto', carreras: [O] },
+    { id: 'prod-odonto', nombre: 'Producción odontológica', desc: '', estado: 'pronto', carreras: [O] },
+  ]},
+  { id: 'urgencias', nombre: 'Urgencias rurales', color: '#dc2626', icono: '🚑', items: [
+    { id: 'ofidismo', nombre: 'Mordedura de serpiente', desc: '', estado: 'pronto' },
+    { id: 'rabia', nombre: 'Profilaxis antirrábica', desc: '', estado: 'pronto' },
+    { id: 'organofosforados', nombre: 'Intoxicación por organofosforados', desc: '', estado: 'pronto' },
+    { id: 'dengue', nombre: 'Dengue', desc: 'Clasificación y manejo', estado: 'pronto' },
+  ]},
+  { id: 'escalas', nombre: 'Escalas clínicas', color: '#be123c', icono: '📊', items: [
+    { id: 'escalas', nombre: '+120 escalas', desc: 'Glasgow, NEWS2, qSOFA, PHQ-9… guardadas en la ficha', estado: 'pronto' },
+  ]},
+  { id: 'rural', nombre: 'Año rural', color: '#65a30d', icono: '📍', items: [
+    { id: 'plaza', nombre: 'Mi plaza rural', desc: 'Unidad, distrito y fechas', estado: 'listo', ruta: '#/perfil' },
+    { id: 'mapa-plazas', nombre: 'Mapa de plazas', desc: 'Con experiencias del curso', estado: 'pronto' },
+    { id: 'primer-dia', nombre: 'Guía del primer día', desc: '', estado: 'pronto' },
+    { id: 'pras', nombre: 'PRAS detector', desc: 'Sube tu Excel y revisa', estado: 'pronto' },
+  ]},
+  { id: 'aprendizaje', nombre: 'Aprendizaje', color: '#0f766e', icono: '🎓', items: [
+    { id: 'biblioteca', nombre: 'Biblioteca del curso', desc: 'Módulos por carrera', estado: 'pronto' },
+    { id: 'simulacros', nombre: 'Simulacros Meducators', desc: '', estado: 'pronto' },
+    { id: 'flashcards', nombre: 'Flashcards', desc: '', estado: 'pronto' },
+  ]},
+];
+
+export function itemsPara(carrera) {
+  return CATEGORIAS.map((c) => ({ ...c, items: c.items.filter((i) => !i.carreras || !carrera || i.carreras.includes(carrera)) }))
+    .filter((c) => c.items.length);
+}

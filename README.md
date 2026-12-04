@@ -1,37 +1,31 @@
-# MEDUCATORS · La academia del futuro
+# Rural360 Meducators
 
-App web instalable (PWA) en **meducators.study**:
+App instalable (PWA) para los estudiantes del curso RURAL de Meducators: Medicina, Enfermería y Odontología.
+Funciona sin internet (IndexedDB) y se respalda en Supabase cuando hay señal.
 
-- Portada con 5 carreras: Medicina, Enfermería, Odontología, Psicología y Psicología Clínica.
-- **Simulacros gratuitos CACES 2027** (generales y mini por componente) con progreso guardado en la nube.
-- **MEDUCATORS Ferias**: concursos, mini simulacros de concurso y sorteo de becas (fase 2).
-- Registro con correo + contraseña, WhatsApp, universidad, semestre y fecha del CACES (mayo u octubre 2027).
-- **Panel /admin** para administradores y docentes: inscritos, avance, resultados, exportar contactos, editar y aprobar preguntas, crear simulacros.
+- Netlify: proyecto `rural360-meducators` → https://rural360-meducators.netlify.app
+- Plan y catálogo: `docs/PLAN-APP-RURAL.md`, `docs/CATALOGO-HERRAMIENTAS.md`
 
-## Tecnología
+## Estructura
+| Archivo | Qué es |
+|---|---|
+| `index.html`, `manifest.webmanifest`, `sw.js` | App instalable y funcionamiento sin internet |
+| `js/config.js` | URL y llave pública de Supabase (vacío = modo de prueba local, código `DEMO-360`) |
+| `js/db.js` / `js/sync.js` | Guardado local + sincronización con Supabase |
+| `js/views.js` | Pantallas: portada, acceso, inicio, pacientes, agenda, bitácora, producción, herramientas, perfil |
+| `js/admin.js` | Panel del docente: estudiantes, códigos, errores, sugerencias, versiones, avisos |
+| `js/catalog.js` | Catálogo de herramientas (listo / próximamente) |
+| `supabase/migrations/001_base.sql` | Base de datos con seguridad por usuario (RLS) |
+| `assets/logo.svg` | Logo provisional → reemplazar por el logo oficial de Meducators |
 
-- Vite + React, `vite-plugin-pwa`.
-- Supabase (Postgres + Auth). Esquema en `supabase/migrations/`.
-- Netlify (`netlify.toml`).
+## Publicar una versión nueva
+1. Subir la versión en `js/config.js` (`VERSION`), `sw.js` (`VERSION`) y `version.json`.
+2. Desplegar en Netlify (carpeta base: raíz del repositorio, sin comando de build).
+3. En el panel del docente → Versiones, escribir las notas: los estudiantes verán "Hay una actualización".
 
-## Variables de entorno
-
-```
-VITE_SUPABASE_URL=https://<ref>.supabase.co
-VITE_SUPABASE_KEY=sb_publishable_...
-```
-
-## Banco de preguntas
-
-- `data-src/{med,enf,odo}.json`: banco 2026 (simulacros finales).
-- `data-src/psicologia-ia.mjs`: primer lote de Psicología y Psicología Clínica, **borradores redactados con IA** que un docente debe aprobar en el panel.
-- `npm run seed` genera `supabase/seed/*.sql` para cargarlos.
-
-## Hacer administrador a alguien
-
-Desde el panel (si ya eres admin): Estudiantes → abrir estudiante → “Hacer admin/docente”.
-El primer admin se crea por SQL:
-
-```sql
-update public.profiles set role = 'admin' where correo = 'tu-correo@ejemplo.com';
-```
+## Base de datos
+- Supabase: proyecto **Rural360 Meducators** (organización PROYECTO RURAL, región São Paulo), ya conectado en `js/config.js`.
+- Migraciones aplicadas: `supabase/migrations/001_base.sql` y `002_seguridad_y_docente.sql`.
+- Docentes: se crean con un código de acceso con `rol = 'admin'` (desde SQL), o desde SQL:
+  `update perfiles set rol = 'admin' where correo = '<correo del docente>';`
+- En Supabase → Authentication → URL configuration: Site URL = la URL de Netlify.

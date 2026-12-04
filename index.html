@@ -1,22 +1,30 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>MEDUCATORS · La academia del futuro</title>
-  <meta name="description" content="Simulacros gratuitos CACES 2027 para Medicina, Enfermería, Odontología, Psicología y Psicología Clínica. MEDUCATORS Ferias, concursos y becas.">
-  <meta name="theme-color" content="#034c8c">
-  <link rel="icon" type="image/png" href="/icon-192.png">
-  <link rel="apple-touch-icon" href="/icon-192.png">
-  <meta property="og:title" content="MEDUCATORS · La academia del futuro">
-  <meta property="og:description" content="Simulacros gratuitos CACES 2027 y MEDUCATORS Ferias.">
-  <meta property="og:image" content="/logo.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;800&family=Source+Sans+3:wght@400;600;700&display=swap">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rural360 Meducators</title>
+  <meta name="description" content="La app del curso RURAL de Meducators para Medicina, Enfermería y Odontología.">
+  <meta name="theme-color" content="#0f2a4a">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Rural360">
+  <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.jsx"></script>
+  <div id="app" aria-live="polite">
+    <div class="splash"><img src="/assets/logo.svg" alt="" width="96" height="96"><p>Cargando Rural360…</p></div>
+  </div>
+  <div id="toast" role="status"></div>
+  <div id="update-banner" hidden>
+    <span>Hay una actualización de Rural360</span>
+    <button id="update-btn" class="btn btn-sm">Actualizar</button>
+  </div>
+  <script src="/js/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script type="module" src="/js/app.js"></script>
 </body>
 </html>

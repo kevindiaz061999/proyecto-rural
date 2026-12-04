@@ -1,0 +1,239 @@
+// Rural360 Meducators — arranque, sesión, navegación y actualizaciones
+import { kv, borrarTodoLocal } from './db.js';
+import { supa, modoLocal, iniciarSync, sincronizar, registrarError, registrarUso, enviarPendientesAdmin } from './sync.js';
+import { esc, toast, hoyISO, fmtFecha } from './ui.js';
+import * as V from './views.js';
+import { vistaAdmin } from './admin.js';
+
+const cfg = window.RURAL360_CONFIG;
+const app = document.getElementById('app');
+
+// ───────── Captura automática de errores (llegan al panel del docente) ─────────
+window.addEventListener('error', (e) => registrarError({ origen: 'auto', mensaje: String(e.message || 'Error'), detalle: `${e.filename}:${e.lineno}:${e.colno}\n${e.error?.stack || ''}`.slice(0, 4000) }));
+window.addEventListener('unhandledrejection', (e) => registrarError({ origen: 'auto', mensaje: String(e.reason?.message || e.reason || 'Promesa rechazada'), detalle: String(e.reason?.stack || '').slice(0, 4000) }));
+
+// ───────── Estado ─────────
+const ctx = {
+  modoLocal,
+  perfil: null,
+  navegar(h, reemplazar = false) { if (reemplazar) { history.replaceState(null, '', h); render(); } else location.hash = h; },
+  cuentaActiva() {
+    const p = ctx.perfil;
+    return !!p && (p.rol === 'admin' || (p.activo && (!p.vence || p.vence >= hoyISO())));
+  },
+  async ingresar(correo, clave) {
+    const { error } = await supa.auth.signInWithPassword({ email: correo, password: clave });
+    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message);
+    const previo = await kv.get('perfil');
+    const { data: { user } } = await supa.auth.getUser();
+    if (previo && user && previo.id !== user.id) { await borrarTodoLocal(); }   // otro usuario en este dispositivo
+    await cargarPerfilRemoto();
+    if (!ctx.perfil) throw new Error('Tu cuenta aún no está activada. Usa “Tengo un código de acceso”.');
+    iniciarSync();
+    ctx.navegar('#/inicio');
+  },
+  async registrar(d) {
+    if (modoLocal) {
+      if (d.codigo.trim().toUpperCase() !== cfg.CODIGO_DEMO_LOCAL) throw new Error('Código no válido');
+      ctx.perfil = { id: 'local', nombre: d.nombre, correo: d.correo, carrera: d.carrera, rol: 'estudiante', activo: true, vence: null };
+      await kv.set('perfil', ctx.perfil);
+      toast('¡Bienvenido/a a Rural360!');
+      return ctx.navegar('#/perfil');
+    }
+    // 1) crear usuario (o iniciar sesión si ya existe), 2) canjear el código
+    let { data, error } = await supa.auth.signUp({ email: d.correo, password: d.clave, options: { data: { nombre: d.nombre } } });
+    if (error && /registered/i.test(error.message)) ({ data, error } = await supa.auth.signInWithPassword({ email: d.correo, password: d.clave }));
+    if (error) throw new Error(error.message);
+    if (!data.session) throw new Error('Revisa tu correo para confirmar la cuenta y luego vuelve a ingresar el código.');
+    const r = await supa.rpc('canjear_codigo', { p_codigo: d.codigo, p_nombre: d.nombre, p_carrera: d.carrera });
+    if (r.error) { await supa.auth.signOut(); throw new Error(r.error.message); }
+    ctx.perfil = r.data; await kv.set('perfil', ctx.perfil);
+    iniciarSync();
+    toast('¡Cuenta activada! Bienvenido/a a Rural360');
+    ctx.navegar('#/perfil');
+  },
+  async guardarPerfil(cambios) {
+    const permitidos = ['nombre', 'cedula', 'telefono', 'registro_profesional', 'unidad_salud', 'distrito', 'provincia', 'canton', 'fecha_inicio', 'fecha_fin'];
+    const limpio = Object.fromEntries(permitidos.filter((k) => k in cambios).map((k) => [k, cambios[k] === '' ? null : cambios[k]]));
+    ctx.perfil = { ...ctx.perfil, ...limpio };
+    await kv.set('perfil', ctx.perfil);
+    await kv.set('perfilPendiente', limpio);
+    await subirPerfilPendiente();
+  },
+  async cerrarSesion() {
+    if (!confirm('¿Cerrar sesión? Los datos que aún no se hayan subido se perderán de este dispositivo.')) return;
+    if (supa) { await sincronizar(); await supa.auth.signOut(); }
+    await borrarTodoLocal();
+    ctx.perfil = null;
+    location.hash = '#/portada';
+    location.reload();
+  },
+  async reportarError(texto) {
+    await registrarError({ origen: 'reporte', mensaje: texto });
+    toast(navigator.onLine ? 'Gracias, reporte enviado' : 'Guardado: se enviará cuando tengas internet');
+  },
+  async enviarSugerencia(texto) {
+    if (supa && navigator.onLine) {
+      const { error } = await supa.from('sugerencias').insert({ texto });
+      if (!error) return toast('¡Gracias! Lo tomaremos en cuenta');
+    }
+    const l = (await kv.get('sugerencias')) || []; l.push(texto); await kv.set('sugerencias', l);
+    toast('Guardado: se enviará cuando tengas internet');
+  },
+  instalar() {
+    if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; return; }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    alert(ios ? 'En iPhone: toca el botón Compartir (□↑) y luego “Agregar a pantalla de inicio”.'
+      : 'Abre el menú del navegador (⋮) y elige “Instalar app” o “Agregar a pantalla de inicio”.');
+  },
+};
+
+async function cargarPerfilRemoto() {
+  const { data: { session } } = await supa.auth.getSession();
+  if (!session) return;
+  const { data, error } = await supa.from('perfiles').select('*').eq('id', session.user.id).maybeSingle();
+  if (error) return;               // sin señal u otro problema: seguimos con el perfil guardado
+  ctx.perfil = data;
+  if (data) {
+    await kv.set('perfil', data);
+    supa.from('perfiles').update({ ultimo_acceso: new Date().toISOString(), version_app: cfg.VERSION }).eq('id', data.id).then(() => {});
+  }
+}
+
+async function subirPerfilPendiente() {
+  if (!supa || !navigator.onLine || !ctx.perfil) return;
+  const pend = await kv.get('perfilPendiente');
+  if (!pend) return;
+  const { error } = await supa.from('perfiles').update(pend).eq('id', ctx.perfil.id);
+  if (!error) await kv.del('perfilPendiente');
+}
+
+async function enviarSugerenciasPendientes() {
+  if (!supa || !navigator.onLine) return;
+  const l = (await kv.get('sugerencias')) || [];
+  if (!l.length) return;
+  const { error } = await supa.from('sugerencias').insert(l.map((texto) => ({ texto })));
+  if (!error) await kv.set('sugerencias', []);
+}
+
+async function cargarAvisos() {
+  if (!supa || !navigator.onLine || !ctx.perfil) return;
+  const { data } = await supa.from('avisos').select('*').order('created_at', { ascending: false }).limit(10);
+  if (!data) return;
+  const p = ctx.perfil;
+  await kv.set('avisos', data.filter((a) => (!a.carrera || a.carrera === p.carrera) && (!a.cohorte_id || a.cohorte_id === p.cohorte_id)));
+}
+
+// ───────── Navegación ─────────
+const PUBLICAS = { portada: V.vistaPortada, ingresar: V.vistaIngresar, registro: V.vistaRegistro };
+const PRIVADAS = {
+  inicio: V.vistaInicio, pacientes: V.vistaPacientes, paciente: V.vistaPaciente, 'paciente-nuevo': V.vistaPacienteForm,
+  agenda: V.vistaAgenda, 'cita-nueva': V.vistaCitaForm, bitacora: V.vistaBitacora, produccion: V.vistaProduccion,
+  herramientas: V.vistaHerramientas, perfil: V.vistaPerfil, mas: V.vistaMas, reportar: V.vistaReportar,
+  novedades: V.vistaNovedades, admin: vistaAdmin,
+};
+const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
+const NAV = [['inicio', '🏠', 'Inicio'], ['pacientes', '👥', 'Pacientes'], ['agenda', '📅', 'Agenda'], ['herramientas', '🧰', 'Herramientas'], ['mas', '☰', 'Más']];
+
+function shell() {
+  if (document.getElementById('main')) return document.getElementById('main');
+  app.innerHTML = `
+  <header class="top">
+    <a href="#/inicio" class="top-marca"><img src="/assets/logo.svg" alt="" width="30" height="30"><span>Rural360</span><small>MEDUCATORS</small></a>
+    <span id="sync-dot" class="sync-dot" title="Estado de respaldo"></span>
+  </header>
+  <div id="banner-cuenta"></div>
+  <main id="main" tabindex="-1"></main>
+  <nav class="bottom">${NAV.map(([r, i, t]) => `<a href="#/${r}" data-r="${r}"><span>${i}</span>${t}</a>`).join('')}</nav>`;
+  return document.getElementById('main');
+}
+
+let renderId = 0;
+async function render() {
+  const id = ++renderId;
+  const [ruta, qs] = (location.hash.replace(/^#\/?/, '') || '').split('?');
+  const params = new URLSearchParams(qs || '');
+  if (!ctx.perfil) {
+    const vista = PUBLICAS[ruta] || V.vistaPortada;
+    if (!PUBLICAS[ruta] && ruta !== 'portada') history.replaceState(null, '', '#/portada');
+    app.innerHTML = '<div id="pub"></div>';
+    return vista(app.firstChild, ctx, params);
+  }
+  if (PUBLICAS[ruta] || !PRIVADAS[ruta]) return ctx.navegar('#/inicio', true);
+  const main = shell();
+  document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || (ruta === 'paciente' && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
+  const banner = document.getElementById('banner-cuenta');
+  banner.innerHTML = ctx.cuentaActiva() ? '' : `<div class="banner-vencida">Tu cuenta está vencida o suspendida: puedes ver y exportar tus datos, pero no agregar nuevos. Escribe a Meducators para renovarla.</div>`;
+  if (!ctx.cuentaActiva() && ESCRITURA.has(ruta)) return ctx.navegar('#/inicio', true);
+  try {
+    await PRIVADAS[ruta](main, ctx, params);
+  } catch (e) {
+    registrarError({ origen: 'auto', mensaje: `Vista ${ruta}: ${e.message}`, detalle: String(e.stack || '').slice(0, 4000) });
+    main.innerHTML = `<div class="vacio"><div class="vacio-ico">😵</div><p>Algo falló en esta pantalla. Ya avisamos al equipo.</p><a class="btn btn-sm" href="#/inicio">Ir al inicio</a></div>`;
+  }
+  if (id !== renderId) return;
+  if (ruta === 'inicio') {
+    const avisos = (await kv.get('avisos')) || [];
+    const vistos = (await kv.get('avisosVistos')) || [];
+    const a = avisos.find((x) => !vistos.includes(x.id));
+    if (a) {
+      const div = document.createElement('div');
+      div.className = 'card aviso-docente';
+      div.innerHTML = `<b>📣 ${esc(a.titulo)}</b><p>${esc(a.cuerpo || '')}</p><small>${fmtFecha(a.created_at.slice(0, 10))}</small><button aria-label="Cerrar">✕</button>`;
+      div.querySelector('button').onclick = async () => { await kv.set('avisosVistos', [...vistos, a.id]); div.remove(); };
+      main.prepend(div);
+    }
+  }
+  registrarUso(ruta);
+  if (!params.toString()) main.scrollTo?.(0, 0), window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', render);
+window.addEventListener('rural360:sync', (e) => {
+  const d = document.getElementById('sync-dot');
+  if (!d) return;
+  const s = e.detail;
+  d.className = 'sync-dot ' + (modoLocal ? 'local' : !navigator.onLine ? 'offline' : s.error ? 'error' : s.pendientes ? 'pend' : 'ok');
+  d.title = modoLocal ? 'Modo de prueba: solo en este dispositivo' : !navigator.onLine ? `Sin internet · ${s.pendientes} pendiente(s)` : s.error ? 'Error al sincronizar' : s.pendientes ? `${s.pendientes} pendiente(s)` : 'Todo respaldado';
+});
+window.addEventListener('online', () => { subirPerfilPendiente(); enviarSugerenciasPendientes(); enviarPendientesAdmin(); cargarAvisos(); });
+
+// ───────── Instalación y actualizaciones ─────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').then((reg) => {
+    const avisar = (w) => {
+      const b = document.getElementById('update-banner');
+      b.hidden = false;
+      document.getElementById('update-btn').onclick = () => w.postMessage('SKIP_WAITING');
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) avisar(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisar(w); });
+    });
+    setInterval(() => reg.update(), 30 * 60_000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let recargando = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recargando) { recargando = true; location.reload(); } });
+}
+
+// ───────── Arranque ─────────
+(async function iniciar() {
+  ctx.perfil = (await kv.get('perfil')) || null;
+  if (supa) {
+    const { data: { session } } = await supa.auth.getSession();
+    if (session) {
+      if (navigator.onLine) await cargarPerfilRemoto();
+      if (ctx.perfil) { iniciarSync(); subirPerfilPendiente(); enviarSugerenciasPendientes(); enviarPendientesAdmin(); cargarAvisos(); }
+    } else if (ctx.perfil && ctx.perfil.id !== 'local') {
+      ctx.perfil = null;        // sesión expirada: pedir ingresar de nuevo (los datos locales siguen ahí)
+    }
+    supa.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { const n = prompt('Escribe tu nueva contraseña (mínimo 8 caracteres)'); if (n && n.length >= 8) supa.auth.updateUser({ password: n }).then(({ error }) => toast(error ? error.message : 'Contraseña actualizada', error ? 'error' : 'ok')); } });
+  } else if (ctx.perfil) {
+    iniciarSync();
+  }
+  render();
+})();
