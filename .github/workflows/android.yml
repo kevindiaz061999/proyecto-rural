@@ -1,0 +1,71 @@
+name: App Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['www/**', 'android/**', 'capacitor.config.json', 'package.json', 'package-lock.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      TIENE_FIRMA: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Copiar la app web al proyecto Android
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Versión
+        run: echo "VERSION_NAME=$(node -p "require('./www/version.json').version")" >> "$GITHUB_ENV"
+
+      - name: APK de prueba (se instala directo en cualquier Android)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rural360-android-prueba-${{ env.VERSION_NAME }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Preparar firma de Google Play
+        if: env.TIENE_FIRMA == 'true'
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/rural360.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/rural360.jks" >> "$GITHUB_ENV"
+
+      - name: Versión firmada para Google Play (.aab)
+        if: env.TIENE_FIRMA == 'true'
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        if: env.TIENE_FIRMA == 'true'
+        with:
+          name: rural360-android-google-play-${{ env.VERSION_NAME }}
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk

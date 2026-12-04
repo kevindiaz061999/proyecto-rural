@@ -9,6 +9,8 @@ Funciona sin internet (IndexedDB) y se respalda en Supabase cuando hay señal.
 ## Estructura
 | Archivo | Qué es |
 |---|---|
+| `www/` | La app (web). Todo lo de abajo está dentro de `www/` |
+| `android/`, `ios/` | Apps nativas (Capacitor) · ver `docs/APPS-NATIVAS.md` |
 | `index.html`, `manifest.webmanifest`, `sw.js` | App instalable y funcionamiento sin internet |
 | `js/config.js` | URL y llave pública de Supabase (vacío = modo de prueba local, código `DEMO-360`) |
 | `js/db.js` / `js/sync.js` | Guardado local + sincronización con Supabase |
@@ -20,7 +22,7 @@ Funciona sin internet (IndexedDB) y se respalda en Supabase cuando hay señal.
 
 ## Publicar una versión nueva
 1. Subir la versión en `js/config.js` (`VERSION`), `sw.js` (`VERSION`) y `version.json`.
-2. Desplegar en Netlify (carpeta base: raíz del repositorio, sin comando de build).
+2. Subir a `main`: Netlify publica `www/` y GitHub Actions compila Android e iPhone.
 3. En el panel del docente → Versiones, escribir las notas: los estudiantes verán "Hay una actualización".
 
 ## Base de datos
