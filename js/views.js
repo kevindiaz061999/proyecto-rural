@@ -2,7 +2,8 @@
 import { listar, obtener, guardar, borrar, exportarTodo } from './db.js';
 import { estado as syncEstado, registrarUso, supa } from './sync.js';
 import { CATEGORIAS, CARRERAS, itemsPara } from './catalog.js';
-import { esc, toast, modal, hoyISO, fechaISO, parseFecha, fmtFecha, fmtHora, edad, formData, descargar, csv, MESES_LARGO } from './ui.js';
+import { esc, toast, modal, hoyISO, fechaISO, parseFecha, fmtFecha, fmtHora, edad, formData, descargar, csv, MESES_LARGO, plataforma } from './ui.js';
+import { kv } from './db.js';
 
 export const GRUPOS = {
   embarazada: 'Embarazada',
@@ -163,6 +164,7 @@ export async function vistaInicio(root, ctx) {
   </section>
   ${p.rol === 'admin' ? `<a class="card card-docente" href="#/admin"><span>🎓</span><div><b>Panel del docente</b><p>Estudiantes, códigos de acceso, errores, sugerencias, versiones y avisos.</p></div><i>→</i></a>` : ''}
 
+  ${!plataforma().instalada && !(await kv.get('ocultarInstalar')) ? `<div class="card instalar-banner"><span>📲</span><a href="#/instalar" style="color:inherit;text-decoration:none"><b>Instala Rural360 en tu celular</b><p>Ábrela como app, a pantalla completa y sin internet.</p></a><button id="ocultar-inst" aria-label="Ocultar">✕</button></div>` : ''}
   ${r ? `
   <section class="card countdown">
     <div class="cd-top"><span>Mi año rural</span><b>${r.pct}%</b></div>
@@ -202,6 +204,7 @@ export async function vistaInicio(root, ctx) {
   </section>
   ${estadoSyncHTML(ctx)}`;
   bindFilasCita(root, () => vistaInicio(root, ctx));
+  root.querySelector('#ocultar-inst')?.addEventListener('click', async (e) => { await kv.set('ocultarInstalar', true); e.target.closest('.card').remove(); });
 }
 
 function estadoSyncHTML(ctx) {
@@ -579,12 +582,11 @@ export function vistaMas(root, ctx) {
     <li><a href="#/reportar">🐞 Reportar un problema</a></li>
     <li><a href="#/reportar?tipo=sugerencia">💡 Sugerir una herramienta</a></li>
     <li><a href="#/novedades">✨ Qué hay de nuevo</a></li>
-    <li><button id="instalar">📲 Instalar en mi celular</button></li>
+    <li><a href="#/instalar">📲 Instalar en mi celular (iPhone / Android)</a></li>
     <li><button id="salir" class="peligro">🚪 Cerrar sesión</button></li>
   </ul>
   <p class="version">Rural360 Meducators · versión ${esc(window.RURAL360_CONFIG.VERSION)}</p>`;
   root.querySelector('#salir').onclick = () => ctx.cerrarSesion();
-  root.querySelector('#instalar').onclick = () => ctx.instalar();
 }
 
 export function vistaReportar(root, ctx, params) {
@@ -614,4 +616,47 @@ export async function vistaNovedades(root, ctx) {
     if (data?.length) lista = data;
   }
   root.querySelector('#n').innerHTML = lista.map((v) => `<section class="card"><b>Versión ${esc(v.version)}</b> <span class="muted">· ${fmtFecha(v.publicada_en.slice(0, 10))}</span><p>${esc(v.notas)}</p></section>`).join('');
+}
+
+// ───────────────────────── Instalar en iPhone / Android ─────────────────────────
+export function vistaInstalar(root, ctx, params) {
+  const pf = plataforma();
+  let tab = params.get('so') || (pf.ios ? 'ios' : 'android');
+  const pintar = () => {
+    root.innerHTML = `
+    <a href="#/mas" class="volver">← Más</a>
+    <h1>Instalar Rural360</h1>
+    ${pf.instalada ? `<div class="card ok-instalada">✅ Ya estás usando Rural360 como app instalada.</div>` : ''}
+    <div class="seg plataformas">
+      <label><input type="radio" name="so" value="ios" ${tab === 'ios' ? 'checked' : ''}><span>📱 iPhone</span></label>
+      <label><input type="radio" name="so" value="android" ${tab === 'android' ? 'checked' : ''}><span>🤖 Android</span></label>
+    </div>
+    ${tab === 'ios' ? `
+      ${pf.ios && !pf.safari ? `<p class="aviso">Estás en otro navegador. En iPhone instala desde <b>Safari</b>: copia la dirección y ábrela en Safari.</p>` : ''}
+      <ol class="pasos">
+        <li><div>Abre <b>${esc(location.host)}</b> en <b>Safari</b>.</div></li>
+        <li><div>Toca el botón <b>Compartir</b> <span class="ico-share">⬆︎</span> (abajo en el centro, o arriba en iPad).</div></li>
+        <li><div>Baja y elige <b>“Agregar a pantalla de inicio”</b>.</div></li>
+        <li><div>Toca <b>Agregar</b>. Abre Rural360 siempre desde el ícono de tu pantalla de inicio.</div></li>
+      </ol>
+      <p class="muted">Importante en iPhone: úsala desde el ícono instalado. Así tus datos quedan guardados en el teléfono y podrás recibir avisos (iOS 16.4 o superior).</p>`
+    : `
+      ${ctx.puedeInstalar() ? `<button id="inst" class="btn btn-grande">📲 Instalar ahora</button><p class="muted" style="text-align:center">O sigue los pasos:</p>` : ''}
+      <ol class="pasos">
+        <li><div>Abre <b>${esc(location.host)}</b> en <b>Google Chrome</b>.</div></li>
+        <li><div>Toca el menú <b>⋮</b> (arriba a la derecha).</div></li>
+        <li><div>Elige <b>“Instalar app”</b> o <b>“Agregar a pantalla principal”</b>.</div></li>
+        <li><div>Confirma con <b>Instalar</b>. Rural360 aparecerá junto a tus otras apps.</div></li>
+      </ol>`}
+    <section class="bloque"><h2 class="peq">¿Por qué instalarla?</h2>
+      <ul class="lista">
+        <li class="fila-simple"><span class="num">📶</span><div><b>Funciona sin internet</b><span>En el subcentro sin señal sigues registrando; se respalda cuando vuelve.</span></div></li>
+        <li class="fila-simple"><span class="num">🔔</span><div><b>Avisos al celular</b><span>Cuando un paciente no llega a su vacuna o control.</span></div></li>
+        <li class="fila-simple"><span class="num">📱</span><div><b>Pantalla completa</b><span>Se abre como cualquier otra app, sin barra del navegador.</span></div></li>
+      </ul>
+    </section>`;
+    root.querySelectorAll('[name=so]').forEach((r) => r.onchange = () => { tab = r.value; pintar(); });
+    root.querySelector('#inst')?.addEventListener('click', () => ctx.instalar());
+  };
+  pintar();
 }

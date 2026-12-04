@@ -80,11 +80,13 @@ const ctx = {
     const l = (await kv.get('sugerencias')) || []; l.push(texto); await kv.set('sugerencias', l);
     toast('Guardado: se enviará cuando tengas internet');
   },
-  instalar() {
-    if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; return; }
-    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    alert(ios ? 'En iPhone: toca el botón Compartir (□↑) y luego “Agregar a pantalla de inicio”.'
-      : 'Abre el menú del navegador (⋮) y elige “Instalar app” o “Agregar a pantalla de inicio”.');
+  puedeInstalar: () => !!deferredPrompt,
+  async instalar() {
+    if (!deferredPrompt) return ctx.navegar('#/instalar');
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (outcome === 'accepted') toast('¡Rural360 instalada!');
   },
 };
 
@@ -130,7 +132,7 @@ const PRIVADAS = {
   inicio: V.vistaInicio, pacientes: V.vistaPacientes, paciente: V.vistaPaciente, 'paciente-nuevo': V.vistaPacienteForm,
   agenda: V.vistaAgenda, 'cita-nueva': V.vistaCitaForm, bitacora: V.vistaBitacora, produccion: V.vistaProduccion,
   herramientas: V.vistaHerramientas, perfil: V.vistaPerfil, mas: V.vistaMas, reportar: V.vistaReportar,
-  novedades: V.vistaNovedades, admin: vistaAdmin,
+  novedades: V.vistaNovedades, admin: vistaAdmin, instalar: V.vistaInstalar,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
 const NAV = [['inicio', '🏠', 'Inicio'], ['pacientes', '👥', 'Pacientes'], ['agenda', '📅', 'Agenda'], ['herramientas', '🧰', 'Herramientas'], ['mas', '☰', 'Más']];
@@ -200,6 +202,7 @@ window.addEventListener('online', () => { subirPerfilPendiente(); enviarSugerenc
 // ───────── Instalación y actualizaciones ─────────
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+window.addEventListener('appinstalled', () => { deferredPrompt = null; });
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').then((reg) => {
@@ -222,6 +225,8 @@ if ('serviceWorker' in navigator) {
 
 // ───────── Arranque ─────────
 (async function iniciar() {
+  // Pide al navegador no borrar los datos locales (Safari en iPhone los borra tras días sin uso si no se pide)
+  navigator.storage?.persist?.().catch(() => {});
   ctx.perfil = (await kv.get('perfil')) || null;
   if (supa) {
     const { data: { session } } = await supa.auth.getSession();

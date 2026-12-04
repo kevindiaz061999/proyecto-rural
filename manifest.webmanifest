@@ -3,6 +3,7 @@
   "short_name": "Rural360",
   "description": "Tu año rural de principio a fin: pacientes, agenda, PELDI, alertas y herramientas para Medicina, Enfermería y Odontología.",
   "lang": "es-EC",
+  "id": "/",
   "start_url": "/#/inicio",
   "scope": "/",
   "display": "standalone",

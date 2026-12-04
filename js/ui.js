@@ -76,3 +76,13 @@ export function csv(filas) {
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   return '﻿' + [cols.map(q).join(';'), ...filas.map((f) => cols.map((c) => q(f[c])).join(';'))].join('\n');
 }
+
+// Plataforma del dispositivo (para instrucciones de instalación)
+export function plataforma() {
+  const ua = navigator.userAgent;
+  const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /android/i.test(ua);
+  const instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const safari = ios && /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
+  return { ios, android, instalada, safari };
+}
