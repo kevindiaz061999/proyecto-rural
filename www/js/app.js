@@ -4,6 +4,8 @@ import { supa, modoLocal, iniciarSync, sincronizar, registrarError, registrarUso
 import { esc, toast, hoyISO, fmtFecha } from './ui.js';
 import * as V from './views.js';
 import { vistaAdmin } from './admin.js';
+import * as PE from './peldi.js';
+import { programarAvisos, escucharToques } from './avisos.js';
 
 const cfg = window.RURAL360_CONFIG;
 const app = document.getElementById('app');
@@ -133,8 +135,10 @@ const PRIVADAS = {
   agenda: V.vistaAgenda, 'cita-nueva': V.vistaCitaForm, bitacora: V.vistaBitacora, produccion: V.vistaProduccion,
   herramientas: V.vistaHerramientas, perfil: V.vistaPerfil, mas: V.vistaMas, reportar: V.vistaReportar,
   novedades: V.vistaNovedades, admin: vistaAdmin, instalar: V.vistaInstalar,
+  peldi: PE.vistaPeldi, seguimiento: PE.vistaSeguimiento, alertas: PE.vistaAlertas, vacunas: PE.vistaVacunas, calc: PE.vistaCalc,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
+window.addEventListener('rural360:cambio', () => programarAvisos());
 const NAV = [['inicio', '🏠', 'Inicio'], ['pacientes', '👥', 'Pacientes'], ['agenda', '📅', 'Agenda'], ['herramientas', '🧰', 'Herramientas'], ['mas', '☰', 'Más']];
 
 function shell() {
@@ -163,7 +167,7 @@ async function render() {
   }
   if (PUBLICAS[ruta] || !PRIVADAS[ruta]) return ctx.navegar('#/inicio', true);
   const main = shell();
-  document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || (ruta === 'paciente' && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
+  document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || ((ruta === 'paciente' || ruta === 'seguimiento') && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
   const banner = document.getElementById('banner-cuenta');
   banner.innerHTML = ctx.cuentaActiva() ? '' : `<div class="banner-vencida">Tu cuenta está vencida o suspendida: puedes ver y exportar tus datos, pero no agregar nuevos. Escribe a Meducators para renovarla.</div>`;
   if (!ctx.cuentaActiva() && ESCRITURA.has(ruta)) return ctx.navegar('#/inicio', true);
@@ -207,6 +211,7 @@ window.addEventListener('appinstalled', () => { deferredPrompt = null; });
 // ───────── App nativa (iPhone / Android con Capacitor) ─────────
 const NATIVO = !!window.Capacitor?.isNativePlatform?.();
 if (NATIVO) {
+  escucharToques();
   const P = window.Capacitor.Plugins || {};
   document.documentElement.classList.add('nativo');
   P.StatusBar?.setStyle?.({ style: 'DARK' }).catch(() => {});
@@ -230,6 +235,7 @@ if ('serviceWorker' in navigator && !NATIVO) {
       b.hidden = false;
       document.getElementById('update-btn').onclick = () => w.postMessage('SKIP_WAITING');
     };
+    if (!reg) return;
     if (reg.waiting && navigator.serviceWorker.controller) avisar(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
@@ -260,4 +266,5 @@ if ('serviceWorker' in navigator && !NATIVO) {
     iniciarSync();
   }
   render();
+  if (ctx.perfil) programarAvisos(8000);
 })();

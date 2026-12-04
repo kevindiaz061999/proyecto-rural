@@ -35,14 +35,15 @@ async function estudiantes(c) {
     <div class="stat"><b>${activos7}</b><span>activos 7 días</span></div>
     <div class="stat"><b>${rows.reduce((n, r) => n + Number(r.pacientes), 0)}</b><span>pacientes</span></div>
     <div class="stat"><b>${rows.reduce((n, r) => n + Number(r.cumplidas_mes), 0)}</b><span>citas cumplidas (mes)</span></div>
+    <div class="stat"><b>${rows.reduce((n, r) => n + Number(r.peldi || 0), 0)}</b><span>en seguimiento PELDI</span></div>
   </section>
   ${top.length ? `<section class="bloque"><h2 class="peq">Herramientas más usadas (30 días)</h2><div class="tags">${top.map(([h, n]) => `<i>${esc(h)} · ${n}</i>`).join('')}</div></section>` : ''}
-  <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Estudiante</th><th>Carrera</th><th>Último acceso</th><th>Pac.</th><th>Citas mes</th><th>✗ mes</th><th>Bitác.</th><th>Cuenta</th><th></th></tr></thead><tbody>
+  <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Estudiante</th><th>Carrera</th><th>Último acceso</th><th>Pac.</th><th>Citas mes</th><th>✗ mes</th><th>PELDI</th><th>Reg. mes</th><th>Bitác.</th><th>Cuenta</th><th></th></tr></thead><tbody>
   ${rows.map((r) => { const d = hace(r.ultimo_acceso); return `<tr>
     <td><b>${esc(r.nombre)}</b><br><small>${esc(r.correo)}</small><br><small>${esc(r.unidad_salud || '')}</small></td>
     <td>${esc(CARRERAS[r.carrera]?.nombre || '')}<br><small>${esc(r.cohorte || '')}</small></td>
     <td class="${d === null || d > 7 ? 'rojo' : ''}">${d === null ? 'Nunca' : d === 0 ? 'Hoy' : `hace ${d} d`}<br><small>v${esc(r.version_app || '?')}</small></td>
-    <td>${r.pacientes}</td><td>${r.citas_mes}</td><td>${r.no_asistio_mes}</td><td>${r.bitacora_mes}</td>
+    <td>${r.pacientes}</td><td>${r.citas_mes}</td><td>${r.no_asistio_mes}</td><td>${r.peldi ?? 0}</td><td>${r.registros_mes ?? 0}</td><td>${r.bitacora_mes}</td>
     <td>${r.activo ? 'Activa' : '<span class="rojo">Suspendida</span>'}${r.vence ? `<br><small>vence ${fmtFecha(r.vence)}</small>` : ''}</td>
     <td><button class="btn btn-sm btn-borde" data-toggle="${r.id}" data-activo="${r.activo}">${r.activo ? 'Suspender' : 'Activar'}</button></td></tr>`; }).join('')}
   </tbody></table></div>`;

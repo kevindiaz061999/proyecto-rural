@@ -4,6 +4,7 @@ import { estado as syncEstado, registrarUso, supa } from './sync.js';
 import { CATEGORIAS, CARRERAS, itemsPara } from './catalog.js';
 import { esc, toast, modal, hoyISO, fechaISO, parseFecha, fmtFecha, fmtHora, edad, formData, descargar, csv, MESES_LARGO, plataforma } from './ui.js';
 import { kv } from './db.js';
+import { planPaciente, calcularAlertas, fumDe, edadGestacional, fppDesdeFum, edadMeses } from './clinica.js';
 
 export const GRUPOS = {
   embarazada: 'Embarazada',
@@ -144,7 +145,9 @@ export function calcularRural(perfil) {
 
 export async function vistaInicio(root, ctx) {
   const p = ctx.perfil;
-  const [pacientes, citas] = await Promise.all([listar('pacientes'), listar('citas')]);
+  const [pacientes, citas, registros] = await Promise.all([listar('pacientes'), listar('citas'), listar('registros')]);
+  const alertas = calcularAlertas(pacientes, registros, citas);
+  const nRojo = alertas.filter((a) => a.nivel === 'rojo').length, nAmar = alertas.filter((a) => a.nivel === 'amarillo').length;
   const pmap = Object.fromEntries(pacientes.map((x) => [x.id, x]));
   const hoy = hoyISO();
   const deHoy = citas.filter((c) => c.fecha.slice(0, 10) === hoy).sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -178,6 +181,8 @@ export async function vistaInicio(root, ctx) {
   </section>` : `
   <a class="card card-accion" href="#/perfil"><span>📍</span><div><b>Configura tu plaza rural</b><p>Agrega tu unidad de salud y las fechas de inicio y fin para ver tu countdown.</p></div></a>`}
 
+  ${nRojo + nAmar ? `<a class="card card-alertas" href="#/alertas"><span>🔔</span><div><b>${nRojo ? `${nRojo} pendiente(s) atrasado(s)` : `${nAmar} pendiente(s) para hoy`}</b>
+    <p>${nRojo && nAmar ? `y ${nAmar} que toca(n) ahora · ` : ''}Vacunas, controles y citas de tus pacientes</p></div><i>→</i></a>` : ''}
   <section class="stats">
     <a href="#/pacientes" class="stat"><b>${pacientes.length}</b><span>pacientes</span></a>
     <a href="#/agenda" class="stat"><b>${deHoy.length}</b><span>citas hoy</span></a>
@@ -198,7 +203,10 @@ export async function vistaInicio(root, ctx) {
       <a href="#/cita-nueva"><span>📅</span>Agendar cita</a>
       <a href="#/bitacora"><span>📝</span>Bitácora</a>
       <a href="#/produccion"><span>📈</span>Producción</a>
-      <a href="#/herramientas?cat=peldi"><span>🌱</span>PELDI</a>
+      <a href="#/peldi"><span>🌱</span>PELDI</a>
+      <a href="#/alertas"><span>🔔</span>Alertas</a>
+      <a href="#/vacunas"><span>💉</span>Vacunas</a>
+      <a href="#/calc"><span>🧮</span>Calculadoras</a>
       <a href="#/herramientas"><span>🧰</span>Herramientas</a>
     </div>
   </section>
@@ -248,7 +256,8 @@ export async function vistaPacientes(root, ctx, params) {
 
 export async function vistaPacienteForm(root, ctx, params) {
   const id = params.get('id');
-  const p = id ? await obtener('pacientes', id) : { grupos: [] };
+  const p = id ? await obtener('pacientes', id) : { grupos: params.get('grupo') ? [params.get('grupo')] : [], datos: {} };
+  const dt = p.datos || {};
   root.innerHTML = `
   <a href="${id ? '#/paciente?id=' + id : '#/pacientes'}" class="volver">← Volver</a>
   <h1>${id ? 'Editar paciente' : 'Nuevo paciente'}</h1>
@@ -265,8 +274,23 @@ export async function vistaPacienteForm(root, ctx, params) {
     <label>Comunidad / barrio<input name="comunidad" value="${esc(p.comunidad)}"></label></div>
     <label>Dirección / referencia<input name="direccion" value="${esc(p.direccion)}"></label>
     <fieldset><legend>Grupos prioritarios</legend><div class="checks">
-      ${Object.entries(GRUPOS).map(([k, v]) => `<label class="check"><input type="checkbox" data-multi="1" name="grupos" value="${k}" ${p.grupos?.includes(k) ? 'checked' : ''}> ${v}</label>`).join('')}
-    </div></fieldset>
+      ${Object.entries(GRUPOS).filter(([k]) => k !== 'nino_menor_2').map(([k, v]) => `<label class="check"><input type="checkbox" data-multi="1" name="grupos" value="${k}" ${p.grupos?.includes(k) ? 'checked' : ''}> ${v}</label>`).join('')}
+    </div><p class="muted peq">Los menores de 2 años entran solos a PELDI con su fecha de nacimiento.</p></fieldset>
+    <fieldset id="sec-gest" class="sec-extra"><legend>🤰 Embarazo</legend>
+      <div class="dos"><label>FUM<input name="d_fum" type="date" max="${hoyISO()}" value="${esc(dt.fum)}"></label>
+      <label>FPP por ecografía<input name="d_fpp_eco" type="date" value="${esc(dt.fpp_eco)}"></label></div>
+      <p class="muted peq" id="eg-txt"></p>
+      <div class="cuatro"><label>Gestas<input name="d_gestas" type="number" min="0" inputmode="numeric" value="${esc(dt.gestas)}"></label>
+      <label>Partos<input name="d_partos" type="number" min="0" inputmode="numeric" value="${esc(dt.partos)}"></label>
+      <label>Cesáreas<input name="d_cesareas" type="number" min="0" inputmode="numeric" value="${esc(dt.cesareas)}"></label>
+      <label>Abortos<input name="d_abortos" type="number" min="0" inputmode="numeric" value="${esc(dt.abortos)}"></label></div>
+      <label>Riesgo obstétrico<select name="d_riesgo"><option value="">Sin clasificar</option>${['Bajo', 'Alto'].map((r) => `<option ${dt.riesgo === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+    </fieldset>
+    <fieldset id="sec-nino" class="sec-extra"><legend>👶 Niño/a</legend>
+      <label class="check"><input type="checkbox" name="d_rc" ${dt.inscrito_rc ? 'checked' : ''}> Inscrito en el Registro Civil</label>
+      <div class="dos"><label>Peso al nacer (g)<input name="d_peso_nacer" type="number" inputmode="numeric" value="${esc(dt.peso_nacer)}"></label>
+      <label>Semanas al nacer<input name="d_semanas_nacer" type="number" min="22" max="44" inputmode="numeric" value="${esc(dt.semanas_nacer)}"></label></div>
+    </fieldset>
     <div class="gps"><button type="button" id="gps" class="btn btn-borde btn-sm">📍 Guardar ubicación de la vivienda</button>
       <span id="gps-txt">${p.lat ? `${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}` : 'Sin ubicación'}</span></div>
     <input type="hidden" name="lat" value="${esc(p.lat)}"><input type="hidden" name="lng" value="${esc(p.lng)}">
@@ -274,6 +298,15 @@ export async function vistaPacienteForm(root, ctx, params) {
     <button class="btn btn-grande">Guardar paciente</button>
   </form>`;
   const f = root.querySelector('#f');
+  const secciones = () => {
+    const emb = f.querySelector('input[name=grupos][value=embarazada]').checked;
+    const m = edadMeses(f.fecha_nac.value);
+    root.querySelector('#sec-gest').hidden = !emb;
+    root.querySelector('#sec-nino').hidden = !(f.fecha_nac.value && m !== null && m < 60);
+    const fum = f.d_fum.value || (f.d_fpp_eco.value ? fumDe({ datos: { fpp_eco: f.d_fpp_eco.value } }) : '');
+    root.querySelector('#eg-txt').textContent = fum ? `EG hoy: ${edadGestacional(fum).texto} · FPP ${fmtFecha(f.d_fpp_eco.value || fppDesdeFum(fum))}` : 'Con la FUM calculamos la edad gestacional, la FPP y los controles.';
+  };
+  f.addEventListener('input', secciones); f.addEventListener('change', secciones); secciones();
   root.querySelector('#gps').onclick = () => {
     if (!navigator.geolocation) return toast('Este dispositivo no tiene GPS', 'error');
     root.querySelector('#gps-txt').textContent = 'Buscando…';
@@ -287,6 +320,18 @@ export async function vistaPacienteForm(root, ctx, params) {
     const d = formData(f);
     if (d.cedula && !/^\d{10}$/.test(d.cedula)) return toast('La cédula debe tener 10 dígitos', 'error');
     d.lat = d.lat ? +d.lat : null; d.lng = d.lng ? +d.lng : null;
+    // Datos clínicos extra van dentro de "datos" (se conservan los que ya había)
+    const datos = { ...(p.datos || {}) };
+    for (const k of ['fum', 'fpp_eco', 'riesgo']) { datos[k] = d['d_' + k] || null; }
+    for (const k of ['gestas', 'partos', 'cesareas', 'abortos', 'peso_nacer', 'semanas_nacer']) { datos[k] = d['d_' + k] !== '' ? Number(d['d_' + k]) : null; }
+    datos.inscrito_rc = d.d_rc ? (dt.inscrito_rc || hoyISO()) : null;
+    for (const k of Object.keys(d)) if (k.startsWith('d_')) delete d[k];
+    d.datos = datos;
+    if (d.grupos.includes('embarazada') && d.sexo === 'M') return toast('Revisa el sexo: está marcada como embarazada', 'error');
+    // PELDI: menores de 2 años entran solos; al cumplir 2 salen
+    const m = edadMeses(d.fecha_nac);
+    d.grupos = d.grupos.filter((g) => g !== 'nino_menor_2');
+    if (d.fecha_nac && m !== null && m >= 0 && m < 24) d.grupos.push('nino_menor_2');
     const reg = await guardar('pacientes', { ...(id ? { id } : {}), ...d });
     registrarUso('pacientes');
     toast('Paciente guardado');
@@ -299,6 +344,8 @@ export async function vistaPaciente(root, ctx, params) {
   if (!p || p.deleted) { root.innerHTML = vacio('🤷', 'Paciente no encontrado.', '<a class="btn btn-sm" href="#/pacientes">Volver</a>'); return; }
   const citas = (await listar('citas')).filter((c) => c.paciente_id === p.id).sort((a, b) => b.fecha.localeCompare(a.fecha));
   const pmap = { [p.id]: p };
+  const plan = planPaciente(p, await listar('registros'));
+  const fum = fumDe(p);
   root.innerHTML = `
   <a href="#/pacientes" class="volver">← Pacientes</a>
   <section class="ficha">
@@ -312,10 +359,15 @@ export async function vistaPaciente(root, ctx, params) {
       <a class="btn btn-sm btn-borde" href="#/paciente-nuevo?id=${p.id}">✏️ Editar</a>
     </div>
   </section>
+  ${plan.programa ? `<a class="card seg-card" href="#/seguimiento?id=${p.id}"><span class="sem sem-${plan.semaforo}"></span>
+    <div><b>${plan.programa === 'gestante' ? `🤰 Embarazo${fum ? ' · ' + edadGestacional(fum).texto : ''}` : plan.programa === 'nino' ? '👶 Seguimiento PELDI' : '💉 Vacunas'}</b>
+    <p>${plan.vencidos.length ? `${plan.vencidos.length} atrasado(s): ${esc(plan.vencidos.slice(0, 2).map((i) => i.nombre).join(', '))}` : plan.tocan.length ? `Le toca: ${esc(plan.tocan.slice(0, 2).map((i) => i.nombre).join(', '))}` : 'Al día ✅'}</p></div><i>→</i></a>` : ''}
   <dl class="datos">
     ${p.comunidad ? `<dt>Comunidad</dt><dd>${esc(p.comunidad)}</dd>` : ''}
     ${p.direccion ? `<dt>Dirección</dt><dd>${esc(p.direccion)}</dd>` : ''}
     ${p.fecha_nac ? `<dt>Nacimiento</dt><dd>${fmtFecha(p.fecha_nac)}</dd>` : ''}
+    ${fum ? `<dt>FUM / FPP</dt><dd>${p.datos?.fum ? fmtFecha(p.datos.fum) : 'por eco'} · FPP ${fmtFecha(p.datos?.fpp_eco || fppDesdeFum(fum))}</dd>` : ''}
+    ${p.datos?.gestas != null ? `<dt>Fórmula obstétrica</dt><dd>G${p.datos.gestas} P${p.datos.partos ?? 0} C${p.datos.cesareas ?? 0} A${p.datos.abortos ?? 0}${p.datos.riesgo ? ' · Riesgo ' + esc(p.datos.riesgo) : ''}</dd>` : ''}
     ${p.notas ? `<dt>Notas</dt><dd>${esc(p.notas)}</dd>` : ''}
   </dl>
   <section class="bloque">
@@ -386,6 +438,7 @@ export async function vistaCitaForm(root, ctx, params) {
   const pacientes = (await listar('pacientes')).sort((a, b) => nombreP(a).localeCompare(nombreP(b)));
   const pid = params.get('paciente') || '';
   const dia = params.get('dia') || hoyISO();
+  const tipoSel = params.get('tipo') || '';
   if (!pacientes.length) { root.innerHTML = vacio('👥', 'Primero registra un paciente.', '<a class="btn btn-sm" href="#/paciente-nuevo">+ Nuevo paciente</a>'); return; }
   root.innerHTML = `
   <a href="#/agenda" class="volver">← Agenda</a>
@@ -394,10 +447,10 @@ export async function vistaCitaForm(root, ctx, params) {
     <label>Paciente<select name="paciente_id" required>
       <option value="">Elige…</option>${pacientes.map((p) => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${esc(nombreP(p))}${p.cedula ? ' · ' + esc(p.cedula) : ''}</option>`).join('')}
     </select></label>
-    <label>Tipo<select name="tipo" required>${Object.entries(TIPOS_CITA).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+    <label>Tipo<select name="tipo" required>${Object.entries(TIPOS_CITA).map(([k, v]) => `<option value="${k}" ${k === tipoSel ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <div class="dos"><label>Fecha<input name="dia" type="date" required value="${dia}"></label>
     <label>Hora<input name="hora" type="time" required value="08:00"></label></div>
-    <label>Notas<input name="notas" placeholder="Ej. 2.ª dosis pentavalente"></label>
+    <label>Notas<input name="notas" placeholder="Ej. 2.ª dosis pentavalente" value="${esc(params.get('notas') || '')}"></label>
     <button class="btn btn-grande">Guardar cita</button>
   </form>`;
   const f = root.querySelector('#f');

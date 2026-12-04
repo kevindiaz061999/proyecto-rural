@@ -10,6 +10,7 @@ export const modoLocal = !supa;
 const CAMPOS = {
   pacientes: ['id','user_id','nombres','apellidos','cedula','fecha_nac','sexo','telefono','comunidad','direccion','grupos','lat','lng','notas','datos','deleted','created_at','updated_at'],
   citas: ['id','user_id','paciente_id','tipo','fecha','estado','notas','deleted','created_at','updated_at'],
+  registros: ['id','user_id','paciente_id','tipo','fecha','datos','deleted','created_at','updated_at'],
   bitacora: ['id','user_id','fecha','tipo','descripcion','cantidad','deleted','created_at','updated_at'],
 };
 const limpiar = (t, r, uid) => {
