@@ -5,6 +5,8 @@ import { esc, toast, hoyISO, fmtFecha } from './ui.js';
 import * as V from './views.js';
 import { vistaAdmin } from './admin.js';
 import * as PE from './peldi.js';
+import * as CO from './consulta.js';
+import * as OB from './obstetricia.js';
 import { programarAvisos, escucharToques } from './avisos.js';
 
 const cfg = window.RURAL360_CONFIG;
@@ -136,6 +138,8 @@ const PRIVADAS = {
   herramientas: V.vistaHerramientas, perfil: V.vistaPerfil, mas: V.vistaMas, reportar: V.vistaReportar,
   novedades: V.vistaNovedades, admin: vistaAdmin, instalar: V.vistaInstalar,
   peldi: PE.vistaPeldi, seguimiento: PE.vistaSeguimiento, alertas: PE.vistaAlertas, vacunas: PE.vistaVacunas, calc: PE.vistaCalc,
+  plantillas: CO.vistaPlantillas, plantilla: CO.vistaPlantilla, checklist: CO.vistaChecklist, asis: CO.vistaAsis,
+  scoremama: OB.vistaScoreMama, claves: OB.vistaClaves,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
 window.addEventListener('rural360:cambio', () => programarAvisos());

@@ -17,6 +17,8 @@ export const GRUPOS = {
   salud_mental: 'Salud mental',
   planificacion: 'Planificación familiar',
 };
+export const ETNIAS = ['Mestizo/a', 'Indígena', 'Afroecuatoriano/a', 'Montubio/a', 'Mulato/a', 'Negro/a', 'Blanco/a', 'Otro/a'];
+export const DISPENSARIAL = { I: 'I · Aparentemente sano', II: 'II · Con factores de riesgo', III: 'III · Con enfermedad crónica', IV: 'IV · Con discapacidad' };
 export const TIPOS_CITA = {
   control_prenatal: 'Control prenatal',
   nino_sano: 'Control niño sano',
@@ -207,6 +209,10 @@ export async function vistaInicio(root, ctx) {
       <a href="#/alertas"><span>🔔</span>Alertas</a>
       <a href="#/vacunas"><span>💉</span>Vacunas</a>
       <a href="#/calc"><span>🧮</span>Calculadoras</a>
+      <a href="#/plantillas"><span>📝</span>Plantillas HC</a>
+      <a href="#/checklist"><span>📋</span>Checklists</a>
+      <a href="#/asis"><span>📊</span>ASIS</a>
+      <a href="#/claves"><span>🚨</span>Claves obstétricas</a>
       <a href="#/herramientas"><span>🧰</span>Herramientas</a>
     </div>
   </section>
@@ -273,6 +279,8 @@ export async function vistaPacienteForm(root, ctx, params) {
     <div class="dos"><label>Teléfono<input name="telefono" type="tel" value="${esc(p.telefono)}"></label>
     <label>Comunidad / barrio<input name="comunidad" value="${esc(p.comunidad)}"></label></div>
     <label>Dirección / referencia<input name="direccion" value="${esc(p.direccion)}"></label>
+    <div class="dos"><label>Autoidentificación étnica<select name="d_etnia"><option value="">—</option>${ETNIAS.map((e) => `<option ${dt.etnia === e ? 'selected' : ''}>${e}</option>`).join('')}</select></label>
+    <label>Grupo dispensarial<select name="d_dispensarial"><option value="">—</option>${Object.entries(DISPENSARIAL).map(([k, v]) => `<option value="${k}" ${dt.dispensarial === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
     <fieldset><legend>Grupos prioritarios</legend><div class="checks">
       ${Object.entries(GRUPOS).filter(([k]) => k !== 'nino_menor_2').map(([k, v]) => `<label class="check"><input type="checkbox" data-multi="1" name="grupos" value="${k}" ${p.grupos?.includes(k) ? 'checked' : ''}> ${v}</label>`).join('')}
     </div><p class="muted peq">Los menores de 2 años entran solos a PELDI con su fecha de nacimiento.</p></fieldset>
@@ -284,6 +292,7 @@ export async function vistaPacienteForm(root, ctx, params) {
       <label>Partos<input name="d_partos" type="number" min="0" inputmode="numeric" value="${esc(dt.partos)}"></label>
       <label>Cesáreas<input name="d_cesareas" type="number" min="0" inputmode="numeric" value="${esc(dt.cesareas)}"></label>
       <label>Abortos<input name="d_abortos" type="number" min="0" inputmode="numeric" value="${esc(dt.abortos)}"></label></div>
+      <label class="check"><input type="checkbox" name="d_referida" ${dt.referida ? 'checked' : ''}> Referida para parto a mayor nivel</label>
       <label>Riesgo obstétrico<select name="d_riesgo"><option value="">Sin clasificar</option>${['Bajo', 'Alto'].map((r) => `<option ${dt.riesgo === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
     </fieldset>
     <fieldset id="sec-nino" class="sec-extra"><legend>👶 Niño/a</legend>
@@ -322,7 +331,8 @@ export async function vistaPacienteForm(root, ctx, params) {
     d.lat = d.lat ? +d.lat : null; d.lng = d.lng ? +d.lng : null;
     // Datos clínicos extra van dentro de "datos" (se conservan los que ya había)
     const datos = { ...(p.datos || {}) };
-    for (const k of ['fum', 'fpp_eco', 'riesgo']) { datos[k] = d['d_' + k] || null; }
+    for (const k of ['fum', 'fpp_eco', 'riesgo', 'etnia', 'dispensarial']) { datos[k] = d['d_' + k] || null; }
+    datos.referida = d.d_referida ? (dt.referida || hoyISO()) : null;
     for (const k of ['gestas', 'partos', 'cesareas', 'abortos', 'peso_nacer', 'semanas_nacer']) { datos[k] = d['d_' + k] !== '' ? Number(d['d_' + k]) : null; }
     datos.inscrito_rc = d.d_rc ? (dt.inscrito_rc || hoyISO()) : null;
     for (const k of Object.keys(d)) if (k.startsWith('d_')) delete d[k];

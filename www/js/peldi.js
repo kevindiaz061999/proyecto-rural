@@ -33,6 +33,11 @@ function recordatorio(ctx, p, que) {
 }
 
 // ───────────────────────── Registrar (modal) ─────────────────────────
+export function tiposPara(p) {
+  const fuera = C.esGestante(p) ? ['control_nino', 'control_posparto'] : C.esPuerpera(p) ? ['control_prenatal', 'control_nino']
+    : ['control_prenatal', 'control_posparto'];
+  return Object.entries(C.TIPOS_REGISTRO).filter(([k]) => !fuera.includes(k) && k !== 'consulta');
+}
 function camposRegistro(tipo, datos = {}, p) {
   const d = datos || {};
   const opt = (obj, sel) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
@@ -48,8 +53,16 @@ function camposRegistro(tipo, datos = {}, p) {
       <label>Talla / longitud (cm)<input name="talla" type="number" step="0.1" inputmode="decimal" value="${esc(d.talla)}"></label></div>
       <label>Perímetro cefálico (cm)<input name="pc" type="number" step="0.1" inputmode="decimal" value="${esc(d.pc)}"></label>
       <label>Alimentación<select name="lactancia"><option value="">—</option>${opt(C.LACTANCIA, d.lactancia)}</select></label>`;
+    case 'control_posparto': return `
+      <div class="dos"><label>PA sistólica<input name="pas" type="number" inputmode="numeric" value="${esc(d.pas)}"></label>
+      <label>PA diastólica<input name="pad" type="number" inputmode="numeric" value="${esc(d.pad)}"></label></div>
+      <div class="dos"><label>Temperatura (°C)<input name="temp" type="number" step="0.1" inputmode="decimal" value="${esc(d.temp)}"></label>
+      <label>Peso (kg)<input name="peso" type="number" step="0.1" inputmode="decimal" value="${esc(d.peso)}"></label></div>
+      <label>Loquios<select name="loquios"><option value="">—</option>${['Normales', 'Abundantes', 'Fétidos'].map((x) => `<option ${d.loquios === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label>Lactancia<select name="lactancia"><option value="">—</option>${opt(C.LACTANCIA, d.lactancia)}</select></label>`;
+    case 'odontologia': return '<p class="muted peq">Registra que la paciente fue valorada por odontología.</p>';
     case 'vacuna': {
-      const lista = C.esGestante(p) ? C.VACUNAS_GESTANTE : C.VACUNAS;
+      const lista = C.esGestante(p) || C.esPuerpera(p) || (p.fecha_nac && C.edadMeses(p.fecha_nac) >= 192) ? C.VACUNAS_GESTANTE : [...C.VACUNAS, ...C.VACUNAS_OTRAS];
       return `
       <label>Vacuna<select name="vacuna" required>${lista.map((v) => `<option value="${v.id}" ${v.id === d.vacuna ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}</select></label>
       <div class="dos"><label>N.º de dosis<input name="dosis" type="number" min="1" max="6" inputmode="numeric" value="${esc(d.dosis || 1)}"></label>
@@ -67,8 +80,7 @@ function camposRegistro(tipo, datos = {}, p) {
 }
 
 export function registrarModal(ctx, p, preset = {}, alGuardar) {
-  const tipos = Object.entries(C.TIPOS_REGISTRO).filter(([k]) =>
-    C.esGestante(p) ? k !== 'control_nino' : k !== 'control_prenatal');
+  const tipos = tiposPara(p);
   let tipo = preset.tipo || tipos[0][0];
   modal(`<h2>Registrar · ${esc(nombreP(p))}</h2>
     <form id="fr" class="form">
@@ -93,7 +105,7 @@ export function registrarModal(ctx, p, preset = {}, alGuardar) {
       const { tipo: t, fecha, ...datos } = formData(f);
       for (const k of Object.keys(datos)) if (datos[k] === '') delete datos[k];
       if (datos.dosis) datos.dosis = Number(datos.dosis);
-      for (const k of ['peso', 'talla', 'pc', 'afu', 'pas', 'pad', 'fcf']) if (datos[k] != null) datos[k] = Number(datos[k]);
+      for (const k of ['peso', 'talla', 'pc', 'afu', 'pas', 'pad', 'fcf', 'temp']) if (datos[k] != null) datos[k] = Number(datos[k]);
       const fum = C.fumDe(p);
       if (t === 'control_prenatal' && fum) datos.eg = C.edadGestacional(fum, fecha).texto;
       await guardar('registros', { paciente_id: p.id, tipo: t, fecha, datos });
@@ -175,15 +187,20 @@ export async function vistaSeguimiento(root, ctx, params) {
   root.innerHTML = `
   <a href="#/paciente?id=${p.id}" class="volver">← Ficha del paciente</a>
   <div class="tit-fila"><h1>${esc(nombreP(p))}</h1>${sem(plan.semaforo)}</div>
-  <p class="muted">${plan.programa === 'gestante' ? '🤰 Gestante · PELDI' : plan.programa === 'nino' ? '👶 Niño/a menor de 2 años · PELDI' : plan.programa === 'vacunas' ? '💉 Seguimiento de vacunas (menor de 5 años)' : 'Sin programa de seguimiento'}
+  ${avisoAdolescente(p)}
+  <p class="muted">${plan.programa === 'gestante' ? '🤰 Gestante · PELDI' : plan.programa === 'puerpera' ? `🤱 Puerperio · día ${C.difDias(p.datos.parto.fecha, hoy)}` : plan.programa === 'nino' ? '👶 Niño/a menor de 2 años · PELDI' : plan.programa === 'vacunas' ? '💉 Seguimiento de vacunas (menor de 5 años)' : 'Sin programa de seguimiento'}
   ${madre ? ` · Madre: <a href="#/seguimiento?id=${madre.id}">${esc(nombreP(madre))}</a>` : ''}${p.datos?.parto ? ` · Parto: ${fmtFecha(p.datos.parto.fecha)}` : ''}</p>
   ${cab}
+  ${plan.programa === 'gestante' && p.datos?.riesgo_pe_eval ? `<button class="card pe-card ${p.datos.riesgo_pe_alto ? 'pe-alto' : ''}" id="pe-ver">${p.datos.riesgo_pe_alto ? '🔴 Riesgo ALTO de preeclampsia · aspirina 100 mg sem 12–36' : '🟢 Riesgo bajo de preeclampsia'}<small>Evaluado ${fmtFecha(p.datos.riesgo_pe_eval)} · tocar para revisar</small></button>` : ''}
   ${plan.programa ? `<div class="resumen-sem">
     <span class="r-rojo">${plan.vencidos.length} atrasado(s)</span><span class="r-amarillo">${plan.tocan.length} toca(n) ahora</span><span class="r-azul">${plan.proximos.length} próximo(s)</span></div>` : ''}
   <div class="botones-reg">
-    ${Object.entries(C.TIPOS_REGISTRO).filter(([k]) => k !== 'otro' && (C.esGestante(p) ? k !== 'control_nino' : k !== 'control_prenatal'))
+    ${tiposPara(p).filter(([k]) => k !== 'otro')
       .map(([k, v]) => `<button class="btn btn-sm btn-borde" data-reg="${k}">${v.icono} ${v.nombre}</button>`).join('')}
-    ${C.esGestante(p) ? '<button class="btn btn-sm" id="parto">👶 Registrar parto</button>' : ''}
+    ${C.esGestante(p) ? '<button class="btn btn-sm" id="parto">👶 Registrar parto</button><button class="btn btn-sm btn-borde" id="pe">🩺 Riesgo de preeclampsia</button>' : ''}
+    <a class="btn btn-sm btn-borde" href="#/plantillas?paciente=${p.id}">📝 Plantilla HC</a>
+    ${plan.programa === 'gestante' || plan.programa === 'puerpera' ? '<a class="btn btn-sm btn-borde" href="#/scoremama">🚨 Score MAMÁ</a>' : ''}
+    ${plan.programa && plan.programa !== 'vacunas' ? `<a class="btn btn-sm btn-borde" href="#/checklist?paciente=${p.id}">📋 Checklist</a>` : ''}
     ${plan.programa && plan.items.some((i) => i.nuevo && ['vencido', 'toca'].includes(i.estado)) ? '<button class="btn btn-sm" id="carne">📋 Pasar carné</button>' : ''}
   </div>
   ${!plan.programa ? vacio('🌱', 'Este paciente no está en PELDI. Marca "Embarazada" en su ficha o registra su fecha de nacimiento si es menor de 2 años.', `<a class="btn btn-sm" href="#/paciente-nuevo?id=${p.id}">Editar ficha</a>`) : ''}
@@ -194,7 +211,7 @@ export async function vistaSeguimiento(root, ctx, params) {
       <div class="plan-txt"><b>${esc(it.nombre)}</b>
         <span>${it.hecho ? 'Hecho el ' + fmtFecha(it.hecho) : `${TXT_EST[it.estado]} · ${fmtFecha(it.fecha)} (${cuando(it.fecha, hoy)})`}${it.detalle ? ' · ' + esc(it.detalle) : ''}</span></div>
       ${it.estado === 'hecho' ? '' : it.estado === 'omitido' ? '<button class="mini" data-deshacer title="Volver a pendiente">↺</button>'
-        : `${it.nuevo ? '<button class="mini ok" data-hacer title="Registrar">＋</button>' : it.accion === 'editar' ? `<a class="mini ok" href="#/paciente-nuevo?id=${p.id}" title="Completar ficha">✎</a>` : it.accion === 'parto' ? '<button class="mini ok" data-parto title="Registrar parto">＋</button>' : ''}
+        : `${it.nuevo ? '<button class="mini ok" data-hacer title="Registrar">＋</button>' : it.accion === 'editar' ? `<a class="mini ok" href="#/paciente-nuevo?id=${p.id}" title="Completar ficha">✎</a>` : it.accion === 'parto' ? '<button class="mini ok" data-parto title="Registrar parto">＋</button>' : it.accion === 'preeclampsia' ? '<button class="mini ok" data-pe title="Evaluar">＋</button>' : ''}
            ${it.estado !== 'futuro' ? '<button class="mini" data-omitir title="Ya se hizo antes / no aplica">⋯</button>' : ''}`}
     </li>`).join('')}</ul></section>`).join('')}
   ${nFuturo ? `<a class="btn-link" href="#/seguimiento?id=${p.id}${todo ? '' : '&todo=1'}">${todo ? 'Ocultar lo que viene más adelante' : `Ver plan completo (${nFuturo} más adelante)`}</a>` : ''}
@@ -206,6 +223,7 @@ export async function vistaSeguimiento(root, ctx, params) {
 
   root.querySelectorAll('[data-reg]').forEach((b) => b.onclick = () => registrarModal(ctx, p, { tipo: b.dataset.reg }, recargar));
   root.querySelector('#parto')?.addEventListener('click', () => partoModal(ctx, p, recargar));
+  root.querySelectorAll('#pe, #pe-ver, [data-pe]').forEach((b) => b.onclick = () => preeclampsiaModal(ctx, p, recargar));
   root.querySelector('#carne')?.addEventListener('click', () => carneModal(ctx, p, plan, recargar));
   const itDe = (el) => plan.items.find((i) => i.id === el.closest('[data-it]').dataset.it);
   root.querySelectorAll('[data-hacer]').forEach((b) => b.onclick = () => registrarModal(ctx, p, itDe(b).nuevo, recargar));
@@ -230,6 +248,44 @@ export async function vistaSeguimiento(root, ctx, params) {
     if (!confirm('¿Eliminar este registro?')) return;
     await borrar('registros', b.dataset.borrar); toast('Registro eliminado'); recargar();
   });
+}
+
+// Riesgo de preeclampsia (checklist del curso)
+export function preeclampsiaModal(ctx, p, alGuardar) {
+  const sel = new Set(p.datos?.riesgo_pe || []);
+  const edad = C.edadAnios(p.fecha_nac);
+  if (edad !== null && edad >= 35 && !p.datos?.riesgo_pe_eval) sel.add('edad35');
+  if (p.datos?.gestas === 1 && !p.datos?.riesgo_pe_eval) sel.add('nulipara');
+  const box = (k, v) => `<label class="check"><input type="checkbox" name="pe" value="${k}" ${sel.has(k) ? 'checked' : ''}> ${esc(v)}</label>`;
+  modal(`<h2>Riesgo de preeclampsia</h2>
+    <form id="fpe" class="form">
+      <fieldset><legend>Factores de alto riesgo (1 o más)</legend><div class="checks">${Object.entries(C.PE_ALTO).map(([k, v]) => box(k, v)).join('')}</div></fieldset>
+      <fieldset><legend>Factores de riesgo moderado (2 o más)</legend><div class="checks">${Object.entries(C.PE_MODERADO).map(([k, v]) => box(k, v)).join('')}</div></fieldset>
+      <label class="check"><input type="checkbox" name="lacteos" ${p.datos?.bajo_lacteos ? 'checked' : ''}> Bajo consumo de lácteos</label>
+      <div id="pe-res" class="card resultado"></div>
+      <div class="modal-acciones"><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button><button class="btn">Guardar</button></div>
+    </form>`, { onMount: (m, cerrar) => {
+    const f = m.querySelector('#fpe');
+    const leer = () => [...f.querySelectorAll('[name=pe]:checked')].map((c) => c.value);
+    const pintar = () => {
+      const r = C.riesgoPreeclampsia(leer());
+      const lact = f.lacteos.checked;
+      m.querySelector('#pe-res').innerHTML = r.alto
+        ? `<b class="t-rojo">🔴 Riesgo ALTO de preeclampsia</b><p>💊 Ácido acetilsalicílico 150 mg VO cada día, en la noche: iniciar entre la semana 11 y 16 y mantener hasta la semana 36 (Protocolo Score MAMÁ y Claves Obstétricas 2025).</p><p>🏃 Ejercicio de intensidad moderada al menos 140 minutos por semana.</p>
+           ${lact ? '<p>💊 Calcio 1,5 g/día: 0,5 g VO después de cada comida. Si toma hierro, darlo entre comidas (ej. 10 am) para no afectar su absorción.</p>' : '<p class="muted">Si tiene bajo consumo de lácteos, añadir calcio 1,5 g/día.</p>'}`
+        : `<b class="t-verde">🟢 Riesgo bajo</b><p>No requiere aspirina. Continuar controles regulares; mejorar ingesta de calcio en la dieta.</p>`;
+    };
+    f.addEventListener('change', pintar); pintar();
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const riesgo_pe = leer(), r = C.riesgoPreeclampsia(riesgo_pe);
+      const datos = { ...(p.datos || {}), riesgo_pe, bajo_lacteos: f.lacteos.checked, riesgo_pe_eval: hoyISO(), riesgo_pe_alto: r.alto };
+      if (r.alto && !datos.riesgo) datos.riesgo = 'Alto';
+      await guardar('pacientes', { id: p.id, datos });
+      registrarUso('preeclampsia');
+      toast(r.alto ? 'Riesgo alto: se agregó aspirina al plan' : 'Riesgo bajo registrado'); cerrar(); alGuardar?.();
+    };
+  } });
 }
 
 // Pasar el carné: marcar en bloque lo que el paciente ya recibió antes (con la fecha del carné)
@@ -258,6 +314,15 @@ function carneModal(ctx, p, plan, alGuardar) {
   } });
 }
 
+// Embarazo adolescente: menores de 14 años → código púrpura (abuso sexual según la ley)
+function avisoAdolescente(p) {
+  if (!C.esGestante(p) || !p.fecha_nac) return '';
+  const e = C.edadAnios(p.fecha_nac);
+  if (e < 14) return `<div class="card banner-purpura"><b>🟣 Gestante de ${e} años: activa el CÓDIGO PÚRPURA</b><p>En toda embarazada menor de 14 años la ley lo considera abuso sexual (independientemente de la edad del padre). Llena el formulario de violencia y notifica.</p></div>`;
+  if (e < 20) return `<div class="card alerta"><b>Embarazo adolescente (${e} años)</b><p class="peq">Tamizaje de violencia en cada control. Si hay signos sugestivos de violencia, activa el código púrpura.</p></div>`;
+  return '';
+}
+
 export function detalleRegistro(r) {
   const d = r.datos || {};
   switch (r.tipo) {
@@ -267,6 +332,8 @@ export function detalleRegistro(r) {
     case 'control_nino': return ['Control niño sano', d.peso && d.peso + ' kg', d.talla && d.talla + ' cm', d.pc && 'PC ' + d.pc, C.LACTANCIA[d.lactancia]].filter(Boolean).join(' · ');
     case 'control_prenatal': return ['Control prenatal', d.peso && d.peso + ' kg', d.pas && `PA ${d.pas}/${d.pad || '?'}`, d.afu && 'AFU ' + d.afu, d.fcf && 'FCF ' + d.fcf].filter(Boolean).join(' · ');
     case 'consejeria': return 'Consejería' + (d.tema ? ': ' + d.tema : '');
+    case 'control_posparto': return ['Control de puerperio', d.pas && `PA ${d.pas}/${d.pad || '?'}`, d.temp && d.temp + ' °C', d.loquios && 'Loquios ' + d.loquios.toLowerCase(), C.LACTANCIA[d.lactancia]].filter(Boolean).join(' · ');
+    case 'consulta': return `${d.plantilla || 'Atención'}${d.cie10?.length ? ' · ' + d.cie10.join(', ') : ''}`;
     default: return C.TIPOS_REGISTRO[r.tipo]?.nombre || r.tipo;
   }
 }
@@ -277,7 +344,7 @@ export async function vistaPeldi(root, ctx, params) {
   const hoy = hoyISO();
   const tab = params.get('tab') || 'gestantes';
   const filas = (lista) => lista.map((p) => ({ p, plan: C.planPaciente(p, registros, hoy) }));
-  const gest = filas(pacientes.filter(C.esGestante));
+  const gest = filas(pacientes.filter((p) => C.esGestante(p) || C.esPuerpera(p, hoy)));
   const ninos = filas(pacientes.filter((p) => !C.esGestante(p) && C.esNinoPeldi(p, hoy)));
   // Niños marcados como PELDI que ya cumplieron 2 años o sin fecha de nacimiento
   const revisar = pacientes.filter((p) => p.grupos?.includes('nino_menor_2') && !C.esNinoPeldi(p, hoy));
@@ -289,7 +356,7 @@ export async function vistaPeldi(root, ctx, params) {
   <div class="tit-fila"><h1>🌱 PELDI</h1><button class="btn btn-sm btn-borde" id="matriz">⬇️ Matriz</button></div>
   <p class="muted">Seguimiento nominal de gestantes y niños/as menores de 2 años (Ecuador Crece Sin Desnutrición Infantil).</p>
   <div class="tabs">
-    <a class="${tab === 'gestantes' ? 'on' : ''}" href="#/peldi?tab=gestantes">🤰 Gestantes · ${gest.length}</a>
+    <a class="${tab === 'gestantes' ? 'on' : ''}" href="#/peldi?tab=gestantes">🤰 Gestantes y puérperas · ${gest.length}</a>
     <a class="${tab === 'ninos' ? 'on' : ''}" href="#/peldi?tab=ninos">👶 Menores de 2 · ${ninos.length}</a>
   </div>
   <section class="stats tres">
@@ -310,7 +377,7 @@ export async function vistaPeldi(root, ctx, params) {
       .sort((a, b) => ({ rojo: 0, amarillo: 1, verde: 2 }[a.plan.semaforo] - { rojo: 0, amarillo: 1, verde: 2 }[b.plan.semaforo]) || nombreP(a.p).localeCompare(nombreP(b.p)));
     root.querySelector('#lista').innerHTML = f.length ? f.map(({ p, plan }) => {
       const fum = C.fumDe(p);
-      const sub = C.esGestante(p) ? (fum ? `${C.edadGestacional(fum).texto} · FPP ${fmtFecha(C.fppDesdeFum(fum))}` : 'Sin FUM') : edad(p.fecha_nac) || 'RN';
+      const sub = C.esPuerpera(p, hoy) ? `🤱 Puerperio · día ${C.difDias(p.datos.parto.fecha, hoy)}` : C.esGestante(p) ? (fum ? `${C.edadGestacional(fum).texto} · FPP ${fmtFecha(C.fppDesdeFum(fum))}` : 'Sin FUM') : edad(p.fecha_nac) || 'RN';
       const pend = plan.vencidos[0] || plan.tocan[0] || plan.proximos[0];
       return `<li><a class="fila" href="#/seguimiento?id=${p.id}">${sem(plan.semaforo)}
         <div class="fila-txt"><b>${esc(nombreP(p))}</b><span>${esc(sub)}${p.comunidad ? ' · ' + esc(p.comunidad) : ''}</span>
@@ -339,7 +406,7 @@ function exportarMatriz(tab, lista, registros, ctx) {
         'Captacion (fecha)': ctrls[0]?.fecha || '', 'EG captacion': ctrls[0] && fum ? C.edadGestacional(fum, ctrls[0].fecha).texto : '',
         'Captacion temprana': ctrls[0] && fum ? (C.difDias(fum, ctrls[0].fecha) < 84 ? 'SI' : 'NO') : '',
         'N controles': ctrls.length, 'Ultimo control': ctrls[ctrls.length - 1]?.fecha || '',
-        'Hb 1er trim': hecho(plan, 'lab-hb-12'), 'Hb 24-28 sem': hecho(plan, 'lab-hb-26'), 'VIH': hecho(plan, 'lab-vih-12'), 'Sifilis': hecho(plan, 'lab-sifilis-12'),
+        'Hb 1er trim': hecho(plan, 'lab-hb-12'), 'Hb 28 sem': hecho(plan, 'lab-hb-28'), 'VIH': hecho(plan, 'lab-vih-12'), 'Sifilis': hecho(plan, 'lab-sifilis-12'),
         'Hierro+ac. folico': plan.items.find((i) => i.id === 'hierro')?.detalle || '', 'dTpa/dT': hecho(plan, 'vac-dtpa'),
         Riesgo: p.datos?.riesgo || '', Semaforo: TXT_SEM[plan.semaforo] || '', Atrasados: plan.vencidos.map((i) => i.nombre).join(' | ') };
     }
@@ -405,20 +472,21 @@ export async function vistaVacunas(root, ctx, params) {
     const porEdad = {};
     for (const v of C.VACUNAS) for (const d of v.dosis) (porEdad[d.meses] ||= []).push(`${v.nombre} · ${d.et}`);
     root.innerHTML = `<h1>Vacunación</h1>${tabs}
-      <ul class="lista">${Object.entries(porEdad).sort((a, b) => a[0] - b[0]).map(([m, vs]) => `<li class="fila-simple"><span class="num">${m == 0 ? 'RN' : m + 'm'}</span>
-        <div><b>${m == 0 ? 'Recién nacido' : `${m} meses`}</b>${vs.map((v) => `<span>${esc(v)}</span>`).join('')}</div></li>`).join('')}</ul>
-      <p class="muted peq">Esquema regular del MSP para menores de 2 años usado por Rural360 para calcular las alertas. Verifica siempre con la normativa vigente y los lineamientos de tu distrito.</p>`;
+      <ul class="lista">${Object.entries(porEdad).sort((a, b) => a[0] - b[0]).map(([m, vs]) => `<li class="fila-simple"><span class="num">${m == 0 ? 'RN' : m >= 60 ? m / 12 + 'a' : m + 'm'}</span>
+        <div><b>${m == 0 ? 'Recién nacido' : m >= 60 ? `${m / 12} años` : `${m} meses`}</b>${vs.map((v) => `<span>${esc(v)}</span>`).join('')}</div></li>`).join('')}</ul>
+      <section class="bloque"><h2 class="peq">Embarazadas y adultos</h2><ul class="lista">${C.VACUNAS_GESTANTE.map((v) => `<li class="fila-simple"><span class="num">💉</span><div><b>${esc(v.nombre)}</b></div></li>`).join('')}</ul></section>
+      <p class="muted peq">Esquema regular del MSP actualizado en agosto de 2025: hexavalente en lugar de pentavalente, neumococo 13 en lugar de neumococo 10, VPH dosis única a niñas y niños de 9 años, Tdap en cada embarazo y COVID-19 en el esquema regular. Los niños con esquema antiguo se registran con pentavalente, fIPV, neumococo 10 o DPT y cuentan como la dosis correspondiente.</p>`;
     return;
   }
   const { pacientes, registros } = await cargar();
   const hoy = hoyISO();
-  const ninos = pacientes.filter((p) => p.fecha_nac && C.edadMeses(p.fecha_nac, hoy) < 60 && C.edadMeses(p.fecha_nac, hoy) >= 0)
+  const ninos = pacientes.filter((p) => p.fecha_nac && C.edadMeses(p.fecha_nac, hoy) < 192 && C.edadMeses(p.fecha_nac, hoy) >= 0)
     .map((p) => ({ p, vacs: C.planPaciente(p, registros, hoy).items.filter((i) => i.grupo === 'Vacunas') }))
     .map((x) => ({ ...x, atr: x.vacs.filter((i) => i.estado === 'vencido'), toca: x.vacs.filter((i) => i.estado === 'toca' || i.estado === 'proximo') }))
     .sort((a, b) => b.atr.length - a.atr.length || b.toca.length - a.toca.length);
   root.innerHTML = `<h1>Vacunación</h1>${tabs}
     <section class="stats tres">
-      <div class="stat"><b>${ninos.length}</b><span>menores de 5</span></div>
+      <div class="stat"><b>${ninos.length}</b><span>menores de 16 años</span></div>
       <div class="stat"><b class="t-rojo">${ninos.filter((x) => x.atr.length).length}</b><span>con vacunas atrasadas</span></div>
       <div class="stat"><b class="t-verde">${ninos.filter((x) => !x.atr.length && !x.toca.length).length}</b><span>al día</span></div>
     </section>

@@ -1,9 +1,9 @@
 // Service worker de Rural360: la app abre sin internet.
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const CACHE = 'rural360-' + VERSION;
 const CORE = [
   '/', '/index.html', '/manifest.webmanifest', '/css/app.css',
-  '/js/config.js', '/js/app.js', '/js/db.js', '/js/sync.js', '/js/catalog.js', '/js/ui.js', '/js/views.js', '/js/admin.js', '/js/clinica.js', '/js/peldi.js', '/js/avisos.js',
+  '/js/config.js', '/js/app.js', '/js/db.js', '/js/sync.js', '/js/catalog.js', '/js/ui.js', '/js/views.js', '/js/admin.js', '/js/clinica.js', '/js/peldi.js', '/js/avisos.js', '/js/consulta.js', '/js/contenido.js', '/js/obstetricia.js',
   '/js/vendor/supabase.js', '/assets/logo.svg', '/assets/meducators.png', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png',
 ];
 
