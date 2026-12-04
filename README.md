@@ -23,9 +23,9 @@ Funciona sin internet (IndexedDB) y se respalda en Supabase cuando hay señal.
 2. Desplegar en Netlify (carpeta base: raíz del repositorio, sin comando de build).
 3. En el panel del docente → Versiones, escribir las notas: los estudiantes verán "Hay una actualización".
 
-## Conectar la base de datos
-1. Crear el proyecto Supabase "Rural360 Meducators" y aplicar `supabase/migrations/001_base.sql`.
-2. Poner `SUPABASE_URL` y la llave pública en `js/config.js`.
-3. Crear la cuenta del docente y marcarla como admin:
-   `update perfiles set rol = 'admin', activo = true where correo = '<correo del docente>';`
-4. En Supabase → Authentication → URL configuration: Site URL = la URL de Netlify.
+## Base de datos
+- Supabase: proyecto **Rural360 Meducators** (organización PROYECTO RURAL, región São Paulo), ya conectado en `js/config.js`.
+- Migraciones aplicadas: `supabase/migrations/001_base.sql` y `002_seguridad_y_docente.sql`.
+- Docentes: se crean con un código de acceso con `rol = 'admin'` (desde SQL), o desde SQL:
+  `update perfiles set rol = 'admin' where correo = '<correo del docente>';`
+- En Supabase → Authentication → URL configuration: Site URL = la URL de Netlify.

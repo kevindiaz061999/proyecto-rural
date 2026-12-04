@@ -1,7 +1,6 @@
 -- Rural360 Meducators · Fase 1: base, acceso por código, pacientes, agenda, bitácora, panel docente
 -- Aplicar en un proyecto Supabase nuevo.
 
-create extension if not exists pgcrypto;
 
 -- ───────────── Cohortes y códigos de acceso ─────────────
 create table public.cohortes (
@@ -65,7 +64,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function public.tocar_updated_at() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   new.updated_at := now();
   return new;
@@ -155,6 +154,7 @@ create table public.bitacora (
 create index on public.pacientes (user_id, updated_at);
 create index on public.citas (user_id, updated_at);
 create index on public.citas (user_id, fecha);
+create index on public.citas (paciente_id);
 create index on public.bitacora (user_id, updated_at);
 
 -- ───────────── Panel docente: errores, sugerencias, uso, versiones, avisos ─────────────
@@ -301,7 +301,9 @@ begin
   order by p.nombre;
 end $$;
 
-revoke execute on function public.resumen_estudiantes() from anon;
-revoke execute on function public.canjear_codigo(text,text,text) from anon;
+revoke execute on function public.resumen_estudiantes() from public, anon;
+revoke execute on function public.canjear_codigo(text,text,text) from public, anon;
+grant execute on function public.resumen_estudiantes() to authenticated;
+grant execute on function public.canjear_codigo(text,text,text) to authenticated;
 
 insert into public.versiones (version, notas) values ('0.1.0', 'Primera versión: portada, acceso con código, perfil y plaza rural, pacientes, agenda, bitácora y menú de herramientas.');
