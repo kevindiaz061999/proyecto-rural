@@ -140,7 +140,7 @@ function shell() {
   app.innerHTML = `
   <header class="top">
     <a href="#/inicio" class="top-marca"><img src="/assets/logo.svg" alt="" width="30" height="30"><span>Rural360</span><small>MEDUCATORS</small></a>
-    <span id="sync-dot" class="sync-dot" title="Estado de respaldo"></span>
+    <span class="top-der">${ctx.perfil?.rol === 'admin' ? '<a href="#/admin" class="top-docente">🎓 Docente</a>' : ''}<span id="sync-dot" class="sync-dot" title="Estado de respaldo"></span></span>
   </header>
   <div id="banner-cuenta"></div>
   <main id="main" tabindex="-1"></main>

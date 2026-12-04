@@ -159,8 +159,9 @@ export async function vistaInicio(root, ctx) {
   <section class="hola">
     <p class="hola-saludo">${saludo},</p>
     <h1>${esc((p.nombre || '').split(' ')[0] || 'colega')} 👋</h1>
-    <p class="hola-plaza">${carrera ? carrera.icono + ' ' + carrera.nombre : ''}${p.unidad_salud ? ' · ' + esc(p.unidad_salud) : ''}</p>
+    <p class="hola-plaza">${p.rol === 'admin' ? '<span class="rol-chip">🎓 Docente</span> ' : ''}${carrera ? carrera.icono + ' ' + carrera.nombre : ''}${p.unidad_salud ? ' · ' + esc(p.unidad_salud) : ''}</p>
   </section>
+  ${p.rol === 'admin' ? `<a class="card card-docente" href="#/admin"><span>🎓</span><div><b>Panel del docente</b><p>Estudiantes, códigos de acceso, errores, sugerencias, versiones y avisos.</p></div><i>→</i></a>` : ''}
 
   ${r ? `
   <section class="card countdown">
@@ -534,7 +535,8 @@ export function vistaPerfil(root, ctx) {
     <div class="dos"><label>Cédula<input name="cedula" inputmode="numeric" maxlength="10" value="${esc(p.cedula)}"></label>
     <label>Teléfono<input name="telefono" type="tel" value="${esc(p.telefono)}"></label></div>
     <label>N.º de registro profesional (si ya lo tienes)<input name="registro_profesional" value="${esc(p.registro_profesional)}"></label>
-    <label>Carrera<input value="${esc(CARRERAS[p.carrera]?.nombre || '')}" disabled></label>
+    <div class="dos"><label>Carrera<input value="${esc(CARRERAS[p.carrera]?.nombre || '')}" disabled></label>
+    <label>Rol<input value="${p.rol === 'admin' ? 'Docente (administrador)' : 'Estudiante'}" disabled></label></div>
     <h2 class="peq">Mi plaza rural</h2>
     <label>Unidad de salud<input name="unidad_salud" placeholder="Ej. Centro de Salud Tipo A San Pedro" value="${esc(p.unidad_salud)}"></label>
     <div class="dos"><label>Distrito<input name="distrito" placeholder="Ej. 17D03" value="${esc(p.distrito)}"></label>
