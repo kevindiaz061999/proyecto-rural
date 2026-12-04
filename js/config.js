@@ -1,0 +1,10 @@
+// Configuración pública de Rural360 (la "anon/publishable key" de Supabase es pública por diseño;
+// la seguridad la dan las políticas RLS de la base de datos).
+// Mientras SUPABASE_URL esté vacío, la app funciona en MODO LOCAL (solo en el dispositivo).
+window.RURAL360_CONFIG = {
+  VERSION: '0.1.0',
+  SUPABASE_URL: '',
+  SUPABASE_KEY: '',
+  // Código de prueba que solo funciona en modo local (sin base de datos).
+  CODIGO_DEMO_LOCAL: 'DEMO-360',
+};

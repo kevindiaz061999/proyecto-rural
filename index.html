@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rural360 Meducators</title>
+  <meta name="description" content="La app del curso RURAL de Meducators para Medicina, Enfermería y Odontología.">
+  <meta name="theme-color" content="#0f2a4a">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Rural360">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div id="app" aria-live="polite">
+    <div class="splash"><img src="/assets/logo.svg" alt="" width="96" height="96"><p>Cargando Rural360…</p></div>
+  </div>
+  <div id="toast" role="status"></div>
+  <div id="update-banner" hidden>
+    <span>Hay una actualización de Rural360</span>
+    <button id="update-btn" class="btn btn-sm">Actualizar</button>
+  </div>
+  <script src="/js/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

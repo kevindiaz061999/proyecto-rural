@@ -1,0 +1,17 @@
+{
+  "name": "Rural360 Meducators",
+  "short_name": "Rural360",
+  "description": "Tu año rural de principio a fin: pacientes, agenda, PELDI, alertas y herramientas para Medicina, Enfermería y Odontología.",
+  "lang": "es-EC",
+  "start_url": "/#/inicio",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f2a4a",
+  "theme_color": "#0f2a4a",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
