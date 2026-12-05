@@ -1,5 +1,5 @@
 // Consulta: plantillas de historia clínica (con autollenado), checklists del curso y ASIS automático
-import { listar, obtener, guardar } from './db.js';
+import { listar, obtener, guardar, kv } from './db.js';
 import { registrarUso } from './sync.js';
 import { esc, toast, hoyISO, fmtFecha, edad, descargar } from './ui.js';
 import * as C from './clinica.js';
@@ -119,51 +119,156 @@ export async function vistaPlantilla(root, ctx, params) {
   });
 }
 
-// ───────────── Checklists del curso ─────────────
-function htmlChecklist(texto) {
-  return texto.split('\n').map((l) => {
-    const t = esc(l);
-    if (/^\d+\)|^[A-ZÁÉÍÓÚ][^☐✅]*$/.test(l) && !l.startsWith('-') && l.length < 60 && !l.includes('☐')) return `<h3 class="ck-sub">${t}</h3>`;
-    if (l.includes('☐')) return `<p class="ck-linea">${t.replace(/☐/g, '<input type="checkbox">')}</p>`;
-    if (l.startsWith('✅') || l.startsWith('🚨') || l.startsWith('🔴') || l.startsWith('🟢')) return `<p class="ck-linea ck-clave"><label><input type="checkbox"> ${t.replace(/^✅\s*/, '')}</label></p>`;
-    if (/^-\s+/.test(l)) return `<p class="ck-bullet">${t.replace(/^-\s+/, '')}</p>`;
-    if (/^\d+\.\s/.test(l)) return `<p class="ck-bullet">${t}</p>`;
-    return `<p class="ck-linea">${t}</p>`;
-  }).join('');
+// ───────────── Consulta guiada (checklists del curso convertidos en formulario táctil) ─────────────
+// Cada línea del checklist se vuelve una fila: casilla simple, opciones para tocar o un campo corto.
+// Al final se arma la nota para la historia clínica con lo que se marcó.
+function parsearChecklist(texto, pre = 'i') {
+  const grupos = [];
+  let g = null, ult = null, n = 0;
+  const nuevoGrupo = (t) => { g = { titulo: t, items: [], notas: [] }; grupos.push(g); ult = null; };
+  const limpiar = (x) => x.replace(/_{2,}/g, '').replace(/\s+/g, ' ').replace(/[\s:/–-]+$/, '').trim();
+  for (const raw of texto.split('\n')) {
+    const l = raw.trim();
+    if (!l) continue;
+    if (/^[☐✅]/.test(l)) {
+      if (!g) nuevoGrupo('');
+      const cuerpo = l.replace(/^[☐✅]\s*/, '');
+      if (cuerpo.includes('☐')) {
+        const pre = cuerpo.slice(0, cuerpo.indexOf('☐'));
+        if (pre.includes(':')) {
+          const ops = cuerpo.slice(cuerpo.indexOf('☐')).split('☐').map(limpiar).filter(Boolean);
+          ult = { id: pre + n++, tipo: 'ops', label: limpiar(pre), ops, det: [] };
+          g.items.push(ult);
+        } else {
+          for (const parte of cuerpo.split('☐').map((x) => x.trim()).filter(Boolean)) {
+            ult = /_{2,}/.test(parte) ? { id: pre + n++, tipo: 'txt', label: limpiar(parte), det: [] } : { id: pre + n++, tipo: 'chk', label: limpiar(parte), det: [] };
+            g.items.push(ult);
+          }
+        }
+      } else if (/_{2,}/.test(cuerpo)) {
+        const unidad = (cuerpo.match(/_{2,}\s*([^_\s/]{1,6})\s*$/) || [])[1] || '';
+        ult = { id: pre + n++, tipo: 'txt', label: limpiar(cuerpo.replace(/_{2,}\s*[^_\s/]{0,6}\s*$/, '')), unidad, det: [] };
+        g.items.push(ult);
+      } else {
+        ult = { id: pre + n++, tipo: 'chk', label: cuerpo, det: [] };
+        g.items.push(ult);
+      }
+    } else if (/^-\s+/.test(l) && ult) ult.det.push(l.replace(/^-\s+/, ''));
+    else if (/^(➡️|🚨|⚠️|🔴|🟢)/.test(l)) (g || (nuevoGrupo(''), g)).notas.push(l);
+    else if (l.length < 70 && !/[.;]$/.test(l)) nuevoGrupo(l.replace(/^\d+\)\s*/, ''));
+    else (g || (nuevoGrupo(''), g)).notas.push(l);
+  }
+  return grupos.filter((x) => x.items.length || x.notas.length);
+}
+
+const hecho = (it, st) => it.tipo === 'chk' ? !!st[it.id] : it.tipo === 'ops' ? !!(st[it.id] && st[it.id].length) : !!(st[it.id] && String(st[it.id]).trim());
+function notaHC(titulo, grupos, rojos, st, p) {
+  const out = [];
+  out.push(`${titulo.replace(/^[^\wÁÉÍÓÚÑáéíóúñ]+/u, '').toUpperCase()}${p ? ' · ' + nombreP(p).toUpperCase() + (p.fecha_nac ? ', ' + edad(p.fecha_nac).toUpperCase() : '') : ''}`);
+  const rj = rojos.filter((it) => st[it.id]);
+  if (rj.length) out.push('SIGNOS DE PELIGRO: ' + rj.map((it) => it.label).join('; ').toUpperCase() + '. SE REFIERE.');
+  for (const g of grupos) {
+    const hs = g.items.filter((it) => hecho(it, st));
+    if (!hs.length) continue;
+    const txt = hs.map((it) => it.tipo === 'ops' ? `${it.label}: ${st[it.id].join(', ')}` : it.tipo === 'txt' ? `${it.label}: ${st[it.id]}${it.unidad ? ' ' + it.unidad : ''}` : it.label).join('; ');
+    out.push((g.titulo ? g.titulo.replace(/\s*\(.*?\)\s*/g, ' ').trim() + ': ' : '') + txt + '.');
+  }
+  return out.join('\n').toUpperCase();
 }
 
 export async function vistaChecklist(root, ctx, params) {
   const pid = params.get('paciente');
   const p = pid ? await obtener('pacientes', pid) : null;
-  let tab = params.get('tab') || (p && (C.esGestante(p) || C.esPuerpera(p)) ? 'prenatal' : 'ped');
-  let sel = params.get('s');
-  if (!sel && p) {
+  const tab = params.get('tab') || (p && (C.esGestante(p) || C.esPuerpera(p)) ? 'prenatal' : 'ped');
+  let recomendado = null;
+  if (p) {
     if (tab === 'prenatal') {
       const fum = C.fumDe(p);
       const s = fum ? C.edadGestacional(fum).semanas : null;
-      sel = C.esPuerpera(p) ? 'posparto' : s === null ? 'captacion' : (CHECK_PRENATAL.find((x) => x.desde != null && s >= x.desde && s < x.hasta)?.id || 't3');
+      recomendado = C.esPuerpera(p) ? 'posparto' : s === null ? 'captacion' : (CHECK_PRENATAL.find((x) => x.desde != null && s >= x.desde && s < x.hasta)?.id || 't3');
     } else {
       const m = C.edadMeses(p.fecha_nac);
       const i = CHECK_PED.findIndex((x) => m !== null && m >= x.desde && m < x.hasta);
-      sel = String(i >= 0 ? i : 0);
+      recomendado = i >= 0 ? String(i) : null;
     }
   }
-  sel = sel || (tab === 'prenatal' ? 'captacion' : '0');
+  const sel = params.get('s') || recomendado || (tab === 'prenatal' ? 'captacion' : '0');
   const base = `#/checklist?${pid ? 'paciente=' + pid + '&' : ''}`;
   const secciones = tab === 'prenatal' ? CHECK_PRENATAL.map((x) => ({ id: x.id, titulo: x.titulo })) : CHECK_PED.map((x, i) => ({ id: String(i), titulo: x.titulo }));
   const actual = tab === 'prenatal' ? CHECK_PRENATAL.find((x) => x.id === sel) : CHECK_PED[Number(sel)];
+  const grupos = actual ? parsearChecklist(actual.texto) : [];
+  const rojos = tab === 'ped' ? parsearChecklist(CHECK_PED_ROJO, 'r').flatMap((g) => g.items) : [];
+  const todos = grupos.flatMap((g) => g.items);
+  const clave = `ck:${pid || 'libre'}:${tab}:${sel}:${hoyISO()}`;
+  const st = (await kv.get(clave)) || {};
   registrarUso('checklist:' + tab);
+  const corto = (t) => esc(t.replace(/\s*\(.*?\)\s*/g, ' ').replace(/^[^\wÁÉÍÓÚÑáéíóúñ0-9]+/u, '').trim());
+
   root.innerHTML = `
   ${p ? `<a href="#/seguimiento?id=${p.id}" class="volver">← ${esc(nombreP(p))}</a>` : ''}
-  <h1>📋 Checklist de consulta</h1>
-  <div class="tabs"><a class="${tab === 'ped' ? 'on' : ''}" href="${base}tab=ped">👶 Niño sano</a><a class="${tab === 'prenatal' ? 'on' : ''}" href="${base}tab=prenatal">🤰 Control prenatal</a></div>
-  <label class="form"><select id="sec">${secciones.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.titulo)}</option>`).join('')}</select></label>
-  ${tab === 'ped' ? `<details class="card ck-rojo"><summary>🔴 ROJO: referir / emergencia (cualquier edad)</summary>${htmlChecklist(CHECK_PED_ROJO)}</details>` : ''}
-  <section class="card checklist">${actual ? htmlChecklist(actual.texto) : ''}</section>
-  ${tab === 'ped' ? `<section class="bloque"><div class="bloque-tit"><h2 class="peq">Plantilla MINI para la historia</h2><button class="btn btn-sm btn-borde" id="mini">📋 Copiar</button></div><pre class="ck-mini">${esc(CHECK_PED_MINI)}</pre></section>` : ''}
-  ${tab === 'prenatal' && p ? `<a class="btn btn-borde" href="#/seguimiento?id=${p.id}">Ver plan de la gestante</a>` : ''}`;
-  root.querySelector('#sec').onchange = (e) => ctx.navegar(`${base}tab=${tab}&s=${e.target.value}`, true);
+  <h1>${tab === 'prenatal' ? '🤰 Consulta prenatal guiada' : '👶 Consulta de niño sano guiada'}</h1>
+  ${p ? `<p class="muted">${esc(nombreP(p))}${p.fecha_nac ? ' · ' + esc(edad(p.fecha_nac)) : ''}</p>` : `<div class="seg"><a class="${tab === 'ped' ? 'on' : ''}" href="${base}tab=ped">👶 Niño sano</a><a class="${tab === 'prenatal' ? 'on' : ''}" href="${base}tab=prenatal">🤰 Prenatal</a></div>`}
+  <div class="chips-scroll" id="chips">${secciones.map((x) => `<a class="chip ${x.id === sel ? 'on' : ''}" href="${base}tab=${tab}&s=${x.id}">${x.id === recomendado ? '● ' : ''}${corto(x.titulo)}</a>`).join('')}</div>
+  <div class="ck-prog"><div class="ck-barra"><i id="barra"></i></div><span id="cuenta"></span></div>
+  ${rojos.length ? `<details class="ck-peligro" id="peligro"><summary>🚨 ¿Hay algún signo de peligro? <span id="n-rojo"></span></summary>
+    <div class="ck-items">${rojos.map((it) => `<button type="button" class="ck-it" data-id="${it.id}"><span class="ck-box"></span><span class="ck-lbl">${esc(it.label)}</span></button>`).join('')}</div>
+    <div id="aviso-rojo"></div></details>` : ''}
+  ${grupos.map((g) => `<section class="ck-grupo">${g.titulo ? `<h2 class="ck-tit">${esc(g.titulo)}</h2>` : ''}
+    ${g.notas.map((x) => `<p class="ck-nota">${esc(x)}</p>`).join('')}
+    <div class="ck-items">${g.items.map((it) => it.tipo === 'chk'
+      ? `<div class="ck-fila"><button type="button" class="ck-it" data-id="${it.id}"><span class="ck-box"></span><span class="ck-lbl">${esc(it.label)}</span></button>${it.det.length ? `<button type="button" class="ck-mas" data-det="${it.id}" aria-label="Ver detalle">ⓘ</button>` : ''}</div>
+         ${it.det.length ? `<ul class="ck-det" id="det-${it.id}" hidden>${it.det.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}`
+      : it.tipo === 'ops'
+      ? `<div class="ck-op" data-fila="${it.id}"><span class="ck-op-lbl">${esc(it.label)}</span><div class="ck-ops">${it.ops.map((o) => `<button type="button" class="ck-chip" data-op="${it.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`
+      : `<label class="ck-txt" data-fila="${it.id}"><span>${esc(it.label)}</span><span class="ck-txt-in"><input data-txt="${it.id}" value="${esc(st[it.id] || '')}" inputmode="${/peso|talla|pc|temp|°|hb|apgar|semana|edad|fc|fr|ta\b/i.test(it.label + (it.unidad || '')) ? 'decimal' : 'text'}">${it.unidad ? `<small>${esc(it.unidad)}</small>` : ''}</span></label>`).join('')}</div></section>`).join('')}
+  <div class="ck-acciones">
+    <button class="btn" id="copiar">📋 Copiar nota para la HC</button>
+    ${p ? `<button class="btn btn-borde" id="guardar">✅ Guardar control</button>` : ''}
+  </div>
+  <p class="muted peq">Lo que marques se guarda en este teléfono durante el día. ${tab === 'ped' ? '<button class="btn-link" id="mini">Copiar plantilla corta</button>' : ''} <button class="btn-link" id="limpiar">Empezar de nuevo</button></p>`;
+
+  const guardarSt = () => kv.set(clave, st);
+  const pintar = () => {
+    root.querySelectorAll('.ck-it').forEach((b) => b.classList.toggle('on', !!st[b.dataset.id]));
+    root.querySelectorAll('.ck-chip').forEach((b) => b.classList.toggle('on', (st[b.dataset.op] || []).includes(b.dataset.v)));
+    root.querySelectorAll('[data-fila]').forEach((f) => { const it = todos.find((x) => x.id === f.dataset.fila); f.classList.toggle('on', !!it && hecho(it, st)); });
+    const n = todos.filter((it) => hecho(it, st)).length;
+    root.querySelector('#barra').style.width = (todos.length ? n * 100 / todos.length : 0) + '%';
+    root.querySelector('#cuenta').textContent = `${n} de ${todos.length}`;
+    const nr = rojos.filter((it) => st[it.id]).length;
+    const pel = root.querySelector('#peligro');
+    if (pel) {
+      pel.classList.toggle('activo', nr > 0);
+      root.querySelector('#n-rojo').textContent = nr ? `(${nr})` : '';
+      root.querySelector('#aviso-rojo').innerHTML = nr ? `<div class="ck-referir">🔴 Referir de inmediato a emergencia, con formulario 053 y acompañado por personal de salud.</div>` : '';
+    }
+  };
+  root.addEventListener('click', (e) => {
+    const it = e.target.closest('.ck-it'), ch = e.target.closest('.ck-chip'), mas = e.target.closest('.ck-mas');
+    if (it) { st[it.dataset.id] = !st[it.dataset.id]; if (!st[it.dataset.id]) delete st[it.dataset.id]; }
+    else if (ch) { const a = new Set(st[ch.dataset.op] || []); a.has(ch.dataset.v) ? a.delete(ch.dataset.v) : a.add(ch.dataset.v); st[ch.dataset.op] = [...a]; if (!a.size) delete st[ch.dataset.op]; }
+    else if (mas) { const d = root.querySelector('#det-' + mas.dataset.det); d.hidden = !d.hidden; return; }
+    else return;
+    navigator.vibrate?.(8); guardarSt(); pintar();
+  });
+  root.addEventListener('input', (e) => { const t = e.target.dataset?.txt; if (!t) return; st[t] = e.target.value; if (!st[t]) delete st[t]; guardarSt(); pintar(); });
+  root.querySelector('#copiar').onclick = () => {
+    if (!todos.some((it) => hecho(it, st)) && !rojos.some((it) => st[it.id])) return toast('Marca primero lo que hiciste', 'error');
+    copiar(notaHC(actual.titulo, grupos, rojos, st, p));
+  };
   root.querySelector('#mini')?.addEventListener('click', () => copiar(CHECK_PED_MINI.replace(/☐/g, '[ ]')));
+  root.querySelector('#limpiar').onclick = async () => { for (const k of Object.keys(st)) delete st[k]; await guardarSt(); root.querySelectorAll('[data-txt]').forEach((x) => { x.value = ''; }); pintar(); };
+  root.querySelector('#guardar')?.addEventListener('click', async () => {
+    const tipo = tab === 'prenatal' ? (C.esPuerpera(p) ? 'control_posparto' : 'control_prenatal') : 'control_nino';
+    const num = (re) => { const it = todos.find((x) => x.tipo === 'txt' && re.test(x.label)); return it && st[it.id] ? parseFloat(String(st[it.id]).replace(',', '.')) || null : null; };
+    const datos = { notas: notaHC(actual.titulo, grupos, rojos, st, null) };
+    const peso = num(/^peso/i), talla = num(/^talla/i);
+    if (peso) datos.peso = peso; if (talla) datos.talla = talla;
+    await guardar('registros', { paciente_id: p.id, tipo, fecha: hoyISO(), datos });
+    toast('Control guardado en la ficha'); ctx.navegar('#/seguimiento?id=' + p.id);
+  });
+  root.querySelector('#chips .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  pintar();
 }
 
 // ───────────── ASIS automático con las fichas del estudiante ─────────────

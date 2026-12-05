@@ -11,6 +11,7 @@ import { programarAvisos, escucharToques } from './avisos.js';
 
 const cfg = window.RURAL360_CONFIG;
 const app = document.getElementById('app');
+let reemplazo = false;   // la próxima pantalla reemplaza a la actual en la pila de "regresar"
 
 // ───────── Captura automática de errores (llegan al panel del docente) ─────────
 window.addEventListener('error', (e) => registrarError({ origen: 'auto', mensaje: String(e.message || 'Error'), detalle: `${e.filename}:${e.lineno}:${e.colno}\n${e.error?.stack || ''}`.slice(0, 4000) }));
@@ -20,7 +21,7 @@ window.addEventListener('unhandledrejection', (e) => registrarError({ origen: 'a
 const ctx = {
   modoLocal,
   perfil: null,
-  navegar(h, reemplazar = false) { if (reemplazar) { history.replaceState(null, '', h); render(); } else location.hash = h; },
+  navegar(h, reemplazar = false) { if (reemplazar) { reemplazo = true; history.replaceState(null, '', h); render(); } else location.hash = h; },
   cuentaActiva() {
     const p = ctx.perfil;
     return !!p && (p.rol === 'admin' || (p.activo && (!p.vence || p.vence >= hoyISO())));
@@ -149,6 +150,7 @@ function shell() {
   if (document.getElementById('main')) return document.getElementById('main');
   app.innerHTML = `
   <header class="top">
+    <button type="button" class="top-atras" id="top-atras" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span id="top-atras-txt">Atrás</span></button>
     <a href="#/inicio" class="top-marca"><img src="/assets/logo.svg" alt="" width="30" height="30"><span>Rural360</span><small>MEDUCATORS</small></a>
     <span class="top-der">${ctx.perfil?.rol === 'admin' ? '<a href="#/admin" class="top-docente">🎓 Docente</a>' : ''}<span id="sync-dot" class="sync-dot" title="Estado de respaldo"></span></span>
   </header>
@@ -182,6 +184,7 @@ async function render() {
     main.innerHTML = `<div class="vacio"><div class="vacio-ico">😵</div><p>Algo falló en esta pantalla. Ya avisamos al equipo.</p><a class="btn btn-sm" href="#/inicio">Ir al inicio</a></div>`;
   }
   if (id !== renderId) return;
+  ponerAtras(ruta, main);
   if (ruta === 'inicio') {
     const avisos = (await kv.get('avisos')) || [];
     const vistos = (await kv.get('avisosVistos')) || [];
@@ -198,6 +201,53 @@ async function render() {
   if (!params.toString()) main.scrollTo?.(0, 0), window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', render);
+
+// ───────── Regresar: flecha arriba a la izquierda, botón atrás de Android y deslizar desde el borde ─────────
+const RAICES = new Set(NAV.map(([r]) => r));
+let destinoAtras = null;
+const pila = [];   // pantallas visitadas: { h, t }
+const PADRES = { seguimiento: '#/pacientes', paciente: '#/pacientes', 'paciente-nuevo': '#/pacientes', 'cita-nueva': '#/agenda',
+  peldi: '#/herramientas', alertas: '#/inicio', vacunas: '#/herramientas', calc: '#/herramientas', plantillas: '#/herramientas', plantilla: '#/plantillas',
+  checklist: '#/herramientas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
+  perfil: '#/mas', reportar: '#/mas', novedades: '#/mas', admin: '#/mas', instalar: '#/mas' };
+const NOMBRES = { '#/pacientes': 'Pacientes', '#/agenda': 'Agenda', '#/herramientas': 'Herramientas', '#/inicio': 'Inicio', '#/mas': 'Más', '#/plantillas': 'Plantillas', '#/claves': 'Emergencias' };
+function ponerAtras(ruta, main) {
+  const top = document.querySelector('.top');
+  if (!top) return;
+  const h = location.hash, titulo = NAV.find(([r]) => r === ruta)?.[2] || (main.querySelector('h1')?.textContent || '').replace(/^[^\wÁÉÍÓÚÑáéíóúñ]+/u, '').trim();
+  if (RAICES.has(ruta)) pila.length = 0;
+  if (reemplazo && pila.length) pila[pila.length - 1] = { h, t: titulo };
+  else if (pila.length > 1 && pila[pila.length - 2].h === h) pila.pop();
+  else if (pila.length && /^#\/(paciente-nuevo|cita-nueva)/.test(pila[pila.length - 1].h)) { pila.pop(); if (pila.length && pila[pila.length - 1].h === h) pila[pila.length - 1].t = titulo; else pila.push({ h, t: titulo }); }   // tras guardar un formulario no se regresa a él
+  else if (!pila.length || pila[pila.length - 1].h !== h) pila.push({ h, t: titulo });
+  else pila[pila.length - 1].t = titulo;
+  reemplazo = false;
+  const raiz = RAICES.has(ruta);
+  top.classList.toggle('con-atras', !raiz);
+  if (raiz) { destinoAtras = null; return; }
+  const v = main.querySelector('.volver');
+  const previa = pila.length > 1 ? pila[pila.length - 2] : null;
+  destinoAtras = previa ? previa.h : (v?.getAttribute('href') || PADRES[ruta] || '#/inicio');
+  const txt = (previa?.t || v?.textContent || NOMBRES[destinoAtras] || 'Atrás').replace(/^\s*←\s*/, '').trim() || 'Atrás';
+  document.getElementById('top-atras-txt').textContent = txt.length > 28 ? txt.slice(0, 27) + '…' : txt;
+}
+function atras() {
+  if (document.querySelector('.modal-wrap')) return document.querySelector('.modal-wrap').remove();
+  if (!destinoAtras) return false;
+  if (pila.length > 1) pila.pop();
+  ctx.navegar(destinoAtras, true);
+  return true;
+}
+document.addEventListener('click', (e) => { if (e.target.closest('#top-atras')) atras(); });
+// Deslizar desde el borde izquierdo (como en iPhone)
+let toque = null;
+document.addEventListener('touchstart', (e) => { const t = e.touches[0]; toque = t.clientX < 24 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  if (!toque) return;
+  const t = e.changedTouches[0];
+  if (t.clientX - toque.x > 80 && Math.abs(t.clientY - toque.y) < 60) atras();
+  toque = null;
+}, { passive: true });
 window.addEventListener('rural360:sync', (e) => {
   const d = document.getElementById('sync-dot');
   if (!d) return;
@@ -226,7 +276,7 @@ if (NATIVO) {
     const r = location.hash.replace(/^#\/?/, '').split('?')[0];
     if (document.querySelector('.modal-wrap')) return document.querySelector('.modal-wrap').remove();
     if (!r || r === 'inicio' || r === 'portada') P.App.minimizeApp?.().catch(() => P.App.exitApp());
-    else history.back();
+    else if (!atras()) ctx.navegar('#/inicio');
   });
   // Al volver a la app, sincronizar
   P.App?.addListener?.('appStateChange', ({ isActive }) => { if (isActive) sincronizar(); });
