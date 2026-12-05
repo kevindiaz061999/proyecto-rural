@@ -7,6 +7,8 @@ import { vistaAdmin } from './admin.js';
 import * as PE from './peldi.js';
 import * as CO from './consulta.js';
 import * as OB from './obstetricia.js';
+import { vistaCrecimiento } from './crecimiento.js';
+import { vistaCie10 } from './cie10.js';
 import { programarAvisos, escucharToques } from './avisos.js';
 
 const cfg = window.RURAL360_CONFIG;
@@ -140,7 +142,7 @@ const PRIVADAS = {
   novedades: V.vistaNovedades, admin: vistaAdmin, instalar: V.vistaInstalar,
   peldi: PE.vistaPeldi, seguimiento: PE.vistaSeguimiento, alertas: PE.vistaAlertas, vacunas: PE.vistaVacunas, calc: PE.vistaCalc,
   plantillas: CO.vistaPlantillas, plantilla: CO.vistaPlantilla, checklist: CO.vistaChecklist, asis: CO.vistaAsis,
-  scoremama: OB.vistaScoreMama, claves: OB.vistaClaves,
+  scoremama: OB.vistaScoreMama, claves: OB.vistaClaves, crecimiento: vistaCrecimiento, cie10: vistaCie10,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
 window.addEventListener('rural360:cambio', () => programarAvisos());
@@ -208,7 +210,7 @@ let destinoAtras = null;
 const pila = [];   // pantallas visitadas: { h, t }
 const PADRES = { seguimiento: '#/pacientes', paciente: '#/pacientes', 'paciente-nuevo': '#/pacientes', 'cita-nueva': '#/agenda',
   peldi: '#/herramientas', alertas: '#/inicio', vacunas: '#/herramientas', calc: '#/herramientas', plantillas: '#/herramientas', plantilla: '#/plantillas',
-  checklist: '#/herramientas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
+  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
   perfil: '#/mas', reportar: '#/mas', novedades: '#/mas', admin: '#/mas', instalar: '#/mas' };
 const NOMBRES = { '#/pacientes': 'Pacientes', '#/agenda': 'Agenda', '#/herramientas': 'Herramientas', '#/inicio': 'Inicio', '#/mas': 'Más', '#/plantillas': 'Plantillas', '#/claves': 'Emergencias' };
 function ponerAtras(ruta, main) {

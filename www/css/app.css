@@ -415,3 +415,30 @@ a.btn.clave-roja { background: #dc2626; } a.btn.clave-azul { background: #2563eb
 .con-atras .top-atras { display: flex; }
 .con-atras .top-marca { display: none; }
 main .volver { display: none; }
+/* ── Crecimiento OMS ── */
+.crec-card { display: block; text-decoration: none; color: inherit; margin: .6rem 0; }
+.crec-card > b { display: block; margin-bottom: .5rem; } .crec-card > span { display: block; font-size: .82rem; color: var(--acento); margin-top: .5rem; font-weight: 600; }
+.z-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: .45rem; }
+.z-fila.grande { margin: .4rem 0 .3rem; }
+.z-it { border-radius: 12px; padding: .5rem .55rem; background: #f8fafc; border-left: 4px solid #94a3b8; }
+.z-it span { display: block; font-size: .7rem; font-weight: 700; color: var(--muted); }
+.z-it b { display: block; font-size: 1.15rem; }
+.z-it small { display: block; font-size: .7rem; line-height: 1.25; color: #334155; }
+.z-verde { border-left-color: var(--verde); } .z-amarillo { border-left-color: #eab308; background: #fefce8; }
+.z-naranja { border-left-color: #f97316; background: #fff7ed; } .z-rojo { border-left-color: var(--rojo); background: #fef2f2; }
+.curva { width: 100%; height: auto; display: block; }
+.crec-tabla td, .crec-tabla th { font-size: .78rem; text-align: center; padding: .35rem .3rem; border-left: 0; }
+.crec-tabla td.z-rojo { color: var(--rojo); font-weight: 700; } .crec-tabla td.z-naranja { color: #c2410c; font-weight: 700; } .crec-tabla td.z-amarillo { color: #a16207; font-weight: 700; }
+.z-linea { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .6rem .7rem; border-radius: 12px; margin: .4rem 0; border-left: 4px solid #94a3b8; background: #f8fafc; }
+.z-linea b { display: block; font-size: .88rem; } .z-linea span { font-size: .8rem; color: #334155; }
+.z-num { font-size: 1.3rem; font-weight: 800; text-align: right; } .z-num small { display: block; font-size: .7rem; color: var(--muted); font-weight: 600; }
+.seg a { cursor: pointer; }
+/* ── CIE-10 ── */
+.cie-lista { list-style: none; margin: 0 0 1rem; padding: 0; background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(15,42,74,.08); overflow: hidden; }
+.cie-fila { display: flex; align-items: stretch; } .cie-fila + .cie-fila { border-top: 1px solid #f1f5f9; }
+.cie-cod { flex: 1; display: flex; gap: .7rem; align-items: baseline; text-align: left; background: none; border: 0; padding: .75rem .9rem; font: inherit; color: var(--texto); cursor: pointer; }
+.cie-cod b { flex: none; min-width: 3.6rem; color: var(--azul); font-variant-numeric: tabular-nums; }
+.cie-cod span { font-size: .88rem; line-height: 1.35; }
+.cie-cod:active { background: #f1f5f9; }
+.cie-fav { flex: none; width: 46px; background: none; border: 0; font-size: 1.2rem; color: #cbd5e1; cursor: pointer; } .cie-fav.on { color: #eab308; }
+.modal .cie-lista { max-height: 50vh; overflow-y: auto; box-shadow: none; border: 1px solid var(--borde); margin-top: .6rem; }

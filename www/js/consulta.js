@@ -5,6 +5,7 @@ import { esc, toast, hoyISO, fmtFecha, edad, descargar } from './ui.js';
 import * as C from './clinica.js';
 import { PLANTILLAS, CHECK_PED, CHECK_PED_ROJO, CHECK_PED_MINI, CHECK_PRENATAL } from './contenido.js';
 import { ETNIAS, DISPENSARIAL, GRUPOS } from './views.js';
+import { elegirCie } from './cie10.js';
 
 const nombreP = (p) => p ? `${p.nombres || ''} ${p.apellidos || ''}`.trim() : '';
 const vacio = (icono, texto, accion = '') => `<div class="vacio"><div class="vacio-ico">${icono}</div><p>${texto}</p>${accion}</div>`;
@@ -92,12 +93,19 @@ export async function vistaPlantilla(root, ctx, params) {
     <textarea data-sec="${i}" rows="${Math.min(14, Math.max(3, Math.ceil(s.texto.length / 42)))}">${esc(s.texto)}</textarea></section>`).join('')}
   <section class="bloque"><h2 class="peq">CIE-10</h2><div class="cie-chips">
     ${pl.cie10.map((c) => `<label class="cie-chip"><input type="checkbox" value="${esc(c.codigo)}" ${pl.cie10.length === 1 || c === pl.cie10[0] ? 'checked' : ''}><span><b>${esc(c.codigo)}</b> ${esc(c.desc)}</span></label>`).join('')}
-    </div><label class="form">Otros CIE-10 (separados por coma)<input id="cie-otros" placeholder="Ej. N390, O234" autocapitalize="characters"></label></section>
+    </div><button type="button" class="btn btn-sm btn-borde" id="cie-buscar" style="margin-top:.5rem">🔎 Buscar otro diagnóstico CIE-10</button>
+    <label class="form">Otros CIE-10 (separados por coma)<input id="cie-otros" placeholder="Ej. N390, O234" autocapitalize="characters"></label></section>
   <div class="botones">
     <button class="btn btn-borde" id="todo">📋 Copiar todo</button>
     ${p ? '<button class="btn" id="guardar">✅ Guardar atención en la ficha</button>' : ''}
   </div>
   ${p ? '<p class="muted peq">Al guardar, la atención queda en el historial del paciente con su CIE-10 y suma a tu producción y al ASIS.</p>' : ''}`;
+  root.querySelector('#cie-buscar').onclick = async () => {
+    const x = await elegirCie();
+    if (!x) return;
+    const chips = root.querySelector('.cie-chips');
+    chips.insertAdjacentHTML('beforeend', `<label class="cie-chip"><input type="checkbox" value="${esc(x.c)}" checked><span><b>${esc(x.c)}</b> ${esc(x.d)}</span></label>`);
+  };
   root.querySelector('#pac').onchange = (e) => ctx.navegar(`#/plantilla?id=${pl.id}${e.target.value ? '&paciente=' + e.target.value : ''}`, true);
   const texto = (i) => root.querySelector(`[data-sec="${i}"]`).value;
   root.querySelectorAll('[data-copiar]').forEach((b) => b.onclick = () => copiar(texto(b.dataset.copiar)));

@@ -3,6 +3,7 @@ import { listar, obtener, guardar, borrar } from './db.js';
 import { registrarUso } from './sync.js';
 import { esc, toast, modal, hoyISO, fmtFecha, edad, formData, descargar, csv } from './ui.js';
 import * as C from './clinica.js';
+import { resumenCrecimiento } from './crecimiento.js';
 
 const nombreP = (p) => p ? `${p.nombres || ''} ${p.apellidos || ''}`.trim() : 'Sin paciente';
 const vacio = (icono, texto, accion = '') => `<div class="vacio"><div class="vacio-ico">${icono}</div><p>${texto}</p>${accion}</div>`;
@@ -191,7 +192,8 @@ export async function vistaSeguimiento(root, ctx, params) {
   <p class="muted">${plan.programa === 'gestante' ? '🤰 Gestante · PELDI' : plan.programa === 'puerpera' ? `🤱 Puerperio · día ${C.difDias(p.datos.parto.fecha, hoy)}` : plan.programa === 'nino' ? '👶 Niño/a menor de 2 años · PELDI' : plan.programa === 'vacunas' ? '💉 Seguimiento de vacunas (menor de 5 años)' : 'Sin programa de seguimiento'}
   ${madre ? ` · Madre: <a href="#/seguimiento?id=${madre.id}">${esc(nombreP(madre))}</a>` : ''}${p.datos?.parto ? ` · Parto: ${fmtFecha(p.datos.parto.fecha)}` : ''}</p>
   ${cab}
-  ${plan.programa === 'gestante' && p.datos?.riesgo_pe_eval ? `<button class="card pe-card ${p.datos.riesgo_pe_alto ? 'pe-alto' : ''}" id="pe-ver">${p.datos.riesgo_pe_alto ? '🔴 Riesgo ALTO de preeclampsia · aspirina 100 mg sem 12–36' : '🟢 Riesgo bajo de preeclampsia'}<small>Evaluado ${fmtFecha(p.datos.riesgo_pe_eval)} · tocar para revisar</small></button>` : ''}
+  ${plan.programa === 'nino' || plan.programa === 'vacunas' ? await resumenCrecimiento(p, registros) : ''}
+  ${plan.programa === 'gestante' && p.datos?.riesgo_pe_eval ? `<button class="card pe-card ${p.datos.riesgo_pe_alto ? 'pe-alto' : ''}" id="pe-ver">${p.datos.riesgo_pe_alto ? '🔴 Riesgo ALTO de preeclampsia · ácido acetilsalicílico 150 mg, sem 11–36' : '🟢 Riesgo bajo de preeclampsia'}<small>Evaluado ${fmtFecha(p.datos.riesgo_pe_eval)} · tocar para revisar</small></button>` : ''}
   ${plan.programa ? `<div class="resumen-sem">
     <span class="r-rojo">${plan.vencidos.length} atrasado(s)</span><span class="r-amarillo">${plan.tocan.length} toca(n) ahora</span><span class="r-azul">${plan.proximos.length} próximo(s)</span></div>` : ''}
   <div class="botones-reg">

@@ -48,7 +48,7 @@ export const CATEGORIAS = [
     { id: 'kardex', nombre: 'Kardex y notas SOAPIE', desc: '', estado: 'pronto', carreras: [E] },
   ]},
   { id: 'buscadores', nombre: 'Buscadores y fármacos', color: '#7c3aed', icono: '🔎', items: [
-    { id: 'cie10', nombre: 'Buscador CIE-10', desc: 'Favoritos y copiar con un toque', estado: 'pronto' },
+    { id: 'cie10', nombre: 'Buscador CIE-10', desc: '14 484 códigos sin internet, favoritos y copiar con un toque', estado: 'listo', ruta: '#/cie10' },
     { id: 'cie10-obl', nombre: 'Notificación obligatoria', desc: 'CIE-10 de reporte obligatorio', estado: 'pronto' },
     { id: 'vademecum', nombre: 'Vademécum clínico', desc: 'Adultos y niños, embarazo', estado: 'pronto' },
     { id: 'cnmb', nombre: 'CNMB', desc: 'Cuadro Nacional de Medicamentos Básicos', estado: 'pronto' },
@@ -68,7 +68,7 @@ export const CATEGORIAS = [
     { id: 'dosis-ped', nombre: 'Dosis pediátricas', desc: 'mg y mL por peso e indicación', estado: 'pronto' },
     { id: 'aiepi', nombre: 'Consulta AIEPI guiada', desc: '', estado: 'pronto' },
     { id: 'rehidratacion', nombre: 'Rehidratación A/B/C', desc: '', estado: 'pronto' },
-    { id: 'nutricional', nombre: 'Estado nutricional', desc: 'Curvas OMS', estado: 'pronto' },
+    { id: 'nutricional', nombre: 'Estado nutricional', desc: 'Puntaje z y curvas OMS de 0 a 5 años', estado: 'listo', ruta: '#/crecimiento' },
     { id: 'holliday', nombre: 'Holliday-Segar', desc: '', estado: 'listo', ruta: '#/calc?c=holliday' },
     { id: 'ictericia', nombre: 'Ictericia neonatal', desc: '', estado: 'pronto' },
   ]},
