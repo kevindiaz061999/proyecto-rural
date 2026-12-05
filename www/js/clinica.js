@@ -122,6 +122,7 @@ export const TIPOS_REGISTRO = {
   consejeria: { nombre: 'Consejería', icono: '💬' },
   odontologia: { nombre: 'Valoración odontológica', icono: '🦷' },
   consulta: { nombre: 'Atención (plantilla / CIE-10)', icono: '🩺' },
+  documento: { nombre: 'Documento emitido', icono: '🖨️' },
   otro: { nombre: 'Otro', icono: '📝' },
 };
 

@@ -37,7 +37,7 @@ function recordatorio(ctx, p, que) {
 export function tiposPara(p) {
   const fuera = C.esGestante(p) ? ['control_nino', 'control_posparto'] : C.esPuerpera(p) ? ['control_prenatal', 'control_nino']
     : ['control_prenatal', 'control_posparto'];
-  return Object.entries(C.TIPOS_REGISTRO).filter(([k]) => !fuera.includes(k) && k !== 'consulta');
+  return Object.entries(C.TIPOS_REGISTRO).filter(([k]) => !fuera.includes(k) && k !== 'consulta' && k !== 'documento');
 }
 function camposRegistro(tipo, datos = {}, p) {
   const d = datos || {};
@@ -201,6 +201,7 @@ export async function vistaSeguimiento(root, ctx, params) {
       .map(([k, v]) => `<button class="btn btn-sm btn-borde" data-reg="${k}">${v.icono} ${v.nombre}</button>`).join('')}
     ${C.esGestante(p) ? '<button class="btn btn-sm" id="parto">👶 Registrar parto</button><button class="btn btn-sm btn-borde" id="pe">🩺 Riesgo de preeclampsia</button>' : ''}
     <a class="btn btn-sm btn-borde" href="#/plantillas?paciente=${p.id}">📝 Plantilla HC</a>
+    <a class="btn btn-sm btn-borde" href="#/documentos?paciente=${p.id}">🖨️ Documentos</a>
     ${plan.programa === 'gestante' || plan.programa === 'puerpera' ? '<a class="btn btn-sm btn-borde" href="#/scoremama">🚨 Score MAMÁ</a>' : ''}
     ${plan.programa && plan.programa !== 'vacunas' ? `<a class="btn btn-sm btn-borde" href="#/checklist?paciente=${p.id}">📋 Checklist</a>` : ''}
     ${plan.programa && plan.items.some((i) => i.nuevo && ['vencido', 'toca'].includes(i.estado)) ? '<button class="btn btn-sm" id="carne">📋 Pasar carné</button>' : ''}
@@ -335,6 +336,7 @@ export function detalleRegistro(r) {
     case 'control_prenatal': return ['Control prenatal', d.peso && d.peso + ' kg', d.pas && `PA ${d.pas}/${d.pad || '?'}`, d.afu && 'AFU ' + d.afu, d.fcf && 'FCF ' + d.fcf].filter(Boolean).join(' · ');
     case 'consejeria': return 'Consejería' + (d.tema ? ': ' + d.tema : '');
     case 'control_posparto': return ['Control de puerperio', d.pas && `PA ${d.pas}/${d.pad || '?'}`, d.temp && d.temp + ' °C', d.loquios && 'Loquios ' + d.loquios.toLowerCase(), C.LACTANCIA[d.lactancia]].filter(Boolean).join(' · ');
+    case 'documento': return `${{ receta: 'Receta', certificado: 'Certificado', referencia: 'Referencia 053', examenes: 'Pedido de exámenes' }[d.documento] || 'Documento'}: ${d.resumen || ''}`;
     case 'consulta': return `${d.plantilla || 'Atención'}${d.cie10?.length ? ' · ' + d.cie10.join(', ') : ''}`;
     default: return C.TIPOS_REGISTRO[r.tipo]?.nombre || r.tipo;
   }

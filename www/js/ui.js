@@ -96,3 +96,35 @@ export function plataforma() {
   const safari = ios && /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
   return { ios, android, instalada, safari, nativo };
 }
+
+// Guarda/compartir un archivo binario (PDF): en la app nativa abre "Compartir"; en la web lo descarga
+export async function compartirArchivo(nombre, blob) {
+  const P = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
+  if (P?.Filesystem && P?.Share) {
+    try {
+      const b64 = await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = mal; r.readAsDataURL(blob); });
+      const r = await P.Filesystem.writeFile({ path: nombre, data: b64, directory: 'CACHE' });
+      await P.Share.share({ title: nombre, url: r.uri, dialogTitle: 'Enviar o imprimir ' + nombre });
+    } catch (e) { if (!/cancel/i.test(e?.message || '')) toast('No se pudo compartir: ' + (e?.message || e), 'error'); }
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// Número a letras (para cantidades de la receta y días de reposo)
+export function numeroALetras(n) {
+  n = Math.floor(Number(n));
+  if (!Number.isFinite(n) || n < 0) return '';
+  const U = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte',
+    'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
+  const D = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+  const C = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+  const menor100 = (x) => x < 30 ? U[x] : D[Math.floor(x / 10)] + (x % 10 ? ' y ' + U[x % 10] : '');
+  const menor1000 = (x) => x === 100 ? 'cien' : x < 100 ? menor100(x) : C[Math.floor(x / 100)] + (x % 100 ? ' ' + menor100(x % 100) : '');
+  if (n < 1000) return menor1000(n);
+  if (n < 1000000) { const m = Math.floor(n / 1000), r = n % 1000; return (m === 1 ? 'mil' : menor1000(m).replace(/uno$/, 'un') + ' mil') + (r ? ' ' + menor1000(r) : ''); }
+  return String(n);
+}

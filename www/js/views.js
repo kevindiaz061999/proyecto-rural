@@ -209,6 +209,8 @@ export async function vistaInicio(root, ctx) {
       <a href="#/alertas"><span>🔔</span>Alertas</a>
       <a href="#/vacunas"><span>💉</span>Vacunas</a>
       <a href="#/calc"><span>🧮</span>Calculadoras</a>
+      <a href="#/documentos"><span>🖨️</span>Documentos</a>
+      <a href="#/cie10"><span>🔎</span>CIE-10</a>
       <a href="#/plantillas"><span>📝</span>Plantillas HC</a>
       <a href="#/checklist"><span>📋</span>Checklists</a>
       <a href="#/asis"><span>📊</span>ASIS</a>
