@@ -123,6 +123,7 @@ export const TIPOS_REGISTRO = {
   odontologia: { nombre: 'Valoración odontológica', icono: '🦷' },
   consulta: { nombre: 'Atención (plantilla / CIE-10)', icono: '🩺' },
   documento: { nombre: 'Documento emitido', icono: '🖨️' },
+  escala: { nombre: 'Escala clínica', icono: '📏' },
   otro: { nombre: 'Otro', icono: '📝' },
 };
 

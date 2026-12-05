@@ -59,15 +59,15 @@ export const CATEGORIAS = [
     { id: 'tfg', nombre: 'Filtrado glomerular', desc: 'CKD-EPI 2021 y Cockcroft-Gault', estado: 'listo', ruta: '#/calc?c=tfg' },
     { id: 'hearts', nombre: 'Riesgo CV HEARTS', desc: 'OMS/OPS, el que usa el MSP', estado: 'pronto' },
     { id: 'goteo', nombre: 'Goteo IV', desc: 'Macro y microgotero', estado: 'listo', ruta: '#/calc?c=goteo' },
-    { id: 'diluciones', nombre: 'Diluciones', desc: 'C1V1 = C2V2', estado: 'pronto' },
-    { id: 'balance', nombre: 'Balance hídrico', desc: '', estado: 'pronto' },
+    { id: 'diluciones', nombre: 'Diluciones', desc: 'C1V1 = C2V2, calcula el dato que falte', estado: 'listo', ruta: '#/escala?id=diluciones' },
+    { id: 'balance', nombre: 'Balance hídrico', desc: 'Con pérdidas insensibles y diuresis horaria', estado: 'listo', ruta: '#/escala?id=balance' },
     { id: 'insulina', nombre: 'Esquema de insulina', desc: '', estado: 'pronto' },
   ]},
   { id: 'pediatria', nombre: 'Pediatría', color: '#ea580c', icono: '👶', items: [
     { id: 'check-ped', nombre: 'Checklist de niño sano', desc: 'Por edad, del RN a la adolescencia', estado: 'listo', ruta: '#/checklist?tab=ped' },
-    { id: 'dosis-ped', nombre: 'Dosis pediátricas', desc: 'mg y mL por peso e indicación', estado: 'pronto' },
+    { id: 'dosis-ped', nombre: 'Dosis pediátricas', desc: 'mg y mL por peso e indicación', estado: 'listo', ruta: '#/escala?id=dosis' },
     { id: 'aiepi', nombre: 'Consulta AIEPI guiada', desc: '', estado: 'pronto' },
-    { id: 'rehidratacion', nombre: 'Rehidratación A/B/C', desc: '', estado: 'pronto' },
+    { id: 'rehidratacion', nombre: 'Rehidratación A/B/C', desc: 'Volúmenes OMS por peso y edad', estado: 'listo', ruta: '#/escala?id=rehidratacion' },
     { id: 'nutricional', nombre: 'Estado nutricional', desc: 'Puntaje z y curvas OMS de 0 a 5 años', estado: 'listo', ruta: '#/crecimiento' },
     { id: 'holliday', nombre: 'Holliday-Segar', desc: '', estado: 'listo', ruta: '#/calc?c=holliday' },
     { id: 'ictericia', nombre: 'Ictericia neonatal', desc: '', estado: 'pronto' },
@@ -90,8 +90,8 @@ export const CATEGORIAS = [
   ]},
   { id: 'enfermeria', nombre: 'Enfermería', color: '#0891b2', icono: '🩹', items: [
     { id: 'pae', nombre: 'Proceso de atención (NANDA-NIC-NOC)', desc: '', estado: 'pronto', carreras: [E] },
-    { id: 'braden', nombre: 'Braden / Norton / Downton', desc: '', estado: 'pronto', carreras: [E, M] },
-    { id: 'signos', nombre: 'Signos vitales por edad', desc: '', estado: 'pronto' },
+    { id: 'braden', nombre: 'Braden / Norton / Downton', desc: 'Úlceras por presión y caídas', estado: 'listo', ruta: '#/escalas?q=enfermer', carreras: [E, M] },
+    { id: 'signos', nombre: 'Signos vitales por edad', desc: 'Rangos normales e hipotensión', estado: 'listo', ruta: '#/escala?id=vitales' },
   ]},
   { id: 'odontologia', nombre: 'Odontología', color: '#b45309', icono: '🦷', items: [
     { id: 'odontograma', nombre: 'Odontograma + 033', desc: 'CPOD/ceod, IHOS', estado: 'pronto', carreras: [O] },
@@ -106,7 +106,9 @@ export const CATEGORIAS = [
     { id: 'dengue', nombre: 'Dengue', desc: 'Clasificación y manejo', estado: 'pronto' },
   ]},
   { id: 'escalas', nombre: 'Escalas clínicas', color: '#be123c', icono: '📊', items: [
-    { id: 'escalas', nombre: '+120 escalas', desc: 'Glasgow, NEWS2, qSOFA, PHQ-9… guardadas en la ficha', estado: 'pronto' },
+    { id: 'escalas', nombre: 'Escalas clínicas', desc: 'Glasgow, NEWS2, qSOFA, APGAR, Barthel, PHQ-9, Edimburgo… guardadas en la ficha', estado: 'listo', ruta: '#/escalas' },
+    { id: 'news2', nombre: 'NEWS2', desc: 'Alerta temprana en adultos', estado: 'listo', ruta: '#/escala?id=news2' },
+    { id: 'salud-mental', nombre: 'PHQ-9 / GAD-7 / Edimburgo', desc: 'Tamizaje de depresión y ansiedad', estado: 'listo', ruta: '#/escalas?q=salud' },
   ]},
   { id: 'rural', nombre: 'Año rural', color: '#65a30d', icono: '📍', items: [
     { id: 'plaza', nombre: 'Mi plaza rural', desc: 'Unidad, distrito y fechas', estado: 'listo', ruta: '#/perfil' },

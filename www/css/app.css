@@ -450,3 +450,30 @@ main .volver { display: none; }
 .med-fila .btn-link { justify-self: end; padding: 0; font-size: .82rem; }
 .cie-in { display: flex; gap: .4rem; } .cie-in input { flex: 1; }
 button.chip { cursor: pointer; font: inherit; font-size: .82rem; font-weight: 600; }
+
+/* Escalas */
+.esc-op .ck-box.cuadro { border-radius: 7px; }
+.esc-op { width: 100%; }
+.esc-op.on { background: #f0fdf4; }
+.esc-op.on .ck-lbl { color: var(--texto); font-weight: 700; }
+.esc-pts { margin-left: auto; flex: none; min-width: 28px; text-align: center; font-size: .78rem; font-weight: 800; color: var(--muted); background: #f1f5f9; border-radius: 99px; padding: .15rem .45rem; }
+.esc-op.on .esc-pts { background: var(--verde); color: #fff; }
+.esc-barra { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .7rem .9rem; border-radius: 16px; color: #fff; box-shadow: 0 6px 20px rgba(15,42,74,.25); margin-top: .5rem; }
+.esc-barra > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.esc-barra b { font-size: 1.5rem; line-height: 1; }
+.esc-barra span { font-size: .82rem; font-weight: 600; }
+.esc-barra .btn { background: rgba(255,255,255,.22); color: #fff; border: 1px solid rgba(255,255,255,.5); }
+.esc-alerta { flex-basis: 100%; margin: .2rem 0 0; background: #fff; color: #991b1b; border-radius: 10px; padding: .5rem .65rem; font-size: .82rem; font-weight: 600; }
+.esc-gris { background: #64748b; } .esc-verde { background: #15803d; } .esc-amarillo { background: #ca8a04; } .esc-naranja { background: #ea580c; } .esc-rojo { background: #dc2626; }
+.esc-res { color: #fff; } .esc-res .muted { color: rgba(255,255,255,.85); } .esc-res h3 { color: #fff; margin: .8rem 0 .2rem; }
+.esc-res .clave-lista li { color: #fff; }
+.res-grande { font-size: 1.5rem; font-weight: 800; }
+.esc-res .res-grande, .esc-res p, .esc-res b { color: #fff; }
+.vit { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; margin: .6rem 0; }
+.vit div { background: rgba(255,255,255,.18); border-radius: 12px; padding: .55rem; display: flex; flex-direction: column; }
+.vit b { font-size: 1.15rem; } .vit span { font-size: .75rem; }
+.dosis-it { background: #fff; border-radius: 14px; box-shadow: var(--sombra); padding: .75rem .9rem; margin-bottom: .6rem; display: flex; flex-direction: column; gap: .2rem; }
+.dosis-it > span { font-size: .8rem; color: var(--muted); }
+.dosis-mg { font-weight: 700; color: var(--azul); }
+.dosis-ml { font-size: .86rem; background: #f8fafc; border-radius: 10px; padding: .4rem .6rem; }
+.t-rojo { color: #dc2626; }

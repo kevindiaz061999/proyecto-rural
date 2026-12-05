@@ -1,0 +1,361 @@
+// Escalas clínicas (puntaje con un toque) y calculadoras de enfermería / pediatría.
+// Cada escala es solo datos: ítems con opciones y puntos, y cómo interpretar el total.
+import { obtener, guardar } from './db.js';
+import { registrarUso } from './sync.js';
+import { esc, toast, hoyISO } from './ui.js';
+
+const nombreP = (p) => p ? `${p.nombres || ''} ${p.apellidos || ''}`.trim() : '';
+const r = (txt, c) => ({ txt, c });
+const op = (t, v) => ({ t, v });
+
+export const ESCALAS = {
+  glasgow: {
+    nombre: 'Glasgow (adulto)', cat: 'Urgencias', icono: '🧠',
+    items: [
+      { t: 'Apertura ocular', ops: [op('Espontánea', 4), op('A la orden verbal', 3), op('Al dolor', 2), op('Ninguna', 1)] },
+      { t: 'Respuesta verbal', ops: [op('Orientada', 5), op('Confusa', 4), op('Palabras inapropiadas', 3), op('Sonidos incomprensibles', 2), op('Ninguna', 1)] },
+      { t: 'Respuesta motora', ops: [op('Obedece órdenes', 6), op('Localiza el dolor', 5), op('Retira al dolor', 4), op('Flexión anormal (decorticación)', 3), op('Extensión (descerebración)', 2), op('Ninguna', 1)] },
+    ],
+    interp: (s) => s <= 8 ? r('TCE / compromiso grave (≤ 8): proteger vía aérea', 'rojo') : s <= 12 ? r('Moderado (9–12)', 'naranja') : r('Leve (13–15)', 'verde'),
+  },
+  glasgow_ped: {
+    nombre: 'Glasgow pediátrico (< 2 años)', cat: 'Urgencias', icono: '👶',
+    items: [
+      { t: 'Apertura ocular', ops: [op('Espontánea', 4), op('Al hablarle', 3), op('Al dolor', 2), op('Ninguna', 1)] },
+      { t: 'Respuesta verbal', ops: [op('Balbucea, sonríe, sigue objetos', 5), op('Llanto consolable / irritable', 4), op('Llanto al dolor', 3), op('Quejido al dolor', 2), op('Ninguna', 1)] },
+      { t: 'Respuesta motora', ops: [op('Movimientos espontáneos', 6), op('Retira al tocarlo', 5), op('Retira al dolor', 4), op('Flexión anormal', 3), op('Extensión anormal', 2), op('Ninguna', 1)] },
+    ],
+    interp: (s) => s <= 8 ? r('Grave (≤ 8)', 'rojo') : s <= 12 ? r('Moderado (9–12)', 'naranja') : r('Leve (13–15)', 'verde'),
+  },
+  qsofa: {
+    nombre: 'qSOFA', cat: 'Urgencias', icono: '🦠', tipo: 'multi',
+    items: [{ t: 'Marca los que presenta', ops: [op('Frecuencia respiratoria ≥ 22 rpm', 1), op('Alteración del estado mental (Glasgow < 15)', 1), op('Presión sistólica ≤ 100 mmHg', 1)] }],
+    interp: (s) => s >= 2 ? r('≥ 2: alto riesgo de mala evolución por sepsis. Evaluar falla orgánica y referir', 'rojo') : r('< 2: no descarta sepsis; reevaluar', 'verde'),
+  },
+  apgar: {
+    nombre: 'APGAR', cat: 'Neonatal', icono: '👶',
+    items: [
+      { t: 'Frecuencia cardiaca', ops: [op('Ausente', 0), op('< 100 lpm', 1), op('≥ 100 lpm', 2)] },
+      { t: 'Esfuerzo respiratorio', ops: [op('Ausente', 0), op('Lento, irregular', 1), op('Bueno, llanto', 2)] },
+      { t: 'Tono muscular', ops: [op('Flácido', 0), op('Alguna flexión', 1), op('Movimiento activo', 2)] },
+      { t: 'Irritabilidad refleja', ops: [op('Sin respuesta', 0), op('Mueca', 1), op('Llanto vigoroso, tos, estornudo', 2)] },
+      { t: 'Color', ops: [op('Azul o pálido', 0), op('Cuerpo rosado, extremidades azules', 1), op('Completamente rosado', 2)] },
+    ],
+    interp: (s) => s <= 3 ? r('0–3: depresión severa', 'rojo') : s <= 6 ? r('4–6: depresión moderada', 'naranja') : r('7–10: normal', 'verde'),
+  },
+  silverman: {
+    nombre: 'Silverman-Andersen', cat: 'Neonatal', icono: '🫁',
+    items: [
+      { t: 'Movimientos toracoabdominales', ops: [op('Rítmicos y regulares', 0), op('Tórax inmóvil, abdomen en movimiento', 1), op('Disociación toracoabdominal', 2)] },
+      { t: 'Tiraje intercostal', ops: [op('No', 0), op('Leve', 1), op('Intenso', 2)] },
+      { t: 'Retracción xifoidea', ops: [op('No', 0), op('Apenas visible', 1), op('Marcada', 2)] },
+      { t: 'Aleteo nasal', ops: [op('No', 0), op('Leve', 1), op('Marcado', 2)] },
+      { t: 'Quejido espiratorio', ops: [op('No', 0), op('Audible con estetoscopio', 1), op('Audible sin estetoscopio', 2)] },
+    ],
+    interp: (s) => s === 0 ? r('0: sin dificultad respiratoria', 'verde') : s <= 3 ? r('1–3: dificultad leve', 'amarillo') : s <= 6 ? r('4–6: dificultad moderada', 'naranja') : r('7–10: dificultad severa', 'rojo'),
+  },
+  barthel: {
+    nombre: 'Barthel (actividades básicas)', cat: 'Adulto mayor', icono: '🧓',
+    items: [
+      { t: 'Comer', ops: [op('Independiente', 10), op('Necesita ayuda (cortar, untar)', 5), op('Dependiente', 0)] },
+      { t: 'Lavarse (bañarse)', ops: [op('Independiente', 5), op('Dependiente', 0)] },
+      { t: 'Vestirse', ops: [op('Independiente', 10), op('Necesita ayuda', 5), op('Dependiente', 0)] },
+      { t: 'Arreglarse', ops: [op('Independiente', 5), op('Dependiente', 0)] },
+      { t: 'Deposiciones', ops: [op('Continente', 10), op('Incontinencia ocasional', 5), op('Incontinente', 0)] },
+      { t: 'Micción', ops: [op('Continente', 10), op('Incontinencia ocasional', 5), op('Incontinente o sondado', 0)] },
+      { t: 'Uso del retrete', ops: [op('Independiente', 10), op('Necesita ayuda', 5), op('Dependiente', 0)] },
+      { t: 'Trasladarse (sillón–cama)', ops: [op('Independiente', 15), op('Mínima ayuda', 10), op('Gran ayuda', 5), op('Dependiente', 0)] },
+      { t: 'Deambular', ops: [op('Independiente 50 m', 15), op('Necesita ayuda', 10), op('Independiente en silla de ruedas', 5), op('Dependiente', 0)] },
+      { t: 'Subir y bajar escaleras', ops: [op('Independiente', 10), op('Necesita ayuda', 5), op('Dependiente', 0)] },
+    ],
+    max: 100,
+    interp: (s) => s === 100 ? r('100: independiente', 'verde') : s >= 91 ? r('91–99: dependencia escasa', 'verde') : s >= 61 ? r('61–90: dependencia moderada', 'amarillo') : s >= 21 ? r('21–60: dependencia severa', 'naranja') : r('0–20: dependencia total', 'rojo'),
+  },
+  lawton: {
+    nombre: 'Lawton y Brody (actividades instrumentales)', cat: 'Adulto mayor', icono: '🛒',
+    items: [
+      { t: 'Uso del teléfono', ops: [op('Lo usa por iniciativa propia', 1), op('Marca unos cuantos números conocidos', 1), op('Contesta pero no marca', 1), op('No lo usa', 0)] },
+      { t: 'Compras', ops: [op('Realiza todas las compras', 1), op('Solo pequeñas compras', 0), op('Necesita compañía', 0), op('Incapaz', 0)] },
+      { t: 'Preparación de la comida', ops: [op('Organiza, prepara y sirve solo/a', 1), op('Prepara si le dan los ingredientes', 0), op('Calienta y sirve, sin dieta adecuada', 0), op('Necesita que se la preparen', 0)] },
+      { t: 'Cuidado de la casa', ops: [op('Solo/a o con ayuda ocasional', 1), op('Tareas ligeras', 1), op('Tareas ligeras sin buena limpieza', 1), op('Necesita ayuda en todas', 1), op('No participa', 0)] },
+      { t: 'Lavado de la ropa', ops: [op('Lava toda su ropa', 1), op('Solo prendas pequeñas', 1), op('Otros lo hacen', 0)] },
+      { t: 'Uso de transporte', ops: [op('Viaja solo/a', 1), op('Solo en taxi', 1), op('Transporte público acompañado', 1), op('Taxi o auto con ayuda', 0), op('No viaja', 0)] },
+      { t: 'Responsabilidad con su medicación', ops: [op('Toma su medicación sola/o', 1), op('Si se la preparan', 0), op('No es capaz', 0)] },
+      { t: 'Manejo del dinero', ops: [op('Se encarga solo/a', 1), op('Compras diarias, ayuda con las grandes', 1), op('Incapaz', 0)] },
+    ],
+    max: 8,
+    interp: (s) => s === 8 ? r('8: independiente', 'verde') : s >= 6 ? r('6–7: dependencia leve', 'amarillo') : s >= 4 ? r('4–5: dependencia moderada', 'naranja') : s >= 2 ? r('2–3: dependencia severa', 'rojo') : r('0–1: dependencia total', 'rojo'),
+    nota: 'En varones algunos autores excluyen comida, casa y ropa (máximo 5).',
+  },
+  downton: {
+    nombre: 'Downton (riesgo de caídas)', cat: 'Adulto mayor', icono: '⚠️', tipo: 'multi',
+    items: [
+      { t: 'Caídas previas', ops: [op('Sí ha tenido caídas', 1)] },
+      { t: 'Medicamentos', ops: [op('Tranquilizantes / sedantes', 1), op('Diuréticos', 1), op('Hipotensores (no diuréticos)', 1), op('Antiparkinsonianos', 1), op('Antidepresivos', 1), op('Otros medicamentos', 1)] },
+      { t: 'Déficits sensitivo-motores', ops: [op('Alteraciones visuales', 1), op('Alteraciones auditivas', 1), op('Extremidades (ictus, neuropatía…)', 1)] },
+      { t: 'Estado mental', ops: [op('Confuso', 1)] },
+      { t: 'Deambulación', ops: [op('Segura con ayuda', 1), op('Insegura con o sin ayuda', 1), op('Imposible', 1)] },
+    ],
+    interp: (s) => s >= 3 ? r('≥ 3: alto riesgo de caídas', 'rojo') : r('0–2: riesgo bajo', 'verde'),
+  },
+  braden: {
+    nombre: 'Braden (úlceras por presión)', cat: 'Enfermería', icono: '🛏️',
+    items: [
+      { t: 'Percepción sensorial', ops: [op('Completamente limitada', 1), op('Muy limitada', 2), op('Ligeramente limitada', 3), op('Sin limitaciones', 4)] },
+      { t: 'Exposición a la humedad', ops: [op('Constantemente húmeda', 1), op('A menudo húmeda', 2), op('Ocasionalmente húmeda', 3), op('Raramente húmeda', 4)] },
+      { t: 'Actividad', ops: [op('Encamado/a', 1), op('En silla', 2), op('Deambula ocasionalmente', 3), op('Deambula frecuentemente', 4)] },
+      { t: 'Movilidad', ops: [op('Completamente inmóvil', 1), op('Muy limitada', 2), op('Ligeramente limitada', 3), op('Sin limitaciones', 4)] },
+      { t: 'Nutrición', ops: [op('Muy pobre', 1), op('Probablemente inadecuada', 2), op('Adecuada', 3), op('Excelente', 4)] },
+      { t: 'Roce y peligro de lesiones', ops: [op('Es un problema', 1), op('Problema potencial', 2), op('No existe problema aparente', 3)] },
+    ],
+    interp: (s) => s <= 12 ? r('≤ 12: riesgo alto', 'rojo') : s <= 14 ? r('13–14: riesgo moderado', 'naranja') : s <= 18 ? r('15–18: riesgo bajo', 'amarillo') : r('≥ 19: sin riesgo', 'verde'),
+  },
+  norton: {
+    nombre: 'Norton (úlceras por presión)', cat: 'Enfermería', icono: '🛏️',
+    items: [
+      { t: 'Estado físico general', ops: [op('Bueno', 4), op('Mediano', 3), op('Regular', 2), op('Muy malo', 1)] },
+      { t: 'Estado mental', ops: [op('Alerta', 4), op('Apático', 3), op('Confuso', 2), op('Estuporoso / comatoso', 1)] },
+      { t: 'Actividad', ops: [op('Ambulante', 4), op('Camina con ayuda', 3), op('Sentado', 2), op('Encamado', 1)] },
+      { t: 'Movilidad', ops: [op('Total', 4), op('Disminuida', 3), op('Muy limitada', 2), op('Inmóvil', 1)] },
+      { t: 'Incontinencia', ops: [op('Ninguna', 4), op('Ocasional', 3), op('Urinaria o fecal', 2), op('Urinaria y fecal', 1)] },
+    ],
+    interp: (s) => s <= 9 ? r('5–9: riesgo muy alto', 'rojo') : s <= 12 ? r('10–12: riesgo alto', 'naranja') : s <= 14 ? r('13–14: riesgo medio', 'amarillo') : r('> 14: riesgo mínimo', 'verde'),
+  },
+  phq9: {
+    nombre: 'PHQ-9 (depresión)', cat: 'Salud mental', icono: '💭',
+    intro: 'Durante las últimas 2 semanas, ¿con qué frecuencia le han molestado los siguientes problemas?',
+    items: ['Poco interés o placer en hacer cosas', 'Se ha sentido decaído/a, deprimido/a o sin esperanzas', 'Dificultad para dormir o permanecer dormido/a, o ha dormido demasiado',
+      'Se ha sentido cansado/a o con poca energía', 'Sin apetito o ha comido en exceso', 'Se ha sentido mal consigo mismo/a, o que es un fracaso',
+      'Dificultad para concentrarse en cosas como leer o ver televisión', 'Se mueve o habla tan lento que otros lo notan, o lo contrario: muy inquieto/a',
+      'Pensamientos de que estaría mejor muerto/a o de hacerse daño'].map((t) => ({ t, ops: [op('Nunca', 0), op('Varios días', 1), op('Más de la mitad de los días', 2), op('Casi todos los días', 3)] })),
+    interp: (s) => s >= 20 ? r('20–27: depresión severa', 'rojo') : s >= 15 ? r('15–19: moderadamente severa', 'naranja') : s >= 10 ? r('10–14: moderada', 'amarillo') : s >= 5 ? r('5–9: leve', 'amarillo') : r('0–4: mínima', 'verde'),
+    alerta: (sel) => sel[8] > 0 ? '⚠️ Respondió positivo a la pregunta 9 (ideación de muerte o autolesión): evaluar riesgo suicida hoy y activar la ruta de salud mental.' : '',
+  },
+  gad7: {
+    nombre: 'GAD-7 (ansiedad)', cat: 'Salud mental', icono: '😰',
+    intro: 'Durante las últimas 2 semanas, ¿con qué frecuencia le han molestado los siguientes problemas?',
+    items: ['Sentirse nervioso/a, ansioso/a o con los nervios de punta', 'No poder dejar de preocuparse o controlar la preocupación', 'Preocuparse demasiado por diferentes cosas',
+      'Dificultad para relajarse', 'Estar tan inquieto/a que es difícil quedarse quieto/a', 'Molestarse o irritarse fácilmente', 'Sentir miedo, como si algo terrible fuera a pasar']
+      .map((t) => ({ t, ops: [op('Nunca', 0), op('Varios días', 1), op('Más de la mitad de los días', 2), op('Casi todos los días', 3)] })),
+    interp: (s) => s >= 15 ? r('15–21: ansiedad severa', 'rojo') : s >= 10 ? r('10–14: moderada', 'naranja') : s >= 5 ? r('5–9: leve', 'amarillo') : r('0–4: mínima', 'verde'),
+  },
+  edimburgo: {
+    nombre: 'Edimburgo (depresión posparto)', cat: 'Salud mental', icono: '🤱',
+    intro: 'En los últimos 7 días…',
+    items: [
+      { t: 'He sido capaz de reír y ver el lado bueno de las cosas', ops: [op('Tanto como siempre', 0), op('No tanto ahora', 1), op('Mucho menos ahora', 2), op('No, nada', 3)] },
+      { t: 'He mirado el futuro con placer', ops: [op('Tanto como siempre', 0), op('Algo menos de lo que solía hacer', 1), op('Definitivamente menos', 2), op('No, nada', 3)] },
+      { t: 'Me he culpado sin necesidad cuando las cosas no salían bien', ops: [op('Sí, la mayoría de las veces', 3), op('Sí, algunas veces', 2), op('No muy a menudo', 1), op('No, nunca', 0)] },
+      { t: 'He estado ansiosa y preocupada sin motivo', ops: [op('No, para nada', 0), op('Casi nada', 1), op('Sí, a veces', 2), op('Sí, a menudo', 3)] },
+      { t: 'He sentido miedo y pánico sin motivo alguno', ops: [op('Sí, bastante', 3), op('Sí, a veces', 2), op('No, no mucho', 1), op('No, nada', 0)] },
+      { t: 'Las cosas me oprimen o agobian', ops: [op('Sí, la mayor parte de las veces no he podido hacer las cosas', 3), op('Sí, a veces no he podido hacer las cosas tan bien como siempre', 2), op('No, la mayor parte de las veces las he hecho bastante bien', 1), op('No, he estado haciendo las cosas tan bien como siempre', 0)] },
+      { t: 'Me he sentido tan infeliz que he tenido dificultad para dormir', ops: [op('Sí, la mayoría de las veces', 3), op('Sí, a veces', 2), op('No muy a menudo', 1), op('No, nada', 0)] },
+      { t: 'Me he sentido triste y desgraciada', ops: [op('Sí, casi siempre', 3), op('Sí, bastante a menudo', 2), op('No muy a menudo', 1), op('No, nada', 0)] },
+      { t: 'He sido tan infeliz que he estado llorando', ops: [op('Sí, casi siempre', 3), op('Sí, bastante a menudo', 2), op('Solo en ocasiones', 1), op('No, nunca', 0)] },
+      { t: 'He pensado en hacerme daño a mí misma', ops: [op('Sí, bastante a menudo', 3), op('A veces', 2), op('Casi nunca', 1), op('No, nunca', 0)] },
+    ],
+    interp: (s) => s >= 13 ? r('≥ 13: probable depresión posparto, referir a salud mental', 'rojo') : s >= 10 ? r('10–12: posible depresión, repetir en 2–4 semanas', 'naranja') : r('< 10: sin indicios de depresión', 'verde'),
+    alerta: (sel) => sel[9] > 0 ? '⚠️ Pregunta 10 positiva (ideas de hacerse daño): evaluar riesgo hoy y activar la ruta de salud mental.' : '',
+  },
+};
+
+// ───────── Calculadoras numéricas ─────────
+const n = (v) => v === '' || v == null ? null : Number(String(v).replace(',', '.'));
+export const CALCULOS = {
+  news2: {
+    nombre: 'NEWS2 (alerta temprana adulto)', cat: 'Urgencias', icono: '📟',
+    campos: [['fr', 'FR (rpm)'], ['sat', 'SatO₂ (%)'], ['tas', 'PA sistólica'], ['fc', 'FC (lpm)'], ['temp', 'Temperatura (°C)', 0.1]],
+    extra: `<label class="check"><input type="checkbox" name="o2"> Recibe oxígeno suplementario</label><label class="check"><input type="checkbox" name="cvpu"> Confusión nueva, responde a la voz, al dolor o no responde</label>`,
+    calc(d) {
+      const fr = n(d.fr), sat = n(d.sat), tas = n(d.tas), fc = n(d.fc), t = n(d.temp);
+      if ([fr, sat, tas, fc, t].some((x) => x == null)) return null;
+      const p = [
+        fr <= 8 ? 3 : fr <= 11 ? 1 : fr <= 20 ? 0 : fr <= 24 ? 2 : 3,
+        sat <= 91 ? 3 : sat <= 93 ? 2 : sat <= 95 ? 1 : 0,
+        d.o2 ? 2 : 0,
+        tas <= 90 ? 3 : tas <= 100 ? 2 : tas <= 110 ? 1 : tas <= 219 ? 0 : 3,
+        fc <= 40 ? 3 : fc <= 50 ? 1 : fc <= 90 ? 0 : fc <= 110 ? 1 : fc <= 130 ? 2 : 3,
+        d.cvpu ? 3 : 0,
+        t <= 35 ? 3 : t <= 36 ? 1 : t <= 38 ? 0 : t <= 39 ? 1 : 2,
+      ];
+      const s = p.reduce((a, b) => a + b, 0), tres = p.includes(3);
+      const res = s >= 7 ? r('≥ 7: riesgo ALTO — respuesta de emergencia y referir', 'rojo') : s >= 5 ? r('5–6: riesgo medio — valoración médica urgente', 'naranja')
+        : tres ? r('Un parámetro en 3: riesgo bajo-medio — valoración urgente', 'amarillo') : r('0–4: riesgo bajo — monitoreo', 'verde');
+      return { grande: `${s} puntos`, ...res, detalle: 'Escala 1 de SatO₂ (sin EPOC con hipercapnia).' };
+    },
+  },
+  vitales: {
+    nombre: 'Signos vitales normales por edad', cat: 'Pediatría', icono: '🩺',
+    campos: [['edad', 'Edad (años; usa decimales: 0,5 = 6 meses)', 0.1]],
+    calc(d) {
+      const e = n(d.edad); if (e == null || e < 0) return null;
+      // Rangos AHA/PALS 2020 (despierto)
+      const T = [[1 / 12, 'Neonato', '100–205', '30–53', '67–84', '35–53'], [1, 'Lactante (1–12 meses)', '100–180', '30–53', '72–104', '37–56'], [3, 'Niño pequeño (1–2 años)', '98–140', '22–37', '86–106', '42–63'],
+        [6, 'Preescolar (3–5 años)', '80–120', '20–28', '89–112', '46–72'], [10, 'Escolar (6–9 años)', '75–118', '18–25', '97–115', '57–76'], [12, 'Preadolescente (10–11 años)', '75–118', '18–25', '102–120', '61–80'], [200, 'Adolescente (12–15 años)', '60–100', '12–20', '110–131', '64–83']];
+      const f = T.find(([hasta]) => e < hasta);
+      const hipo = e < 1 / 12 ? 60 : e < 1 ? 70 : e <= 10 ? 70 + 2 * Math.floor(e) : 90;
+      return { grande: f[1], txt: '', c: 'verde', html: `<div class="vit"><div><b>${f[2]}</b><span>FC (lpm)</span></div><div><b>${f[3]}</b><span>FR (rpm)</span></div><div><b>${f[4]}</b><span>PA sistólica</span></div><div><b>${f[5]}</b><span>PA diastólica</span></div></div>
+        <p>Hipotensión: PA sistólica <b>&lt; ${hipo} mmHg</b>.</p>`, detalle: 'Rangos en vigilia, AHA/PALS 2020.' };
+    },
+  },
+  rehidratacion: {
+    nombre: 'Rehidratación OMS (planes A, B, C)', cat: 'Pediatría', icono: '💧',
+    campos: [['peso', 'Peso (kg)', 0.1], ['edad', 'Edad (meses)']],
+    calc(d) {
+      const p = n(d.peso), m = n(d.edad); if (!p || m == null) return null;
+      const f = (x) => Math.round(x).toLocaleString('es-EC');
+      const sroDiar = m < 24 ? '50–100 mL' : m < 120 ? '100–200 mL' : 'lo que desee';
+      return { grande: `${p} kg · ${m} meses`, txt: '', c: 'verde', html: `
+        <h3 class="peq">Plan A · sin deshidratación (en casa)</h3><p>SRO después de cada deposición: <b>${sroDiar}</b>. Zinc ${m < 6 ? '<b>10 mg/día</b>' : '<b>20 mg/día</b>'} por 10–14 días. Continuar la alimentación y la lactancia.</p>
+        <h3 class="peq">Plan B · algún grado de deshidratación</h3><p>SRO <b>75 mL/kg en 4 horas = ${f(75 * p)} mL</b> (≈ ${f(75 * p / 4)} mL por hora). Reevaluar a las 4 horas.</p>
+        <h3 class="peq">Plan C · deshidratación grave (IV)</h3><p>Lactato de Ringer (o SS 0,9 %) <b>100 mL/kg = ${f(100 * p)} mL</b>:</p>
+        <ul class="clave-lista">${m < 12 ? `<li>Primero <b>30 mL/kg = ${f(30 * p)} mL en 1 hora</b></li><li>Después <b>70 mL/kg = ${f(70 * p)} mL en 5 horas</b></li>` : `<li>Primero <b>30 mL/kg = ${f(30 * p)} mL en 30 minutos</b></li><li>Después <b>70 mL/kg = ${f(70 * p)} mL en 2 horas y media</b></li>`}</ul>
+        <p class="muted peq">Si no hay acceso IV: SRO por sonda nasogástrica 20 mL/kg/h por 6 horas (${f(20 * p)} mL/h) y referir.</p>`, detalle: 'Tratamiento de la diarrea, OMS/AIEPI.' };
+    },
+  },
+  diluciones: {
+    nombre: 'Diluciones (C1·V1 = C2·V2)', cat: 'Enfermería', icono: '🧪',
+    campos: [['c1', 'Concentración inicial (C1)', 0.01], ['v1', 'Volumen inicial (V1)', 0.01], ['c2', 'Concentración final (C2)', 0.01], ['v2', 'Volumen final (V2)', 0.01]],
+    nota: 'Deja vacío el dato que quieres calcular. Usa las mismas unidades en ambos lados.',
+    calc(d) {
+      const c1 = n(d.c1), v1 = n(d.v1), c2 = n(d.c2), v2 = n(d.v2);
+      const vacios = [c1, v1, c2, v2].filter((x) => x == null).length;
+      if (vacios !== 1) return null;
+      const fx = (x) => (Math.round(x * 1000) / 1000).toLocaleString('es-EC');
+      if (c1 == null) return { grande: `C1 = ${fx(c2 * v2 / v1)}`, c: 'verde', txt: '' };
+      if (v1 == null) return { grande: `V1 = ${fx(c2 * v2 / c1)}`, c: 'verde', txt: v2 ? `Toma ${fx(c2 * v2 / c1)} y completa con diluyente hasta ${fx(v2)} (añadir ${fx(v2 - c2 * v2 / c1)}).` : '' };
+      if (c2 == null) return { grande: `C2 = ${fx(c1 * v1 / v2)}`, c: 'verde', txt: '' };
+      return { grande: `V2 = ${fx(c1 * v1 / c2)}`, c: 'verde', txt: `Añadir ${fx(c1 * v1 / c2 - v1)} de diluyente.` };
+    },
+  },
+  balance: {
+    nombre: 'Balance hídrico', cat: 'Enfermería', icono: '⚖️',
+    campos: [['horas', 'Periodo (horas)'], ['peso', 'Peso (kg)', 0.1], ['vo', 'Ingresos vía oral (mL)'], ['iv', 'Ingresos IV (mL)'], ['otros_in', 'Otros ingresos (mL)'],
+      ['diuresis', 'Diuresis (mL)'], ['heces', 'Heces / vómito (mL)'], ['drenajes', 'Drenajes / otros egresos (mL)'], ['temp', 'Temperatura máx. (°C)', 0.1]],
+    calc(d) {
+      const h = n(d.horas), p = n(d.peso); if (!h || !p) return null;
+      const s = (...k) => k.reduce((a, x) => a + (n(d[x]) || 0), 0);
+      const ingresos = s('vo', 'iv', 'otros_in');
+      let insens = 0.5 * p * h;                                    // pérdidas insensibles del adulto
+      const t = n(d.temp); if (t && t > 37) insens += 0.1 * insens * Math.ceil((t - 37) / 1) * 1;  // +10 % por cada °C sobre 37
+      const egresos = s('diuresis', 'heces', 'drenajes') + insens;
+      const bal = ingresos - egresos;
+      const dh = n(d.diuresis) != null ? n(d.diuresis) / p / h : null;
+      return { grande: `${bal >= 0 ? '+' : ''}${Math.round(bal)} mL`, c: Math.abs(bal) > 1000 ? 'naranja' : 'verde', txt: bal >= 0 ? 'Balance positivo' : 'Balance negativo',
+        html: `<p>Ingresos ${Math.round(ingresos)} mL · Egresos ${Math.round(egresos)} mL (incluye pérdidas insensibles ${Math.round(insens)} mL)</p>${dh != null ? `<p>Diuresis horaria: <b>${dh.toFixed(2)} mL/kg/h</b> ${dh < 0.5 ? '<span class="t-rojo">(oliguria &lt; 0,5)</span>' : ''}</p>` : ''}`,
+        detalle: 'Pérdidas insensibles del adulto: 0,5 mL/kg/h, +10 % por cada °C sobre 37 °C.' };
+    },
+  },
+};
+
+// ───────── Dosis pediátricas (por peso) ─────────
+// mg/kg por dosis o por día, intervalo, dosis máxima y presentaciones habituales (mg por 5 mL)
+export const DOSIS = [
+  { id: 'paracetamol', n: 'Paracetamol', ind: 'Fiebre / dolor', mgkg: [10, 15], por: 'dosis', cada: 6, maxDosis: 1000, maxDia: 75, pres: [[120, 5], [160, 5], [150, 5]] },
+  { id: 'ibuprofeno', n: 'Ibuprofeno', ind: 'Fiebre / dolor (≥ 6 meses)', mgkg: [5, 10], por: 'dosis', cada: 8, maxDosis: 400, maxDia: 40, pres: [[100, 5], [200, 5]] },
+  { id: 'amox_alta', n: 'Amoxicilina dosis alta', ind: 'Otitis media aguda, neumonía', mgkg: [80, 90], por: 'dia', cada: 12, maxDosis: 2000, pres: [[250, 5], [500, 5]] },
+  { id: 'amox', n: 'Amoxicilina', ind: 'Faringoamigdalitis estreptocócica, otras', mgkg: [40, 50], por: 'dia', cada: 8, maxDosis: 1000, pres: [[250, 5], [500, 5]] },
+  { id: 'amoxclav', n: 'Amoxicilina + ácido clavulánico', ind: 'Calculado sobre la amoxicilina', mgkg: [80, 90], por: 'dia', cada: 12, maxDosis: 2000, pres: [[400, 5], [250, 5]] },
+  { id: 'azitro', n: 'Azitromicina', ind: '10 mg/kg/día por 3 días', mgkg: [10, 10], por: 'dia', cada: 24, maxDosis: 500, pres: [[200, 5]] },
+  { id: 'cefalexina', n: 'Cefalexina', ind: 'Infección de piel y partes blandas', mgkg: [25, 50], por: 'dia', cada: 6, maxDosis: 1000, pres: [[250, 5]] },
+  { id: 'tmp', n: 'Trimetoprim-sulfametoxazol', ind: 'Calculado sobre el trimetoprim', mgkg: [8, 12], por: 'dia', cada: 12, maxDosis: 160, pres: [[40, 5]] },
+  { id: 'prednisolona', n: 'Prednisolona', ind: 'Crisis asmática', mgkg: [1, 2], por: 'dia', cada: 24, maxDosis: 40, pres: [[15, 5]] },
+  { id: 'ondansetron', n: 'Ondansetrón', ind: 'Vómito (≥ 6 meses)', mgkg: [0.15, 0.15], por: 'dosis', cada: 8, maxDosis: 4, pres: [[4, 5]] },
+  { id: 'hierro_trat', n: 'Hierro elemental (tratamiento)', ind: 'Anemia ferropénica', mgkg: [3, 3], por: 'dia', cada: 24, maxDosis: 60, pres: [] },
+];
+
+function calcDosis(x, peso) {
+  const [a, b] = x.mgkg;
+  const porDosis = x.por === 'dosis' ? [a * peso, b * peso] : [a * peso / (24 / x.cada), b * peso / (24 / x.cada)];
+  const lim = (v) => Math.min(v, x.maxDosis);
+  const d1 = lim(porDosis[0]), d2 = lim(porDosis[1]);
+  const fx = (v) => (Math.round(v * 10) / 10).toLocaleString('es-EC');
+  const tope = porDosis[1] > x.maxDosis;
+  const ml = x.pres.map(([mg, v]) => `${mg} mg/${v} mL → <b>${fx(d1 * v / mg)}${d2 !== d1 ? '–' + fx(d2 * v / mg) : ''} mL</b>`).join('<br>');
+  return `<div class="dosis-it"><b>${x.n}</b><span>${esc(x.ind)} · ${a}${b !== a ? '–' + b : ''} mg/kg/${x.por === 'dosis' ? 'dosis' : 'día'} cada ${x.cada} h</span>
+    <div class="dosis-mg">${fx(d1)}${d2 !== d1 ? '–' + fx(d2) : ''} mg por dosis, cada ${x.cada} h${tope ? ` <small class="t-rojo">(tope ${x.maxDosis} mg/dosis)</small>` : ''}</div>
+    ${ml ? `<div class="dosis-ml">${ml}</div>` : ''}${x.maxDia ? `<small class="muted">Máximo ${x.maxDia} mg/kg/día</small>` : ''}</div>`;
+}
+
+// ───────── Vistas ─────────
+const TODAS = () => ({ ...Object.fromEntries(Object.entries(ESCALAS).map(([k, v]) => [k, { ...v, k, es: 'escala' }])), ...Object.fromEntries(Object.entries(CALCULOS).map(([k, v]) => [k, { ...v, k, es: 'calc' }])),
+  dosis: { k: 'dosis', nombre: 'Dosis pediátricas por peso', cat: 'Pediatría', icono: '💊', es: 'dosis' } });
+
+export function vistaEscalas(root, ctx, params) {
+  const pid = params.get('paciente') || '';
+  const todas = TODAS();
+  const cats = [...new Set(Object.values(todas).map((x) => x.cat))];
+  root.innerHTML = `<h1>📏 Escalas y cálculos</h1><input id="q" class="buscar" type="search" placeholder="Buscar: Glasgow, Barthel, dosis…" value="${esc(params.get('q') || '')}"><div id="l"></div>`;
+  const pintar = () => {
+    const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const q = norm(root.querySelector('#q').value);
+    root.querySelector('#l').innerHTML = cats.map((c) => {
+      const xs = Object.values(todas).filter((x) => x.cat === c && (!q || norm(x.nombre + ' ' + x.cat).includes(q)));
+      return xs.length ? `<h2 class="peq">${esc(c)}</h2><div class="herrs">${xs.map((x) => `<a class="herr listo" href="#/escala?id=${x.k}${pid ? '&paciente=' + pid : ''}"><b>${x.icono} ${esc(x.nombre)}</b></a>`).join('')}</div>` : '';
+    }).join('');
+  };
+  root.querySelector('#q').oninput = pintar; pintar();
+}
+
+export async function vistaEscala(root, ctx, params) {
+  const id = params.get('id');
+  const x = TODAS()[id];
+  if (!x) return ctx.navegar('#/escalas', true);
+  registrarUso('escala:' + id);
+  const pid = params.get('paciente') || '';
+  const p = pid ? await obtener('pacientes', pid) : null;
+  const cab = `<a href="#/escalas${pid ? '?paciente=' + pid : ''}" class="volver">← Escalas</a><h1>${x.icono} ${esc(x.nombre)}</h1>${p ? `<p class="muted">${esc(nombreP(p))}</p>` : ''}`;
+
+  if (x.es === 'dosis') {
+    root.innerHTML = `${cab}<form class="form" onsubmit="return false"><label>Peso (kg)<input id="peso" type="number" step="0.1" inputmode="decimal" autofocus></label></form>
+      <div id="res"></div><p class="muted peq">Dosis habituales de referencia: verifica la indicación, alergias, función renal y el CNMB vigente antes de prescribir.</p>`;
+    const res = root.querySelector('#res');
+    root.querySelector('#peso').oninput = (e) => { const pe = n(e.target.value); res.innerHTML = pe > 0 && pe < 80 ? DOSIS.map((d) => calcDosis(d, pe)).join('') : ''; };
+    return;
+  }
+
+  if (x.es === 'calc') {
+    root.innerHTML = `${cab}<form id="fc" class="form" onsubmit="return false">${x.campos.map(([k, et, paso]) => `<label>${esc(et)}<input name="${k}" type="number" step="${paso || 1}" inputmode="decimal"></label>`).join('')}${x.extra || ''}</form>
+      ${x.nota ? `<p class="muted peq">${esc(x.nota)}</p>` : ''}<div id="res"></div>`;
+    const f = root.querySelector('#fc'), res = root.querySelector('#res');
+    const pintar = () => {
+      const d = Object.fromEntries([...f.elements].filter((e) => e.name).map((e) => [e.name, e.type === 'checkbox' ? e.checked : e.value]));
+      const o = x.calc(d);
+      res.innerHTML = o ? `<div class="card resultado esc-res esc-${o.c}"><div class="res-grande">${esc(o.grande)}</div>${o.txt ? `<p><b>${esc(o.txt)}</b></p>` : ''}${o.html || ''}${o.detalle ? `<p class="muted peq">${esc(o.detalle)}</p>` : ''}</div>` : '';
+    };
+    f.addEventListener('input', pintar); f.addEventListener('change', pintar);
+    return;
+  }
+
+  // Escala por ítems
+  const multi = x.tipo === 'multi';
+  const sel = x.items.map(() => multi ? new Set() : null);
+  root.innerHTML = `${cab}${x.intro ? `<p class="muted">${esc(x.intro)}</p>` : ''}
+    <div id="items">${x.items.map((it, i) => `<section class="ck-grupo"><h2 class="ck-tit">${i + 1}. ${esc(it.t)}</h2><div class="ck-items">${it.ops.map((o, j) => `<button type="button" class="ck-it esc-op" data-i="${i}" data-j="${j}"><span class="ck-box ${multi ? 'cuadro' : ''}"></span><span class="ck-lbl">${esc(o.t)}</span><span class="esc-pts">${o.v}</span></button>`).join('')}</div></section>`).join('')}</div>
+    <div class="esc-barra" id="barra"></div>${x.nota ? `<p class="muted peq">${esc(x.nota)}</p>` : ''}`;
+  const barra = root.querySelector('#barra');
+  const pintar = () => {
+    root.querySelectorAll('.esc-op').forEach((b) => { const i = +b.dataset.i, j = +b.dataset.j; b.classList.toggle('on', multi ? sel[i].has(j) : sel[i] === j); });
+    const total = x.items.reduce((a, it, i) => a + (multi ? [...sel[i]].reduce((s, j) => s + it.ops[j].v, 0) : sel[i] != null ? it.ops[sel[i]].v : 0), 0);
+    const faltan = multi ? 0 : sel.filter((v) => v == null).length;
+    const res = x.interp(total);
+    const al = x.alerta ? x.alerta(sel.map((v, i) => v == null ? 0 : x.items[i].ops[v].v)) : '';
+    barra.className = 'esc-barra esc-' + (faltan ? 'gris' : res.c);
+    barra.innerHTML = `<div><b>${total}${x.max ? '/' + x.max : ''}</b><span>${faltan ? `Faltan ${faltan} ítem(s)` : esc(res.txt)}</span></div>
+      ${!faltan && p ? '<button class="btn btn-sm" id="guardar">Guardar</button>' : ''}${!faltan ? '<button class="btn btn-sm btn-borde" id="copiar">Copiar</button>' : ''}
+      ${al ? `<p class="esc-alerta">${esc(al)}</p>` : ''}`;
+    const texto = `${x.nombre.toUpperCase()}: ${total}${x.max ? '/' + x.max : ''} PUNTOS. ${res.txt.toUpperCase()}.`;
+    barra.querySelector('#copiar')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(texto); } catch {} toast('Copiado'); });
+    barra.querySelector('#guardar')?.addEventListener('click', async () => {
+      await guardar('registros', { paciente_id: p.id, tipo: 'escala', fecha: hoyISO(), datos: { escala: id, nombre: x.nombre, puntaje: total, interpretacion: res.txt } });
+      toast('Guardado en la ficha'); ctx.navegar('#/seguimiento?id=' + p.id);
+    });
+  };
+  root.querySelector('#items').addEventListener('click', (e) => {
+    const b = e.target.closest('.esc-op'); if (!b) return;
+    const i = +b.dataset.i, j = +b.dataset.j;
+    if (multi) sel[i].has(j) ? sel[i].delete(j) : sel[i].add(j); else sel[i] = sel[i] === j ? null : j;
+    navigator.vibrate?.(8); pintar();
+  });
+  pintar();
+}
