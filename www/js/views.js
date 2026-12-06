@@ -5,6 +5,7 @@ import { CATEGORIAS, CARRERAS, itemsPara } from './catalog.js';
 import { esc, toast, modal, hoyISO, fechaISO, parseFecha, fmtFecha, fmtHora, edad, formData, descargar, csv, MESES_LARGO, plataforma } from './ui.js';
 import { kv } from './db.js';
 import { planPaciente, calcularAlertas, fumDe, edadGestacional, fppDesdeFum, edadMeses } from './clinica.js';
+import { METODOS_PF, PROGRAMAS } from './prog.js';
 
 export const GRUPOS = {
   embarazada: 'Embarazada',
@@ -212,6 +213,7 @@ export async function vistaInicio(root, ctx) {
       <a href="#/documentos"><span>🖨️</span>Documentos</a>
       <a href="#/cie10"><span>🔎</span>CIE-10</a>
       <a href="#/escalas"><span>📏</span>Escalas</a>
+      <a href="#/programas"><span>📋</span>Programas</a>
       <a href="#/plantillas"><span>📝</span>Plantillas HC</a>
       <a href="#/checklist"><span>📋</span>Checklists</a>
       <a href="#/asis"><span>📊</span>ASIS</a>
@@ -303,6 +305,18 @@ export async function vistaPacienteForm(root, ctx, params) {
       <div class="dos"><label>Peso al nacer (g)<input name="d_peso_nacer" type="number" inputmode="numeric" value="${esc(dt.peso_nacer)}"></label>
       <label>Semanas al nacer<input name="d_semanas_nacer" type="number" min="22" max="44" inputmode="numeric" value="${esc(dt.semanas_nacer)}"></label></div>
     </fieldset>
+    <fieldset id="sec-ecnt" class="sec-extra"><legend>❤️ ECNT</legend><div class="checks">
+      <label class="check"><input type="checkbox" name="d_hta" ${dt.hta ? 'checked' : ''}> Hipertensión arterial</label>
+      <label class="check"><input type="checkbox" name="d_dm" ${dt.dm ? 'checked' : ''}> Diabetes</label>
+      <label class="check"><input type="checkbox" name="d_erc" ${dt.erc ? 'checked' : ''}> Enfermedad renal crónica</label>
+      <label class="check"><input type="checkbox" name="d_cardiopatia" ${dt.cardiopatia ? 'checked' : ''}> Enfermedad coronaria o ACV previo</label></div>
+      <p class="muted peq">Con diabetes, ERC o enfermedad cardiovascular la meta de PA es &lt; 130/80 (alto riesgo).</p></fieldset>
+    <fieldset id="sec-pf" class="sec-extra"><legend>💊 Planificación familiar</legend>
+      <label>Método<select name="d_pf_metodo"><option value="">—</option>${Object.entries(METODOS_PF).map(([k, v]) => `<option value="${k}" ${dt.pf_metodo === k ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select></label>
+      <label>Fecha de la última aplicación, entrega o inserción<input name="d_pf_fecha" type="date" max="${hoyISO()}" value="${esc(dt.pf_fecha)}"></label></fieldset>
+    <fieldset id="sec-tb" class="sec-extra"><legend>🫁 Tuberculosis</legend>
+      <div class="dos"><label>Inicio del tratamiento<input name="d_tb_inicio" type="date" max="${hoyISO()}" value="${esc(dt.tb_inicio)}"></label>
+      <label>Esquema<select name="d_tb_dosis_total">${[[150, '2HRZE/4HR · 150 dosis (6 meses)'], [225, '9 meses · 225 dosis'], [300, '2HRZE/10HR · 300 dosis (12 meses)']].map(([n, t]) => `<option value="${n}" ${+dt.tb_dosis_total === n ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div></fieldset>
     <div class="gps"><button type="button" id="gps" class="btn btn-borde btn-sm">📍 Guardar ubicación de la vivienda</button>
       <span id="gps-txt">${p.lat ? `${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}` : 'Sin ubicación'}</span></div>
     <input type="hidden" name="lat" value="${esc(p.lat)}"><input type="hidden" name="lng" value="${esc(p.lng)}">
@@ -314,6 +328,10 @@ export async function vistaPacienteForm(root, ctx, params) {
     const emb = f.querySelector('input[name=grupos][value=embarazada]').checked;
     const m = edadMeses(f.fecha_nac.value);
     root.querySelector('#sec-gest').hidden = !emb;
+    const gr = (v) => f.querySelector(`input[name=grupos][value=${v}]`).checked;
+    root.querySelector('#sec-ecnt').hidden = !gr('ecnt');
+    root.querySelector('#sec-pf').hidden = !gr('planificacion');
+    root.querySelector('#sec-tb').hidden = !gr('tb');
     root.querySelector('#sec-nino').hidden = !(f.fecha_nac.value && m !== null && m < 60);
     const fum = f.d_fum.value || (f.d_fpp_eco.value ? fumDe({ datos: { fpp_eco: f.d_fpp_eco.value } }) : '');
     root.querySelector('#eg-txt').textContent = fum ? `EG hoy: ${edadGestacional(fum).texto} · FPP ${fmtFecha(f.d_fpp_eco.value || fppDesdeFum(fum))}` : 'Con la FUM calculamos la edad gestacional, la FPP y los controles.';
@@ -338,6 +356,9 @@ export async function vistaPacienteForm(root, ctx, params) {
     datos.referida = d.d_referida ? (dt.referida || hoyISO()) : null;
     for (const k of ['gestas', 'partos', 'cesareas', 'abortos', 'peso_nacer', 'semanas_nacer']) { datos[k] = d['d_' + k] !== '' ? Number(d['d_' + k]) : null; }
     datos.inscrito_rc = d.d_rc ? (dt.inscrito_rc || hoyISO()) : null;
+    for (const k of ['hta', 'dm', 'erc', 'cardiopatia']) datos[k] = !!d['d_' + k];
+    for (const k of ['pf_metodo', 'pf_fecha', 'tb_inicio']) datos[k] = d['d_' + k] || null;
+    datos.tb_dosis_total = Number(d.d_tb_dosis_total) || 150;
     for (const k of Object.keys(d)) if (k.startsWith('d_')) delete d[k];
     d.datos = datos;
     if (d.grupos.includes('embarazada') && d.sexo === 'M') return toast('Revisa el sexo: está marcada como embarazada', 'error');
@@ -373,7 +394,7 @@ export async function vistaPaciente(root, ctx, params) {
     </div>
   </section>
   ${plan.programa ? `<a class="card seg-card" href="#/seguimiento?id=${p.id}"><span class="sem sem-${plan.semaforo}"></span>
-    <div><b>${plan.programa === 'gestante' ? `🤰 Embarazo${fum ? ' · ' + edadGestacional(fum).texto : ''}` : plan.programa === 'nino' ? '👶 Seguimiento PELDI' : '💉 Vacunas'}</b>
+    <div><b>${plan.programa === 'gestante' ? `🤰 Embarazo${fum ? ' · ' + edadGestacional(fum).texto : ''}` : plan.programa === 'nino' ? '👶 Seguimiento PELDI' : plan.programa === 'vacunas' ? '💉 Vacunas' : plan.programa === 'puerpera' ? '🤱 Puerperio' : plan.programas.map((k) => PROGRAMAS[k].icono + ' ' + PROGRAMAS[k].nombre).join(' · ')}</b>
     <p>${plan.vencidos.length ? `${plan.vencidos.length} atrasado(s): ${esc(plan.vencidos.slice(0, 2).map((i) => i.nombre).join(', '))}` : plan.tocan.length ? `Le toca: ${esc(plan.tocan.slice(0, 2).map((i) => i.nombre).join(', '))}` : 'Al día ✅'}</p></div><i>→</i></a>` : ''}
   <dl class="datos">
     ${p.comunidad ? `<dt>Comunidad</dt><dd>${esc(p.comunidad)}</dd>` : ''}

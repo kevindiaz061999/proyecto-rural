@@ -4,6 +4,7 @@ import { registrarUso } from './sync.js';
 import { esc, toast, modal, hoyISO, fmtFecha, edad, formData, descargar, csv } from './ui.js';
 import * as C from './clinica.js';
 import { resumenCrecimiento } from './crecimiento.js';
+import { PROGRAMAS, HEARTS, METODOS_PF, metaPA, paControlada } from './prog.js';
 
 const nombreP = (p) => p ? `${p.nombres || ''} ${p.apellidos || ''}`.trim() : 'Sin paciente';
 const vacio = (icono, texto, accion = '') => `<div class="vacio"><div class="vacio-ico">${icono}</div><p>${texto}</p>${accion}</div>`;
@@ -37,6 +38,11 @@ function recordatorio(ctx, p, que) {
 export function tiposPara(p) {
   const fuera = C.esGestante(p) ? ['control_nino', 'control_posparto'] : C.esPuerpera(p) ? ['control_prenatal', 'control_nino']
     : ['control_prenatal', 'control_posparto'];
+  const g = p.grupos || [];
+  if (p.fecha_nac && C.edadMeses(p.fecha_nac) >= 192) fuera.push('control_nino');
+  if (!g.includes('ecnt')) fuera.push('control_cronico');
+  if (!g.includes('planificacion') && !C.esPuerpera(p)) fuera.push('planificacion');
+  if (!g.includes('tb')) fuera.push('tb_dosis');
   return Object.entries(C.TIPOS_REGISTRO).filter(([k]) => !fuera.includes(k) && k !== 'consulta' && k !== 'documento' && k !== 'escala');
 }
 function camposRegistro(tipo, datos = {}, p) {
@@ -62,6 +68,17 @@ function camposRegistro(tipo, datos = {}, p) {
       <label>Loquios<select name="loquios"><option value="">—</option>${['Normales', 'Abundantes', 'Fétidos'].map((x) => `<option ${d.loquios === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label>Lactancia<select name="lactancia"><option value="">—</option>${opt(C.LACTANCIA, d.lactancia)}</select></label>`;
     case 'odontologia': return '<p class="muted peq">Registra que la paciente fue valorada por odontología.</p>';
+    case 'control_cronico': return `
+      <div class="dos"><label>PA sistólica<input name="pas" type="number" inputmode="numeric" value="${esc(d.pas)}"></label>
+      <label>PA diastólica<input name="pad" type="number" inputmode="numeric" value="${esc(d.pad)}"></label></div>
+      <div class="dos"><label>Glucosa (mg/dL)<input name="glucosa" type="number" inputmode="numeric" value="${esc(d.glucosa)}"></label>
+      <label>Peso (kg)<input name="peso" type="number" step="0.1" inputmode="decimal" value="${esc(d.peso)}"></label></div>
+      ${p?.datos?.hta ? `<label>Paso HEARTS que recibe<select name="paso"><option value="">—</option>${HEARTS.slice(1).map((h) => `<option value="${h.paso}" ${+d.paso === h.paso || (!d.paso && +p.datos.hearts_paso === h.paso) ? 'selected' : ''}>Paso ${h.paso}: ${esc(h.txt)}</option>`).join('')}</select></label>` : ''}
+      <label>¿Toma la medicación?<select name="adherencia"><option value="">—</option>${['Regular', 'Irregular', 'No la toma'].map((x) => `<option ${d.adherencia === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
+    case 'planificacion': return `
+      <label>Método<select name="metodo">${Object.entries(METODOS_PF).map(([k, v]) => `<option value="${k}" ${k === (d.metodo || p?.datos?.pf_metodo) ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select></label>
+      <label>Cantidad entregada<input name="cantidad" placeholder="Ej. 3 ciclos · 30 condones" value="${esc(d.cantidad)}"></label>`;
+    case 'tb_dosis': return '<p class="muted peq">Dosis tomada frente al personal de salud (tratamiento directamente observado).</p>';
     case 'vacuna': {
       const lista = C.esGestante(p) || C.esPuerpera(p) || (p.fecha_nac && C.edadMeses(p.fecha_nac) >= 192) ? C.VACUNAS_GESTANTE : [...C.VACUNAS, ...C.VACUNAS_OTRAS];
       return `
@@ -106,10 +123,12 @@ export function registrarModal(ctx, p, preset = {}, alGuardar) {
       const { tipo: t, fecha, ...datos } = formData(f);
       for (const k of Object.keys(datos)) if (datos[k] === '') delete datos[k];
       if (datos.dosis) datos.dosis = Number(datos.dosis);
-      for (const k of ['peso', 'talla', 'pc', 'afu', 'pas', 'pad', 'fcf', 'temp']) if (datos[k] != null) datos[k] = Number(datos[k]);
+      for (const k of ['peso', 'talla', 'pc', 'afu', 'pas', 'pad', 'fcf', 'temp', 'glucosa', 'paso']) if (datos[k] != null) datos[k] = Number(datos[k]);
       const fum = C.fumDe(p);
       if (t === 'control_prenatal' && fum) datos.eg = C.edadGestacional(fum, fecha).texto;
       await guardar('registros', { paciente_id: p.id, tipo: t, fecha, datos });
+      if (t === 'planificacion' && datos.metodo && datos.metodo !== p.datos?.pf_metodo) await guardar('pacientes', { id: p.id, grupos: [...new Set([...(p.grupos || []), 'planificacion'])], datos: { ...(p.datos || {}), pf_metodo: datos.metodo } });
+      if (t === 'control_cronico' && datos.paso) await guardar('pacientes', { id: p.id, datos: { ...(p.datos || {}), hearts_paso: datos.paso } });
       registrarUso('registro:' + t);
       toast('Registrado');
       cerrar(); alGuardar?.();
@@ -176,7 +195,7 @@ export async function vistaSeguimiento(root, ctx, params) {
   if (plan.programa === 'gestante') cab = eg ? `
     <div class="seg-datos"><div><b>${eg.texto}</b><span>edad gestacional</span></div><div><b>${C.trimestre(eg.semanas)}.º</b><span>trimestre</span></div>
     <div><b>${fmtFecha(C.fppDesdeFum(fum))}</b><span>FPP</span></div></div>` : '';
-  else if (plan.programa) cab = `
+  else if (['puerpera', 'nino', 'vacunas'].includes(plan.programa)) cab = `
     <div class="seg-datos"><div><b>${esc(edad(p.fecha_nac)) || 'RN'}</b><span>edad</span></div>
     <div><b>${ultCtrl?.datos?.peso ? ultCtrl.datos.peso + ' kg' : '—'}</b><span>último peso</span></div>
     <div><b>${ultCtrl?.datos?.talla ? ultCtrl.datos.talla + ' cm' : '—'}</b><span>última talla</span></div></div>`;
@@ -189,10 +208,12 @@ export async function vistaSeguimiento(root, ctx, params) {
   <a href="#/paciente?id=${p.id}" class="volver">← Ficha del paciente</a>
   <div class="tit-fila"><h1>${esc(nombreP(p))}</h1>${sem(plan.semaforo)}</div>
   ${avisoAdolescente(p)}
-  <p class="muted">${plan.programa === 'gestante' ? '🤰 Gestante · PELDI' : plan.programa === 'puerpera' ? `🤱 Puerperio · día ${C.difDias(p.datos.parto.fecha, hoy)}` : plan.programa === 'nino' ? '👶 Niño/a menor de 2 años · PELDI' : plan.programa === 'vacunas' ? '💉 Seguimiento de vacunas (menor de 5 años)' : 'Sin programa de seguimiento'}
+  <p class="muted">${plan.programa === 'gestante' ? '🤰 Gestante · PELDI' : plan.programa === 'puerpera' ? `🤱 Puerperio · día ${C.difDias(p.datos.parto.fecha, hoy)}` : plan.programa === 'nino' ? '👶 Niño/a menor de 2 años · PELDI' : plan.programa === 'vacunas' ? '💉 Seguimiento de vacunas (menor de 16 años)' : plan.programas.length ? '' : 'Sin programa de seguimiento'}
+  ${plan.programas.length ? `${['gestante', 'puerpera', 'nino', 'vacunas'].includes(plan.programa) ? ' · ' : ''}${plan.programas.map((k) => PROGRAMAS[k].icono + ' ' + PROGRAMAS[k].nombre).join(' · ')}` : ''}
   ${madre ? ` · Madre: <a href="#/seguimiento?id=${madre.id}">${esc(nombreP(madre))}</a>` : ''}${p.datos?.parto ? ` · Parto: ${fmtFecha(p.datos.parto.fecha)}` : ''}</p>
   ${cab}
   ${plan.programa === 'nino' || plan.programa === 'vacunas' ? await resumenCrecimiento(p, registros) : ''}
+  ${plan.programas.includes('ecnt') ? tarjetaECNT(p, registros) : ''}
   ${plan.programa === 'gestante' && p.datos?.riesgo_pe_eval ? `<button class="card pe-card ${p.datos.riesgo_pe_alto ? 'pe-alto' : ''}" id="pe-ver">${p.datos.riesgo_pe_alto ? '🔴 Riesgo ALTO de preeclampsia · ácido acetilsalicílico 150 mg, sem 11–36' : '🟢 Riesgo bajo de preeclampsia'}<small>Evaluado ${fmtFecha(p.datos.riesgo_pe_eval)} · tocar para revisar</small></button>` : ''}
   ${plan.programa ? `<div class="resumen-sem">
     <span class="r-rojo">${plan.vencidos.length} atrasado(s)</span><span class="r-amarillo">${plan.tocan.length} toca(n) ahora</span><span class="r-azul">${plan.proximos.length} próximo(s)</span></div>` : ''}
@@ -204,10 +225,10 @@ export async function vistaSeguimiento(root, ctx, params) {
     <a class="btn btn-sm btn-borde" href="#/documentos?paciente=${p.id}">🖨️ Documentos</a>
     <a class="btn btn-sm btn-borde" href="#/escalas?paciente=${p.id}">📏 Escalas</a>
     ${plan.programa === 'gestante' || plan.programa === 'puerpera' ? '<a class="btn btn-sm btn-borde" href="#/scoremama">🚨 Score MAMÁ</a>' : ''}
-    ${plan.programa && plan.programa !== 'vacunas' ? `<a class="btn btn-sm btn-borde" href="#/checklist?paciente=${p.id}">📋 Checklist</a>` : ''}
+    ${['gestante', 'puerpera', 'nino'].includes(plan.programa) ? `<a class="btn btn-sm btn-borde" href="#/checklist?paciente=${p.id}">📋 Checklist</a>` : ''}
     ${plan.programa && plan.items.some((i) => i.nuevo && ['vencido', 'toca'].includes(i.estado)) ? '<button class="btn btn-sm" id="carne">📋 Pasar carné</button>' : ''}
   </div>
-  ${!plan.programa ? vacio('🌱', 'Este paciente no está en PELDI. Marca "Embarazada" en su ficha o registra su fecha de nacimiento si es menor de 2 años.', `<a class="btn btn-sm" href="#/paciente-nuevo?id=${p.id}">Editar ficha</a>`) : ''}
+  ${!plan.programa ? vacio('🌱', 'Este paciente no tiene un programa de seguimiento. En su ficha marca un grupo (embarazada, ECNT, planificación familiar, tuberculosis…) o registra su fecha de nacimiento.', `<a class="btn btn-sm" href="#/paciente-nuevo?id=${p.id}">Editar ficha</a>`) : ''}
   ${Object.entries(grupos).map(([g, its]) => `
     <section class="bloque"><h2 class="peq">${esc(g)}</h2><ul class="plan">
     ${its.map((it) => `<li class="plan-it est-${it.estado}" data-it="${it.id}">
@@ -215,7 +236,7 @@ export async function vistaSeguimiento(root, ctx, params) {
       <div class="plan-txt"><b>${esc(it.nombre)}</b>
         <span>${it.hecho ? 'Hecho el ' + fmtFecha(it.hecho) : `${TXT_EST[it.estado]} · ${fmtFecha(it.fecha)} (${cuando(it.fecha, hoy)})`}${it.detalle ? ' · ' + esc(it.detalle) : ''}</span></div>
       ${it.estado === 'hecho' ? '' : it.estado === 'omitido' ? '<button class="mini" data-deshacer title="Volver a pendiente">↺</button>'
-        : `${it.nuevo ? '<button class="mini ok" data-hacer title="Registrar">＋</button>' : it.accion === 'editar' ? `<a class="mini ok" href="#/paciente-nuevo?id=${p.id}" title="Completar ficha">✎</a>` : it.accion === 'parto' ? '<button class="mini ok" data-parto title="Registrar parto">＋</button>' : it.accion === 'preeclampsia' ? '<button class="mini ok" data-pe title="Evaluar">＋</button>' : ''}
+        : `${it.nuevo ? '<button class="mini ok" data-hacer title="Registrar">＋</button>' : it.accion === 'editar' ? `<a class="mini ok" href="#/paciente-nuevo?id=${p.id}" title="Completar ficha">✎</a>` : it.accion === 'parto' ? '<button class="mini ok" data-parto title="Registrar parto">＋</button>' : it.accion === 'preeclampsia' ? '<button class="mini ok" data-pe title="Evaluar">＋</button>' : it.accion === 'escala' ? `<a class="mini ok" href="#/escala?id=${it.escala}&paciente=${p.id}" title="Aplicar escala">＋</a>` : ''}
            ${it.estado !== 'futuro' ? '<button class="mini" data-omitir title="Ya se hizo antes / no aplica">⋯</button>' : ''}`}
     </li>`).join('')}</ul></section>`).join('')}
   ${nFuturo ? `<a class="btn-link" href="#/seguimiento?id=${p.id}${todo ? '' : '&todo=1'}">${todo ? 'Ocultar lo que viene más adelante' : `Ver plan completo (${nFuturo} más adelante)`}</a>` : ''}
@@ -230,7 +251,14 @@ export async function vistaSeguimiento(root, ctx, params) {
   root.querySelectorAll('#pe, #pe-ver, [data-pe]').forEach((b) => b.onclick = () => preeclampsiaModal(ctx, p, recargar));
   root.querySelector('#carne')?.addEventListener('click', () => carneModal(ctx, p, plan, recargar));
   const itDe = (el) => plan.items.find((i) => i.id === el.closest('[data-it]').dataset.it);
-  root.querySelectorAll('[data-hacer]').forEach((b) => b.onclick = () => registrarModal(ctx, p, itDe(b).nuevo, recargar));
+  root.querySelectorAll('[data-hacer]').forEach((b) => b.onclick = async () => {
+    const n = itDe(b).nuevo;
+    if (n.tipo === 'tb_dosis') {   // un toque: dosis observada hoy
+      if (registros.some((r) => r.tipo === 'tb_dosis' && r.fecha === hoy)) return toast('La dosis de hoy ya está registrada', 'error');
+      await guardar('registros', { paciente_id: p.id, tipo: 'tb_dosis', fecha: hoy, datos: {} }); registrarUso('registro:tb_dosis'); toast('Dosis de hoy registrada'); return recargar();
+    }
+    registrarModal(ctx, p, n, recargar);
+  });
   root.querySelectorAll('[data-parto]').forEach((b) => b.onclick = () => partoModal(ctx, p, recargar));
   root.querySelectorAll('[data-omitir]').forEach((b) => b.onclick = () => {
     const it = itDe(b);
@@ -339,6 +367,9 @@ export function detalleRegistro(r) {
     case 'control_posparto': return ['Control de puerperio', d.pas && `PA ${d.pas}/${d.pad || '?'}`, d.temp && d.temp + ' °C', d.loquios && 'Loquios ' + d.loquios.toLowerCase(), C.LACTANCIA[d.lactancia]].filter(Boolean).join(' · ');
     case 'documento': return `${{ receta: 'Receta', certificado: 'Certificado', referencia: 'Referencia 053', examenes: 'Pedido de exámenes' }[d.documento] || 'Documento'}: ${d.resumen || ''}`;
     case 'escala': return `${d.nombre || 'Escala'}: ${d.puntaje} · ${d.interpretacion || ''}`;
+    case 'control_cronico': return ['Control HTA / DM', d.pas && `PA ${d.pas}/${d.pad || '?'}`, d.glucosa && `glucosa ${d.glucosa}`, d.peso && d.peso + ' kg', d.paso && 'paso HEARTS ' + d.paso, d.adherencia && 'medicación ' + d.adherencia.toLowerCase()].filter(Boolean).join(' · ');
+    case 'planificacion': return `Planificación familiar: ${METODOS_PF[d.metodo]?.n || d.metodo || ''}${d.cantidad ? ' · ' + d.cantidad : ''}`;
+    case 'tb_dosis': return 'Dosis de tratamiento antituberculoso observada';
     case 'consulta': return `${d.plantilla || 'Atención'}${d.cie10?.length ? ' · ' + d.cie10.join(', ') : ''}`;
     default: return C.TIPOS_REGISTRO[r.tipo]?.nombre || r.tipo;
   }
@@ -564,4 +595,51 @@ export function vistaCalc(root, ctx, params) {
     res.innerHTML = h || '<p class="muted">Completa los datos para ver el resultado.</p>';
   };
   f.oninput = calc; calc();
+}
+
+// Tarjeta HEARTS: última PA frente a la meta y siguiente paso del protocolo MSP 2021
+function tarjetaECNT(p, registros) {
+  const u = registros.find((r) => r.tipo === 'control_cronico' && r.datos?.pas);
+  const m = metaPA(p), paso = Number(u?.datos?.paso || p.datos?.hearts_paso) || null;
+  if (!p.datos?.hta) return '';
+  if (!u) return `<div class="card ecnt-card"><b>❤️ Hipertensión · meta &lt; ${m.s}/${m.d}</b><p class="peq">Registra un control con la PA para ver si está en meta y qué paso HEARTS sigue.</p></div>`;
+  const ok = paControlada(p, u.datos.pas, u.datos.pad);
+  const sig = !ok ? HEARTS.find((h) => h.paso === Math.min(6, Math.max(2, (paso || 1) + 1))) : null;
+  return `<div class="card ecnt-card ${ok ? 'ecnt-ok' : 'ecnt-mal'}"><b>${ok ? '🟢' : '🔴'} PA ${u.datos.pas}/${u.datos.pad} · ${ok ? 'en meta' : 'fuera de meta'} (meta &lt; ${m.s}/${m.d})</b>
+    <span class="peq">${fmtFecha(u.fecha)}${paso ? ` · recibe paso ${paso}: ${esc(HEARTS[paso - 1].txt)}` : ''}</span>
+    ${sig ? `<p class="peq"><b>Si persiste ≥ 140/90 tras 4 semanas con buena adherencia → paso ${sig.paso}:</b> ${esc(sig.txt)}</p>` : ''}
+    <small class="muted">Protocolo HEARTS, MSP 2021. No aplica a embarazadas, menores de 15 ni mayores de 80 años.</small></div>`;
+}
+
+// ───────────────────────── Programas ─────────────────────────
+export async function vistaProgramas(root, ctx, params) {
+  const { pacientes, registros } = await cargar();
+  const hoy = hoyISO();
+  const filas = pacientes.map((p) => ({ p, plan: C.planPaciente(p, registros, hoy) })).filter((x) => x.plan.programas.length);
+  let tab = params.get('p') || 'ecnt';
+  if (!PROGRAMAS[tab]) tab = 'ecnt';
+  const de = (k) => filas.filter((x) => x.plan.programas.includes(k));
+  const grupoDe = { ecnt: '❤️ ECNT', pf: '💊 Planificación familiar', am: '🧓 Adulto mayor', tb: '🫁 Tuberculosis', tamizaje: '🔬 Tamizajes' };
+  const ls = de(tab).map((x) => {
+    const its = x.plan.items.filter((i) => i.grupo === grupoDe[tab]);
+    const atr = its.filter((i) => i.estado === 'vencido'), toca = its.filter((i) => i.estado === 'toca' || i.estado === 'proximo');
+    return { ...x, atr, toca };
+  }).sort((a, b) => b.atr.length - a.atr.length || b.toca.length - a.toca.length);
+  const ayuda = {
+    ecnt: 'Marca el grupo "ECNT" en la ficha e indica si tiene hipertensión y/o diabetes. El control usa el protocolo HEARTS del MSP.',
+    pf: 'Marca "Planificación familiar" en la ficha con el método y la fecha de la última aplicación. Te avisa la próxima dosis o recambio.',
+    am: 'Entran solos los pacientes de 65 años o más (o con el grupo "Adulto mayor"). Valoración funcional anual y vacuna de influenza.',
+    tb: 'Marca "Tuberculosis" en la ficha con la fecha de inicio del tratamiento. Registra cada dosis observada con un toque.',
+    tamizaje: 'Mujeres de 30 a 65 años: prueba de VPH del programa del MSP.',
+  }[tab];
+  root.innerHTML = `<h1>📋 Programas</h1>
+    <div class="chips-scroll">${Object.entries(PROGRAMAS).map(([k, v]) => `<a class="chip ${k === tab ? 'on' : ''}" href="#/programas?p=${k}">${v.icono} ${v.nombre.split(' · ')[0]} · ${de(k).length}</a>`).join('')}</div>
+    ${tab === 'tb' ? `<div class="card"><b>🫁 Sintomático respiratorio</b><p class="peq">Toda persona con <b>tos con flema por más de 15 días</b>. Primera prueba: <b>PCR en tiempo real (GeneXpert)</b>, con dos muestras de esputo. Tratamiento de TB sensible: <b>2HRZE/4HR</b>, 150 dosis en 6 meses, diario y directamente observado; baciloscopia de control mensual; VIH al inicio y al final. (GPC MSP 2018 y 2024)</p></div>` : ''}
+    <p class="muted peq">${esc(ayuda)}</p>
+    <ul class="lista">${ls.length ? ls.map(({ p, atr, toca }) => `<li><a class="fila" href="#/seguimiento?id=${p.id}">${sem(atr.length ? 'rojo' : toca.length ? 'amarillo' : 'verde')}
+      <div class="fila-txt"><b>${esc(nombreP(p))}</b><span>${esc(edad(p.fecha_nac) || '')}${p.comunidad ? ' · ' + esc(p.comunidad) : ''}${tab === 'pf' ? ' · ' + esc(METODOS_PF[p.datos.pf_metodo]?.n || '') : ''}</span>
+      ${atr.length ? `<span class="pend pend-vencido">🔴 ${atr.map((i) => esc(i.nombre)).join(', ')}</span>` : ''}
+      ${toca.length ? `<span class="pend pend-toca">🟡 ${toca.map((i) => `${esc(i.nombre)} (${cuando(i.fecha)})`).join(', ')}</span>` : ''}
+      ${!atr.length && !toca.length ? '<span class="pend">✅ Al día</span>' : ''}</div></a></li>`).join('')
+      : `<li>${vacio(PROGRAMAS[tab].icono, 'Nadie en este programa todavía.', '<a class="btn btn-sm" href="#/paciente-nuevo">Nuevo paciente</a>')}</li>`}</ul>`;
 }

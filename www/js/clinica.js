@@ -4,6 +4,7 @@
 // ⚠️ Los esquemas de abajo siguen la normativa del MSP (Ecuador) y la estrategia Ecuador Crece Sin Desnutrición
 // Infantil (paquete priorizado PELDI). Son datos editables: si el MSP actualiza el esquema, se cambia aquí.
 import { parseFecha, fechaISO, hoyISO } from './ui.js';
+import { planProgramas } from './prog.js';
 
 // ───────────── Fechas ─────────────
 export const sumarDias = (iso, n) => { const d = parseFecha(iso); d.setDate(d.getDate() + n); return fechaISO(d); };
@@ -96,6 +97,14 @@ export const EXAMENES = {
   sgb: 'Estreptococo grupo B (35–37 sem)',
   eco: 'Ecografía obstétrica',
   pap: 'Citología vaginal (PAP)',
+  vph: 'Prueba de VPH (tamizaje cervicouterino)',
+  hba1c: 'Hemoglobina glicosilada (HbA1c)',
+  creatinina: 'Creatinina sérica',
+  lipidos: 'Perfil lipídico',
+  fondo_ojo: 'Fondo de ojo',
+  pie_diabetico: 'Examen del pie diabético',
+  baciloscopia: 'Baciloscopia (BK)',
+  pcr_tb: 'PCR para TB (GeneXpert)',
   bhcg: 'BHCG',
   tamizaje_neonatal: 'Tamizaje metabólico neonatal',
   tamizaje_auditivo: 'Tamizaje auditivo neonatal',
@@ -124,6 +133,9 @@ export const TIPOS_REGISTRO = {
   consulta: { nombre: 'Atención (plantilla / CIE-10)', icono: '🩺' },
   documento: { nombre: 'Documento emitido', icono: '🖨️' },
   escala: { nombre: 'Escala clínica', icono: '📏' },
+  control_cronico: { nombre: 'Control HTA / DM', icono: '❤️' },
+  planificacion: { nombre: 'Planificación familiar', icono: '💊' },
+  tb_dosis: { nombre: 'Dosis TB observada', icono: '🫁' },
   otro: { nombre: 'Otro', icono: '📝' },
 };
 
@@ -348,13 +360,17 @@ export function planPaciente(p, registros, hoy = hoyISO()) {
     programa = 'vacunas';
     out.push(...planNino(p, regs, hoy).filter((i) => i.grupo === 'Vacunas'));
   }
+  const extra = planProgramas(p, regs, hoy);
+  out.push(...extra.items.map((it) => ({ ...it, estado: estadoItem(it, hoy) })));
+  const programas = extra.programas;
+  if (!programa && programas.length) programa = programas[0];
   const omitidos = p.datos?.omitidos || {};
   for (const it of out) if (!it.hecho && omitidos[it.id]) { it.estado = 'omitido'; it.detalle = omitidos[it.id]; }
   const vencidos = out.filter((i) => i.estado === 'vencido');
   const tocan = out.filter((i) => i.estado === 'toca');
   const proximos = out.filter((i) => i.estado === 'proximo');
   const semaforo = !programa ? null : vencidos.length ? 'rojo' : tocan.length ? 'amarillo' : 'verde';
-  return { programa, items: out, vencidos, tocan, proximos, semaforo };
+  return { programa, programas, items: out, vencidos, tocan, proximos, semaforo };
 }
 
 // Lista de alertas de todos los pacientes + citas no cumplidas
