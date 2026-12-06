@@ -43,7 +43,7 @@ export function tiposPara(p) {
   if (!g.includes('ecnt')) fuera.push('control_cronico');
   if (!g.includes('planificacion') && !C.esPuerpera(p)) fuera.push('planificacion');
   if (!g.includes('tb')) fuera.push('tb_dosis');
-  return Object.entries(C.TIPOS_REGISTRO).filter(([k]) => !fuera.includes(k) && k !== 'consulta' && k !== 'documento' && k !== 'escala');
+  return Object.entries(C.TIPOS_REGISTRO).filter(([k]) => !fuera.includes(k) && k !== 'consulta' && k !== 'documento' && k !== 'escala' && k !== 'aiepi');
 }
 function camposRegistro(tipo, datos = {}, p) {
   const d = datos || {};
@@ -223,7 +223,7 @@ export async function vistaSeguimiento(root, ctx, params) {
     ${C.esGestante(p) ? '<button class="btn btn-sm" id="parto">👶 Registrar parto</button><button class="btn btn-sm btn-borde" id="pe">🩺 Riesgo de preeclampsia</button>' : ''}
     <a class="btn btn-sm btn-borde" href="#/plantillas?paciente=${p.id}">📝 Plantilla HC</a>
     <a class="btn btn-sm btn-borde" href="#/documentos?paciente=${p.id}">🖨️ Documentos</a>
-    <a class="btn btn-sm btn-borde" href="#/escalas?paciente=${p.id}">📏 Escalas</a>
+    <a class="btn btn-sm btn-borde" href="#/escalas?paciente=${p.id}">📏 Escalas</a>${(() => { const m = C.edadMeses(p.fecha_nac); return m >= 2 && m < 60 ? `<a class="btn btn-sm btn-borde" href="#/aiepi?paciente=${p.id}">👶 AIEPI</a>` : ''; })()}
     ${plan.programa === 'gestante' || plan.programa === 'puerpera' ? '<a class="btn btn-sm btn-borde" href="#/scoremama">🚨 Score MAMÁ</a>' : ''}
     ${['gestante', 'puerpera', 'nino'].includes(plan.programa) ? `<a class="btn btn-sm btn-borde" href="#/checklist?paciente=${p.id}">📋 Checklist</a>` : ''}
     ${plan.programa && plan.items.some((i) => i.nuevo && ['vencido', 'toca'].includes(i.estado)) ? '<button class="btn btn-sm" id="carne">📋 Pasar carné</button>' : ''}
@@ -366,6 +366,7 @@ export function detalleRegistro(r) {
     case 'consejeria': return 'Consejería' + (d.tema ? ': ' + d.tema : '');
     case 'control_posparto': return ['Control de puerperio', d.pas && `PA ${d.pas}/${d.pad || '?'}`, d.temp && d.temp + ' °C', d.loquios && 'Loquios ' + d.loquios.toLowerCase(), C.LACTANCIA[d.lactancia]].filter(Boolean).join(' · ');
     case 'documento': return `${{ receta: 'Receta', certificado: 'Certificado', referencia: 'Referencia 053', examenes: 'Pedido de exámenes' }[d.documento] || 'Documento'}: ${d.resumen || ''}`;
+    case 'aiepi': return `AIEPI: ${(d.clasificaciones || []).map((x) => x.t).join(' · ')}${d.control_dias ? ` · control en ${d.control_dias} d` : ''}`;
     case 'escala': return `${d.nombre || 'Escala'}: ${d.puntaje} · ${d.interpretacion || ''}`;
     case 'control_cronico': return ['Control HTA / DM', d.pas && `PA ${d.pas}/${d.pad || '?'}`, d.glucosa && `glucosa ${d.glucosa}`, d.peso && d.peso + ' kg', d.paso && 'paso HEARTS ' + d.paso, d.adherencia && 'medicación ' + d.adherencia.toLowerCase()].filter(Boolean).join(' · ');
     case 'planificacion': return `Planificación familiar: ${METODOS_PF[d.metodo]?.n || d.metodo || ''}${d.cantidad ? ' · ' + d.cantidad : ''}`;

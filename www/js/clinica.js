@@ -133,6 +133,7 @@ export const TIPOS_REGISTRO = {
   consulta: { nombre: 'Atención (plantilla / CIE-10)', icono: '🩺' },
   documento: { nombre: 'Documento emitido', icono: '🖨️' },
   escala: { nombre: 'Escala clínica', icono: '📏' },
+  aiepi: { nombre: 'Consulta AIEPI', icono: '👶' },
   control_cronico: { nombre: 'Control HTA / DM', icono: '❤️' },
   planificacion: { nombre: 'Planificación familiar', icono: '💊' },
   tb_dosis: { nombre: 'Dosis TB observada', icono: '🫁' },

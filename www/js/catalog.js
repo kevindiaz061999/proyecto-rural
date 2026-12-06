@@ -66,7 +66,7 @@ export const CATEGORIAS = [
   { id: 'pediatria', nombre: 'Pediatría', color: '#ea580c', icono: '👶', items: [
     { id: 'check-ped', nombre: 'Checklist de niño sano', desc: 'Por edad, del RN a la adolescencia', estado: 'listo', ruta: '#/checklist?tab=ped' },
     { id: 'dosis-ped', nombre: 'Dosis pediátricas', desc: 'mg y mL por peso e indicación', estado: 'listo', ruta: '#/escala?id=dosis' },
-    { id: 'aiepi', nombre: 'Consulta AIEPI guiada', desc: '', estado: 'pronto' },
+    { id: 'aiepi', nombre: 'Consulta AIEPI guiada', desc: '2 meses a < 5 años: clasifica, trata y calcula dosis (MSP 2017)', estado: 'listo', ruta: '#/aiepi' },
     { id: 'rehidratacion', nombre: 'Rehidratación A/B/C', desc: 'Volúmenes OMS por peso y edad', estado: 'listo', ruta: '#/escala?id=rehidratacion' },
     { id: 'nutricional', nombre: 'Estado nutricional', desc: 'Puntaje z y curvas OMS de 0 a 5 años', estado: 'listo', ruta: '#/crecimiento' },
     { id: 'holliday', nombre: 'Holliday-Segar', desc: '', estado: 'listo', ruta: '#/calc?c=holliday' },
