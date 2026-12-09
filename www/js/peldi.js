@@ -36,7 +36,7 @@ function recordatorio(ctx, p, que) {
 }
 
 // ───────────────────────── Registrar (modal) ─────────────────────────
-const NO_MODAL = ['odontograma', 'soapie', 'kardex', 'kardex_adm', 'pae'];   // tienen su propio módulo
+const NO_MODAL = ['odontograma', 'soapie', 'kardex', 'kardex_adm', 'pae', 'riesgo_cv'];   // tienen su propio módulo
 export function tiposPara(p) {
   const fuera = C.esGestante(p) ? ['control_nino', 'control_posparto'] : C.esPuerpera(p) ? ['control_prenatal', 'control_nino']
     : ['control_prenatal', 'control_posparto'];
@@ -181,6 +181,7 @@ function partoModal(ctx, madre, alGuardar) {
 
 // ───────────────────────── Ficha de seguimiento ─────────────────────────
 export async function vistaSeguimiento(root, ctx, params) {
+  const car = ctx.perfil?.carrera, ve = (...cs) => !car || cs.includes(car);   // botones según la carrera
   const p = await obtener('pacientes', params.get('id'));
   if (!p || p.deleted) { root.innerHTML = vacio('🤷', 'Paciente no encontrado.', '<a class="btn btn-sm" href="#/peldi">Volver</a>'); return; }
   const registros = (await listar('registros')).filter((r) => r.paciente_id === p.id).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.created_at || '').localeCompare(a.created_at || ''));
@@ -220,18 +221,21 @@ export async function vistaSeguimiento(root, ctx, params) {
   ${plan.programa ? `<div class="resumen-sem">
     <span class="r-rojo">${plan.vencidos.length} atrasado(s)</span><span class="r-amarillo">${plan.tocan.length} toca(n) ahora</span><span class="r-azul">${plan.proximos.length} próximo(s)</span></div>` : ''}
   <div class="botones-reg">
-    ${tiposPara(p).filter(([k]) => k !== 'otro')
+    ${tiposPara(p).filter(([k]) => k !== 'otro' && (car !== 'odontologia' || k === 'consejeria'))
       .map(([k, v]) => `<button class="btn btn-sm btn-borde" data-reg="${k}">${v.icono} ${v.nombre}</button>`).join('')}
-    ${C.esGestante(p) ? '<button class="btn btn-sm" id="parto">👶 Registrar parto</button><button class="btn btn-sm btn-borde" id="pe">🩺 Riesgo de preeclampsia</button>' : ''}
-    <a class="btn btn-sm btn-borde" href="#/plantillas?paciente=${p.id}">📝 Plantilla HC</a>
-    <a class="btn btn-sm btn-borde" href="#/documentos?paciente=${p.id}">🖨️ Documentos</a>
-    <a class="btn btn-sm btn-borde" href="#/escalas?paciente=${p.id}">📏 Escalas</a>
-    <a class="btn btn-sm btn-borde" href="#/enfermeria?paciente=${p.id}">🩹 SOAPIE / Kárdex / PAE</a>
-    ${p.fecha_nac && C.edadMeses(p.fecha_nac) < 192 ? `<a class="btn btn-sm btn-borde" href="#/inmuno?tab=aldia&paciente=${p.id}">💉 Puesta al día</a>` : ''}
-    <a class="btn btn-sm btn-borde" href="#/odonto?paciente=${p.id}">🦷 Odontograma</a>${(() => { const m = C.edadMeses(p.fecha_nac); return m >= 2 && m < 60 ? `<a class="btn btn-sm btn-borde" href="#/aiepi?paciente=${p.id}">👶 AIEPI</a>` : ''; })()}
-    ${plan.programa === 'gestante' || plan.programa === 'puerpera' ? '<a class="btn btn-sm btn-borde" href="#/scoremama">🚨 Score MAMÁ</a>' : ''}
-    ${['gestante', 'puerpera', 'nino'].includes(plan.programa) ? `<a class="btn btn-sm btn-borde" href="#/checklist?paciente=${p.id}">📋 Checklist</a>` : ''}
-    ${plan.programa && plan.items.some((i) => i.nuevo && ['vencido', 'toca'].includes(i.estado)) ? '<button class="btn btn-sm" id="carne">📋 Pasar carné</button>' : ''}
+    ${C.esGestante(p) && ve('medicina', 'enfermeria') ? '<button class="btn btn-sm" id="parto">👶 Registrar parto</button><button class="btn btn-sm btn-borde" id="pe">🩺 Riesgo de preeclampsia</button>' : ''}
+    ${ve('medicina') ? `<a class="btn btn-sm btn-borde" href="#/plantillas?paciente=${p.id}">📝 Plantilla HC</a>` : ''}
+    ${ve('medicina', 'odontologia') ? `<a class="btn btn-sm btn-borde" href="#/documentos?paciente=${p.id}">🖨️ Documentos</a>` : ''}
+    ${ve('odontologia') ? `<a class="btn btn-sm btn-borde" href="#/odonto?paciente=${p.id}">🦷 Odontograma</a><a class="btn btn-sm btn-borde" href="#/odonto?tab=proc&paciente=${p.id}">🛠️ Procedimientos</a><a class="btn btn-sm btn-borde" href="#/odonto?tab=preventivo&paciente=${p.id}">📅 Plan preventivo</a>` : ''}
+    ${ve('enfermeria', 'medicina') ? `<a class="btn btn-sm btn-borde" href="#/enfermeria?paciente=${p.id}">🩹 SOAPIE / Kárdex / PAE</a>` : ''}
+    ${ve('medicina', 'enfermeria') ? `<a class="btn btn-sm btn-borde" href="#/escalas?paciente=${p.id}">📏 Escalas</a>` : ''}
+    ${ve('medicina', 'enfermeria') && p.fecha_nac && C.edadMeses(p.fecha_nac) < 192 ? `<a class="btn btn-sm btn-borde" href="#/inmuno?tab=aldia&paciente=${p.id}">💉 Puesta al día</a>` : ''}
+    ${ve('medicina', 'enfermeria') && p.fecha_nac && C.edadMeses(p.fecha_nac) >= 240 ? `<a class="btn btn-sm btn-borde" href="#/hearts?paciente=${p.id}">❤️ Riesgo CV</a>` : ''}
+    ${ve('medicina', 'enfermeria') ? `<a class="btn btn-sm btn-borde" href="#/urgencias?tab=rabia&paciente=${p.id}">🐕 Antirrábica</a>` : ''}
+    ${ve('medicina', 'enfermeria') ? (() => { const m = C.edadMeses(p.fecha_nac); return m >= 2 && m < 60 ? `<a class="btn btn-sm btn-borde" href="#/aiepi?paciente=${p.id}">👶 AIEPI</a>` : ''; })() : ''}
+    ${ve('medicina', 'enfermeria') && (plan.programa === 'gestante' || plan.programa === 'puerpera') ? '<a class="btn btn-sm btn-borde" href="#/scoremama">🚨 Score MAMÁ</a>' : ''}
+    ${ve('medicina', 'enfermeria') && ['gestante', 'puerpera', 'nino'].includes(plan.programa) ? `<a class="btn btn-sm btn-borde" href="#/checklist?paciente=${p.id}">📋 Checklist</a>` : ''}
+    ${ve('medicina', 'enfermeria') && plan.programa && plan.items.some((i) => i.nuevo && ['vencido', 'toca'].includes(i.estado)) ? '<button class="btn btn-sm" id="carne">📋 Pasar carné</button>' : ''}
   </div>
   ${!plan.programa ? vacio('🌱', 'Este paciente no tiene un programa de seguimiento. En su ficha marca un grupo (embarazada, ECNT, planificación familiar, tuberculosis…) o registra su fecha de nacimiento.', `<a class="btn btn-sm" href="#/paciente-nuevo?id=${p.id}">Editar ficha</a>`) : ''}
   ${Object.entries(grupos).map(([g, its]) => `
@@ -381,6 +385,7 @@ export function detalleRegistro(r) {
     case 'kardex': return `Kárdex: ${d.med || ''} ${d.dosis || ''} ${d.via || ''} c/${d.cada || '?'} h${d.suspendida ? ' (suspendida)' : ''}`;
     case 'kardex_adm': return `Administrado: ${d.med || ''} ${d.dosis || ''} ${d.via || ''} · ${d.hora_real || d.hora || ''}`;
     case 'pae': return 'PAE: ' + (d.dx || []).map((x) => x.problema).filter(Boolean).join(' · ').slice(0, 120);
+    case 'riesgo_cv': return `Riesgo cardiovascular ${d.riesgo} % (${d.categoria || ''}) · ${d.modelo === 'lab' ? 'con colesterol' : 'sin laboratorio'}`;
     case 'tb_dosis': return 'Dosis de tratamiento antituberculoso observada';
     case 'consulta': return `${d.plantilla || 'Atención'}${d.cie10?.length ? ' · ' + d.cie10.join(', ') : ''}`;
     default: return C.TIPOS_REGISTRO[r.tipo]?.nombre || r.tipo;

@@ -672,3 +672,30 @@ fieldset.checks { border: 1px solid var(--borde); border-radius: 10px; display: 
 .proc-it { display: flex; align-items: center; gap: .5rem; padding: .45rem .6rem; border: 1px solid var(--borde); border-radius: 10px; background: #fff; font-weight: 500; }
 .proc-it span { flex: 1; } .proc-it input[type=number] { width: 4rem; }
 .proc-it input[type=checkbox] { width: 1.2rem; height: 1.2rem; }
+
+/* ── Urgencias / Riesgo CV / Vademécum (v0.11) ── */
+.urg-tel { display: grid; gap: .2rem; background: #fef2f2; border-left: 5px solid var(--rojo); }
+.urg-tel span, .urg-no span { font-size: .88rem; }
+.urg-no { display: grid; gap: .2rem; background: #fff7ed; border-left: 5px solid var(--ambar); }
+.urg-res { border-radius: 14px; padding: .8rem; margin-top: .6rem; border: 2px solid var(--borde); background: #fff; }
+.urg-res > b { display: block; font-size: 1.05rem; margin-bottom: .3rem; }
+.urg-res p, .urg-res li { font-size: .92rem; }
+.urg-ok { border-color: #86efac; background: #f0fdf4; } .urg-leve { border-color: #fde047; background: #fefce8; }
+.urg-moderado { border-color: #fdba74; background: #fff7ed; } .urg-grave { border-color: #fca5a5; background: #fef2f2; }
+.urg-big { font-size: 1.25rem; font-weight: 800; margin: .3rem 0; }
+.urg-metas { display: flex; flex-wrap: wrap; gap: .4rem; } .urg-metas span { background: #f0f9ff; border-radius: 99px; padding: .25rem .6rem; font-size: .82rem; font-weight: 600; }
+.urg-esc { padding-left: 1.4rem; } .urg-esc li { padding: .15rem 0; color: var(--muted); }
+.urg-esc li.hecho { color: var(--verde); } .urg-esc li.sig { color: var(--texto); font-weight: 800; }
+.urg-pasos li { margin-bottom: .35rem; }
+.rcv { display: grid; gap: .1rem; border-radius: 14px; padding: .8rem; text-align: center; color: #fff; margin-top: .4rem; }
+.rcv b { font-size: 2rem; } .rcv span { font-size: .88rem; }
+.rcv-1 { background: #16a34a; } .rcv-2 { background: #ca8a04; } .rcv-3 { background: #ea580c; } .rcv-4 { background: #dc2626; } .rcv-5 { background: #7f1d1d; }
+.vd-grp { width: 100%; padding: .55rem; border: 1.5px solid var(--borde); border-radius: 12px; background: #fff; margin: .3rem 0 .5rem; }
+.vd-lista { list-style: none; padding: 0; }
+.vd-it { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: .6rem .7rem; margin-bottom: .4rem; }
+.vd-cab small { display: block; color: var(--muted); font-size: .78rem; }
+.vd-pr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem; padding: .35rem 0; border-top: 1px dashed var(--borde); font-size: .88rem; margin-top: .3rem; }
+.vd-tags { display: flex; gap: .25rem; flex-wrap: wrap; }
+.vd-t { font-style: normal; font-size: .72rem; background: #f1f5f9; border-radius: 6px; padding: .1rem .4rem; font-weight: 600; color: #334155; }
+.vd-g { background: #dcfce7; color: #166534; }
+button.chip { cursor: pointer; font: inherit; font-size: .82rem; }

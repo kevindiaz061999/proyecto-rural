@@ -209,9 +209,10 @@ async function preventivo(c, ctx, p) {
     <li>Después del barniz: no comer ni beber por 2 horas, dieta blanda 12 horas y no cepillar en 24 horas.</li>
     <li><b>Profilaxis</b> cada 6 meses. <b>Sellantes</b> de fosas y fisuras con evaluación semestral (fotocurado o técnica ART).</li></ul></div>`;
   const f = c.querySelector('#f'), r = c.querySelector('#r');
-  let plan = [];
+  let plan = [], clave = '';
   const calc = () => {
     const d = formData(f);
+    const k = JSON.stringify(d); if (k === clave) return; clave = k;
     const em = edadM ?? (+d.edad || 0) * 12;
     plan = planPreventivo(d.desde || hoy, { riesgo: d.riesgo, edadM: em });
     r.innerHTML = `<section class="card"><h2 class="peq">Plan (${plan.length} citas)</h2><ul class="lista">${plan.map((x) => `<li class="fila-simple"><span class="num">📅</span><div><b>${fmtFecha(x.f, true)}</b><span>${esc(x.t)}</span></div></li>`).join('')}</ul>

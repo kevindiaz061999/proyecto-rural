@@ -136,6 +136,7 @@ export const TIPOS_REGISTRO = {
   kardex: { nombre: 'Orden de medicación (kárdex)', icono: '💊' },
   kardex_adm: { nombre: 'Medicación administrada', icono: '✔️' },
   pae: { nombre: 'Proceso de atención de enfermería', icono: '🧠' },
+  riesgo_cv: { nombre: 'Riesgo cardiovascular', icono: '❤️' },
   consulta: { nombre: 'Atención (plantilla / CIE-10)', icono: '🩺' },
   documento: { nombre: 'Documento emitido', icono: '🖨️' },
   escala: { nombre: 'Escala clínica', icono: '📏' },
