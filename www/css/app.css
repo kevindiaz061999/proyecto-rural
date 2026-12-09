@@ -865,3 +865,21 @@ html:has(body.nf-modo) { background: var(--oscuro); }
 .inf-tabla td:last-child { text-align: right; font-weight: 700; color: var(--navy); white-space: nowrap; width: 1%; }
 .inf-acciones { display: grid; gap: .6rem; margin: 1rem 0 .6rem; }
 #narr textarea { resize: vertical; line-height: 1.5; }
+
+/* Matrices y mapa (v0.14) */
+.mt-tabla { font-size: .8rem; }
+.mt-tabla td, .mt-tabla th { white-space: nowrap; }
+.mt-tabla td:first-child { position: sticky; left: 0; background: #fff; font-weight: 700; border-left: 4px solid var(--borde); }
+.mt-tabla tr.mt-rojo td:first-child { border-left-color: var(--rojo); }
+.mt-tabla tr.mt-amarillo td:first-child { border-left-color: #D97706; }
+.mt-tabla tr.mt-verde td:first-child { border-left-color: var(--verde); }
+.mt-tabla a { color: var(--texto); text-decoration: none; }
+.mapa-card { padding: .6rem; }
+.mapa { display: block; width: 100%; height: auto; border-radius: 12px; touch-action: manipulation; }
+.mapa circle { cursor: pointer; transition: r .15s; }
+.mapa circle.on { stroke: var(--navy); stroke-width: 3; }
+.mapa-sel { padding: .6rem .3rem .2rem; }
+.mapa-pac { border-left: 4px solid var(--c); padding-left: .7rem; display: grid; gap: .5rem; }
+.mapa-pac div:first-child { display: grid; gap: .15rem; } .mapa-pac span { color: var(--muted); font-size: .85rem; }
+.tr-txt { font-size: .9rem; line-height: 1.55; min-height: 16rem; }
+.mapa circle:focus { outline: none; } .mapa circle:focus-visible { stroke: var(--brand-blue); stroke-width: 3; }

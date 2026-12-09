@@ -1,9 +1,9 @@
 // Service worker de Rural360: la app abre sin internet.
-const VERSION = '0.13.0';
+const VERSION = '0.14.0';
 const CACHE = 'rural360-' + VERSION;
 const CORE = [
   '/', '/index.html', '/manifest.webmanifest', '/css/app.css',
-  '/js/config.js', '/js/app.js', '/js/db.js', '/js/sync.js', '/js/catalog.js', '/js/ui.js', '/js/views.js', '/js/admin.js', '/js/clinica.js', '/js/peldi.js', '/js/avisos.js', '/js/consulta.js', '/js/contenido.js', '/js/obstetricia.js', '/js/crecimiento.js', '/js/cie10.js', '/js/documentos.js', '/js/escalas.js', '/js/prog.js', '/js/aiepi.js', '/js/clases.js', '/js/inmuno.js', '/js/enfermeria.js', '/js/odonto.js', '/js/urgencias.js', '/js/hearts.js', '/js/vademecum.js', '/js/turnos.js', '/js/informes.js', '/js/vendor/jspdf.umd.min.js', '/data/oms.json', '/data/cie10.txt', '/data/cnmb.json',
+  '/js/config.js', '/js/app.js', '/js/db.js', '/js/sync.js', '/js/catalog.js', '/js/ui.js', '/js/views.js', '/js/admin.js', '/js/clinica.js', '/js/peldi.js', '/js/avisos.js', '/js/consulta.js', '/js/contenido.js', '/js/obstetricia.js', '/js/crecimiento.js', '/js/cie10.js', '/js/documentos.js', '/js/escalas.js', '/js/prog.js', '/js/aiepi.js', '/js/clases.js', '/js/inmuno.js', '/js/enfermeria.js', '/js/odonto.js', '/js/urgencias.js', '/js/hearts.js', '/js/vademecum.js', '/js/turnos.js', '/js/informes.js', '/js/gestion.js', '/js/tramites.js', '/js/vendor/jspdf.umd.min.js', '/data/oms.json', '/data/cie10.txt', '/data/cnmb.json',
   '/js/vendor/supabase.js', '/assets/logo.svg', '/assets/meducators.png', '/assets/meducators-blanco.png', '/assets/meducators-mark-blanco.png', '/assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2', '/assets/fonts/atkinson-hyperlegible-latin-700-normal.woff2', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png',
 ];
 
