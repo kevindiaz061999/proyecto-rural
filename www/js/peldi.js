@@ -4,6 +4,7 @@ import { registrarUso } from './sync.js';
 import { esc, toast, modal, hoyISO, fmtFecha, edad, formData, descargar, csv } from './ui.js';
 import * as C from './clinica.js';
 import { resumenCrecimiento } from './crecimiento.js';
+import { resumenProc } from './odonto.js';
 import { PROGRAMAS, HEARTS, METODOS_PF, metaPA, paControlada } from './prog.js';
 
 const nombreP = (p) => p ? `${p.nombres || ''} ${p.apellidos || ''}`.trim() : 'Sin paciente';
@@ -35,6 +36,7 @@ function recordatorio(ctx, p, que) {
 }
 
 // ───────────────────────── Registrar (modal) ─────────────────────────
+const NO_MODAL = ['odontograma', 'soapie', 'kardex', 'kardex_adm', 'pae'];   // tienen su propio módulo
 export function tiposPara(p) {
   const fuera = C.esGestante(p) ? ['control_nino', 'control_posparto'] : C.esPuerpera(p) ? ['control_prenatal', 'control_nino']
     : ['control_prenatal', 'control_posparto'];
@@ -43,7 +45,7 @@ export function tiposPara(p) {
   if (!g.includes('ecnt')) fuera.push('control_cronico');
   if (!g.includes('planificacion') && !C.esPuerpera(p)) fuera.push('planificacion');
   if (!g.includes('tb')) fuera.push('tb_dosis');
-  return Object.entries(C.TIPOS_REGISTRO).filter(([k]) => !fuera.includes(k) && k !== 'consulta' && k !== 'documento' && k !== 'escala' && k !== 'aiepi');
+  return Object.entries(C.TIPOS_REGISTRO).filter(([k]) => !fuera.includes(k) && k !== 'consulta' && k !== 'documento' && k !== 'escala' && k !== 'aiepi' && !NO_MODAL.includes(k));
 }
 function camposRegistro(tipo, datos = {}, p) {
   const d = datos || {};
@@ -223,7 +225,10 @@ export async function vistaSeguimiento(root, ctx, params) {
     ${C.esGestante(p) ? '<button class="btn btn-sm" id="parto">👶 Registrar parto</button><button class="btn btn-sm btn-borde" id="pe">🩺 Riesgo de preeclampsia</button>' : ''}
     <a class="btn btn-sm btn-borde" href="#/plantillas?paciente=${p.id}">📝 Plantilla HC</a>
     <a class="btn btn-sm btn-borde" href="#/documentos?paciente=${p.id}">🖨️ Documentos</a>
-    <a class="btn btn-sm btn-borde" href="#/escalas?paciente=${p.id}">📏 Escalas</a>${(() => { const m = C.edadMeses(p.fecha_nac); return m >= 2 && m < 60 ? `<a class="btn btn-sm btn-borde" href="#/aiepi?paciente=${p.id}">👶 AIEPI</a>` : ''; })()}
+    <a class="btn btn-sm btn-borde" href="#/escalas?paciente=${p.id}">📏 Escalas</a>
+    <a class="btn btn-sm btn-borde" href="#/enfermeria?paciente=${p.id}">🩹 SOAPIE / Kárdex / PAE</a>
+    ${p.fecha_nac && C.edadMeses(p.fecha_nac) < 192 ? `<a class="btn btn-sm btn-borde" href="#/inmuno?tab=aldia&paciente=${p.id}">💉 Puesta al día</a>` : ''}
+    <a class="btn btn-sm btn-borde" href="#/odonto?paciente=${p.id}">🦷 Odontograma</a>${(() => { const m = C.edadMeses(p.fecha_nac); return m >= 2 && m < 60 ? `<a class="btn btn-sm btn-borde" href="#/aiepi?paciente=${p.id}">👶 AIEPI</a>` : ''; })()}
     ${plan.programa === 'gestante' || plan.programa === 'puerpera' ? '<a class="btn btn-sm btn-borde" href="#/scoremama">🚨 Score MAMÁ</a>' : ''}
     ${['gestante', 'puerpera', 'nino'].includes(plan.programa) ? `<a class="btn btn-sm btn-borde" href="#/checklist?paciente=${p.id}">📋 Checklist</a>` : ''}
     ${plan.programa && plan.items.some((i) => i.nuevo && ['vencido', 'toca'].includes(i.estado)) ? '<button class="btn btn-sm" id="carne">📋 Pasar carné</button>' : ''}
@@ -370,6 +375,12 @@ export function detalleRegistro(r) {
     case 'escala': return `${d.nombre || 'Escala'}: ${d.puntaje} · ${d.interpretacion || ''}`;
     case 'control_cronico': return ['Control HTA / DM', d.pas && `PA ${d.pas}/${d.pad || '?'}`, d.glucosa && `glucosa ${d.glucosa}`, d.peso && d.peso + ' kg', d.paso && 'paso HEARTS ' + d.paso, d.adherencia && 'medicación ' + d.adherencia.toLowerCase()].filter(Boolean).join(' · ');
     case 'planificacion': return `Planificación familiar: ${METODOS_PF[d.metodo]?.n || d.metodo || ''}${d.cantidad ? ' · ' + d.cantidad : ''}`;
+    case 'odontologia': return 'Odontología: ' + resumenProc(d);
+    case 'odontograma': return `Odontograma${d.denticion !== 'temporal' && d.cpod ? ' · CPOD ' + d.cpod.total : ''}${d.denticion !== 'permanente' && d.ceod ? ' · ceod ' + d.ceod.total : ''}${d.ihos ? ' · IHOS ' + d.ihos.total : ''}`;
+    case 'soapie': return 'Nota SOAPIE' + (d.hora ? ' ' + d.hora : '') + (d.a ? ': ' + d.a.slice(0, 80) : '');
+    case 'kardex': return `Kárdex: ${d.med || ''} ${d.dosis || ''} ${d.via || ''} c/${d.cada || '?'} h${d.suspendida ? ' (suspendida)' : ''}`;
+    case 'kardex_adm': return `Administrado: ${d.med || ''} ${d.dosis || ''} ${d.via || ''} · ${d.hora_real || d.hora || ''}`;
+    case 'pae': return 'PAE: ' + (d.dx || []).map((x) => x.problema).filter(Boolean).join(' · ').slice(0, 120);
     case 'tb_dosis': return 'Dosis de tratamiento antituberculoso observada';
     case 'consulta': return `${d.plantilla || 'Atención'}${d.cie10?.length ? ' · ' + d.cie10.join(', ') : ''}`;
     default: return C.TIPOS_REGISTRO[r.tipo]?.nombre || r.tipo;

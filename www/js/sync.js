@@ -12,6 +12,7 @@ const CAMPOS = {
   citas: ['id','user_id','paciente_id','tipo','fecha','estado','notas','deleted','created_at','updated_at'],
   registros: ['id','user_id','paciente_id','tipo','fecha','datos','deleted','created_at','updated_at'],
   bitacora: ['id','user_id','fecha','tipo','descripcion','cantidad','deleted','created_at','updated_at'],
+  frio: ['id','user_id','fecha','turno','equipo','temp','minima','maxima','notas','deleted','created_at','updated_at'],
 };
 const limpiar = (t, r, uid) => {
   const o = {};

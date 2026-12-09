@@ -37,7 +37,8 @@ export const trimestre = (sem) => sem < 14 ? 1 : sem < 28 ? 2 : 3;
 export const fumDe = (p) => p?.datos?.fum || (p?.datos?.fpp_eco ? fumDesdeFpp(p.datos.fpp_eco) : null);
 
 // ───────────── Catálogos ─────────────
-// Esquema regular de vacunación MSP Ecuador, actualizado en agosto de 2025 (hoja oficial MSP, oct. 2025):
+// Esquema regular de vacunación MSP Ecuador (Manual de Inmunizaciones 2026, tabla 15; actualizado en agosto de 2025):
+// varicela en 2 dosis (15 meses y 5 años, intervalo mínimo 3 meses).
 // hexavalente reemplaza a pentavalente, neumococo 13 reemplaza a neumococo 10, VPH dosis única a niñas y niños de 9 años.
 // "equiv": vacunas del esquema antiguo que cuentan como esa dosis (niños que iniciaron con pentavalente + fIPV / DPT).
 export const VACUNAS = [
@@ -50,7 +51,7 @@ export const VACUNAS = [
   { id: 'influ', nombre: 'Influenza estacional', dosis: [{ n: 1, meses: 6, et: '1ª' }, { n: 2, meses: 7, et: '2ª' }] },
   { id: 'srp', nombre: 'SRP (sarampión, rubéola, paperas)', dosis: [{ n: 1, meses: 12, et: '1ª' }, { n: 2, meses: 18, et: '2ª' }] },
   { id: 'fa', nombre: 'Fiebre amarilla', dosis: [{ n: 1, meses: 12, et: 'Dosis única' }] },
-  { id: 'varicela', nombre: 'Varicela', dosis: [{ n: 1, meses: 15, et: 'Dosis única' }] },
+  { id: 'varicela', nombre: 'Varicela', dosis: [{ n: 1, meses: 15, et: '1ª' }, { n: 2, meses: 60, et: '2ª · 5 años' }] },
   { id: 'dpt', nombre: 'DPT', dosis: [{ n: 2, meses: 60, et: 'Refuerzo · 5 años' }] },
   { id: 'vph', nombre: 'VPH (niñas y niños)', dosis: [{ n: 1, meses: 108, et: 'Dosis única · 9 años' }] },
   { id: 'td', nombre: 'dT (difteria y tétanos)', dosis: [{ n: 1, meses: 180, et: '15 años' }] },
@@ -129,7 +130,12 @@ export const TIPOS_REGISTRO = {
   suplemento: { nombre: 'Suplemento', icono: '💊' },
   laboratorio: { nombre: 'Examen / tamizaje', icono: '🧪' },
   consejeria: { nombre: 'Consejería', icono: '💬' },
-  odontologia: { nombre: 'Valoración odontológica', icono: '🦷' },
+  odontologia: { nombre: 'Atención odontológica', icono: '🦷' },
+  odontograma: { nombre: 'Odontograma', icono: '🦷' },
+  soapie: { nombre: 'Nota de enfermería SOAPIE', icono: '📝' },
+  kardex: { nombre: 'Orden de medicación (kárdex)', icono: '💊' },
+  kardex_adm: { nombre: 'Medicación administrada', icono: '✔️' },
+  pae: { nombre: 'Proceso de atención de enfermería', icono: '🧠' },
   consulta: { nombre: 'Atención (plantilla / CIE-10)', icono: '🩺' },
   documento: { nombre: 'Documento emitido', icono: '🖨️' },
   escala: { nombre: 'Escala clínica', icono: '📏' },
