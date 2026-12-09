@@ -36,19 +36,19 @@ const MOTIVOS_053 = { 1: 'Limitada capacidad resolutiva', 2: 'Ausencia temporal 
 
 // ───────── PDF ─────────
 let jspdfListo = null;
-function cargarJsPDF() {
+export function cargarJsPDF() {
   if (window.jspdf) return Promise.resolve(window.jspdf);
   jspdfListo ||= new Promise((ok, mal) => { const s = document.createElement('script'); s.src = '/js/vendor/jspdf.umd.min.js'; s.onload = () => ok(window.jspdf); s.onerror = mal; document.head.appendChild(s); });
   return jspdfListo;
 }
 
 // Pequeño "maquetador": escribe texto con saltos automáticos y nuevas páginas
-function hoja(doc, perfil, titulo, formato) {
+export function hoja(doc, perfil, titulo, formato) {
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), m = formato === 'a5' ? 12 : 16;
   let y = m;
   const cab = () => {
-    doc.setFillColor(15, 42, 74); doc.rect(0, 0, W, 3, 'F');
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(15, 42, 74);
+    doc.setFillColor(0, 61, 143); doc.rect(0, 0, W, 2.2, "F"); doc.setFillColor(245, 130, 32); doc.rect(0, 2.2, W, 0.8, "F");
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(0, 61, 143);
     doc.text((perfil.unidad_salud || 'Establecimiento de salud').toUpperCase(), m, m);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(100, 116, 139);
     doc.text([perfil.distrito && 'Distrito ' + perfil.distrito, perfil.canton, perfil.provincia].filter(Boolean).join(' · ') || ' ', m, m + 4);
@@ -73,8 +73,9 @@ function hoja(doc, perfil, titulo, formato) {
       doc.setFont('helvetica', 'normal'); doc.setTextColor(15, 23, 42); doc.setFontSize(9.5);
       doc.text(doc.splitTextToSize(String(val || '—'), (x2 ? W - m - x2 : W / 2) - 4)[0], m + (x2 || 0), y + 4.5);
     },
-    seccion(t) { salto(10); y += 2; doc.setFillColor(241, 245, 249); doc.rect(m, y - 4, W - 2 * m, 6.5, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(15, 42, 74); doc.text(t.toUpperCase(), m + 2, y); y += 6; },
+    seccion(t) { salto(10); y += 2; doc.setFillColor(241, 245, 249); doc.rect(m, y - 4, W - 2 * m, 6.5, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(0, 61, 143); doc.text(t.toUpperCase(), m + 2, y); y += 6; },
     espacio(h = 3) { y += h; },
+    saltar(h) { salto(h); },
     firma() {
       const yf = Math.max(y + 18, H - m - 22);
       if (yf > H - m - 8) { doc.addPage(); cab(); }

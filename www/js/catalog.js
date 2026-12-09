@@ -40,7 +40,7 @@ export const CATEGORIAS = [
     { id: 'f053', nombre: 'Referencia (053)', desc: 'Datos completos para la referencia', estado: 'listo', ruta: '#/doc?t=referencia' },
     { id: 'f010', nombre: 'Pedido de exámenes', desc: 'Con perfiles: prenatal, ECNT, TB, febril', estado: 'listo', ruta: '#/doc?t=examenes', carreras: [M, O] },
     { id: 'plantillas', nombre: 'Plantillas de historia clínica', desc: '19 plantillas del curso, se llenan con los datos del paciente', estado: 'listo', ruta: '#/plantillas', carreras: [M] },
-    { id: 'informes', nombre: 'Informes del rural', desc: 'Mensual, trimestral y final', estado: 'pronto' },
+    { id: 'informes', nombre: 'Informes del rural', desc: 'Mensual, trimestral y final', estado: 'listo', ruta: '#/informes' },
     { id: 'tramites', nombre: 'Trámites', desc: 'Oficios, permisos, vacaciones', estado: 'pronto' },
     { id: 'matrices', nombre: 'Matrices de seguimiento', desc: 'Excel por grupo', estado: 'pronto', carreras: [M, E] },
     { id: 'consentimientos', nombre: 'Consentimientos informados', desc: '', estado: 'pronto' },

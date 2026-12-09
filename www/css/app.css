@@ -860,3 +860,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand-blue); box
 .tn-prox p { margin: .15rem 0 0; color: var(--muted); font-size: .86rem; }
 .seg:has(> label) { background: none; padding: 0; }
 html:has(body.nf-modo) { background: var(--oscuro); }
+
+/* Informes del rural */
+.inf-tabla td:last-child { text-align: right; font-weight: 700; color: var(--navy); white-space: nowrap; width: 1%; }
+.inf-acciones { display: grid; gap: .6rem; margin: 1rem 0 .6rem; }
+#narr textarea { resize: vertical; line-height: 1.5; }
