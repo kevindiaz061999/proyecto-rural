@@ -12,6 +12,7 @@ import { vistaCie10 } from './cie10.js';
 import { vistaDocumentos, vistaDoc } from './documentos.js';
 import { vistaEscalas, vistaEscala } from './escalas.js';
 import { vistaAIEPI } from './aiepi.js';
+import { vistaClases, vistaClase, cargarCatalogo } from './clases.js';
 import { programarAvisos, escucharToques } from './avisos.js';
 
 const cfg = window.RURAL360_CONFIG;
@@ -146,11 +147,11 @@ const PRIVADAS = {
   peldi: PE.vistaPeldi, seguimiento: PE.vistaSeguimiento, alertas: PE.vistaAlertas, vacunas: PE.vistaVacunas, calc: PE.vistaCalc,
   plantillas: CO.vistaPlantillas, plantilla: CO.vistaPlantilla, checklist: CO.vistaChecklist, asis: CO.vistaAsis,
   scoremama: OB.vistaScoreMama, claves: OB.vistaClaves, crecimiento: vistaCrecimiento, cie10: vistaCie10, documentos: vistaDocumentos, doc: vistaDoc,
-  escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI,
+  escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI, clases: vistaClases, clase: vistaClase,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
 window.addEventListener('rural360:cambio', () => programarAvisos());
-const NAV = [['inicio', '🏠', 'Inicio'], ['pacientes', '👥', 'Pacientes'], ['agenda', '📅', 'Agenda'], ['herramientas', '🧰', 'Herramientas'], ['mas', '☰', 'Más']];
+const NAV = [['inicio', '🏠', 'Inicio'], ['pacientes', '👥', 'Pacientes'], ['agenda', '📅', 'Agenda'], ['clases', '🎬', 'Clases'], ['herramientas', '🧰', 'Herramientas'], ['mas', '☰', 'Más']];
 
 function shell() {
   if (document.getElementById('main')) return document.getElementById('main');
@@ -179,7 +180,8 @@ async function render() {
   }
   if (PUBLICAS[ruta] || !PRIVADAS[ruta]) return ctx.navegar('#/inicio', true);
   const main = shell();
-  document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || ((ruta === 'paciente' || ruta === 'seguimiento') && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
+  document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || (ruta === 'clase' && a.dataset.r === 'clases') || ((ruta === 'paciente' || ruta === 'seguimiento') && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
+  document.body.classList.toggle('nf-modo', ruta === 'clases' || ruta === 'clase');
   const banner = document.getElementById('banner-cuenta');
   banner.innerHTML = ctx.cuentaActiva() ? '' : `<div class="banner-vencida">Tu cuenta está vencida o suspendida: puedes ver y exportar tus datos, pero no agregar nuevos. Escribe a Meducators para renovarla.</div>`;
   if (!ctx.cuentaActiva() && ESCRITURA.has(ruta)) return ctx.navegar('#/inicio', true);
@@ -214,9 +216,9 @@ let destinoAtras = null;
 const pila = [];   // pantallas visitadas: { h, t }
 const PADRES = { seguimiento: '#/pacientes', paciente: '#/pacientes', 'paciente-nuevo': '#/pacientes', 'cita-nueva': '#/agenda',
   peldi: '#/herramientas', alertas: '#/inicio', vacunas: '#/herramientas', calc: '#/herramientas', plantillas: '#/herramientas', plantilla: '#/plantillas',
-  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
+  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', clase: '#/clases', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
   perfil: '#/mas', reportar: '#/mas', novedades: '#/mas', admin: '#/mas', instalar: '#/mas' };
-const NOMBRES = { '#/pacientes': 'Pacientes', '#/agenda': 'Agenda', '#/herramientas': 'Herramientas', '#/inicio': 'Inicio', '#/mas': 'Más', '#/plantillas': 'Plantillas', '#/claves': 'Emergencias', '#/escalas': 'Escalas' };
+const NOMBRES = { '#/pacientes': 'Pacientes', '#/agenda': 'Agenda', '#/herramientas': 'Herramientas', '#/inicio': 'Inicio', '#/mas': 'Más', '#/plantillas': 'Plantillas', '#/claves': 'Emergencias', '#/escalas': 'Escalas', '#/clases': 'Clases' };
 function ponerAtras(ruta, main) {
   const top = document.querySelector('.top');
   if (!top) return;
@@ -261,7 +263,7 @@ window.addEventListener('rural360:sync', (e) => {
   d.className = 'sync-dot ' + (modoLocal ? 'local' : !navigator.onLine ? 'offline' : s.error ? 'error' : s.pendientes ? 'pend' : 'ok');
   d.title = modoLocal ? 'Modo de prueba: solo en este dispositivo' : !navigator.onLine ? `Sin internet · ${s.pendientes} pendiente(s)` : s.error ? 'Error al sincronizar' : s.pendientes ? `${s.pendientes} pendiente(s)` : 'Todo respaldado';
 });
-window.addEventListener('online', () => { subirPerfilPendiente(); enviarSugerenciasPendientes(); enviarPendientesAdmin(); cargarAvisos(); });
+window.addEventListener('online', () => { subirPerfilPendiente(); enviarSugerenciasPendientes(); enviarPendientesAdmin(); cargarAvisos(); if (ctx.perfil) cargarCatalogo().catch(() => {}); });
 
 // ───────── Instalación y actualizaciones ─────────
 let deferredPrompt = null;
@@ -317,7 +319,7 @@ if ('serviceWorker' in navigator && !NATIVO) {
     const { data: { session } } = await supa.auth.getSession();
     if (session) {
       if (navigator.onLine) await cargarPerfilRemoto();
-      if (ctx.perfil) { iniciarSync(); subirPerfilPendiente(); enviarSugerenciasPendientes(); enviarPendientesAdmin(); cargarAvisos(); }
+      if (ctx.perfil) { iniciarSync(); subirPerfilPendiente(); enviarSugerenciasPendientes(); enviarPendientesAdmin(); cargarAvisos(); cargarCatalogo().catch(() => {}); }
     } else if (ctx.perfil && ctx.perfil.id !== 'local') {
       ctx.perfil = null;        // sesión expirada: pedir ingresar de nuevo (los datos locales siguen ahí)
     }

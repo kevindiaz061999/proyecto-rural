@@ -1,4 +1,5 @@
 // Pantallas principales de Rural360
+import { resumenClases } from './clases.js';
 import { listar, obtener, guardar, borrar, exportarTodo } from './db.js';
 import { estado as syncEstado, registrarUso, supa } from './sync.js';
 import { CATEGORIAS, CARRERAS, itemsPara } from './catalog.js';
@@ -168,6 +169,10 @@ export async function vistaInicio(root, ctx) {
     <h1>${esc((p.nombre || '').split(' ')[0] || 'colega')} 👋</h1>
     <p class="hola-plaza">${p.rol === 'admin' ? '<span class="rol-chip">🎓 Docente</span> ' : ''}${carrera ? carrera.icono + ' ' + carrera.nombre : ''}${p.unidad_salud ? ' · ' + esc(p.unidad_salud) : ''}</p>
   </section>
+  ${await (async () => { const rc = await resumenClases(); if (!rc) return '';
+    return `<a class="card card-clases" href="${rc.seguir ? '#/clase?id=' + rc.seguir.id : '#/clases'}">${rc.seguir ? `<img src="https://i.ytimg.com/vi/${rc.seguir.youtube_id}/hqdefault.jpg" alt="" loading="lazy">` : '<span class="cc-ico">🎬</span>'}
+      <div><small>🎬 CLASES · ${rc.vistas}/${rc.total} vistas</small><b>${rc.seguir ? (rc.enCurso ? 'Continúa: ' : rc.vistas ? 'Sigue con: ' : 'Empieza: ') + esc(rc.seguir.titulo) : '¡Viste todas las clases! 🎉'}</b>
+      <div class="barra"><div style="width:${Math.round(100 * rc.vistas / rc.total)}%"></div></div></div><i>▶</i></a>`; })()}
   ${p.rol === 'admin' ? `<a class="card card-docente" href="#/admin"><span>🎓</span><div><b>Panel del docente</b><p>Estudiantes, códigos de acceso, errores, sugerencias, versiones y avisos.</p></div><i>→</i></a>` : ''}
 
   ${!plataforma().instalada && !(await kv.get('ocultarInstalar')) ? `<div class="card instalar-banner"><span>📲</span><a href="#/instalar" style="color:inherit;text-decoration:none"><b>Instala Rural360 en tu celular</b><p>Ábrela como app, a pantalla completa y sin internet.</p></a><button id="ocultar-inst" aria-label="Ocultar">✕</button></div>` : ''}

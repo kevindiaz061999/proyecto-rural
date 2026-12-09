@@ -1,9 +1,10 @@
 // Panel del docente: estudiantes, códigos de acceso, errores, sugerencias, versiones, avisos.
 import { supa } from './sync.js';
 import { CARRERAS } from './catalog.js';
-import { esc, toast, fmtFecha, fmtHora, formData, descargar, csv, hoyISO } from './ui.js';
+import { esc, toast, fmtFecha, fmtHora, formData, descargar, csv, hoyISO, modal } from './ui.js';
+import { idYouTube } from './clases.js';
 
-const TABS = { estudiantes: '👥 Estudiantes', codigos: '🔑 Códigos', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
+const TABS = { estudiantes: '👥 Estudiantes', clases: '🎬 Clases', codigos: '🔑 Códigos', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
 
 export async function vistaAdmin(root, ctx, params) {
   if (ctx.perfil.rol !== 'admin') { root.innerHTML = '<p>Solo para docentes.</p>'; return; }
@@ -15,7 +16,7 @@ export async function vistaAdmin(root, ctx, params) {
   <div class="chips scroll">${Object.entries(TABS).map(([k, v]) => `<a class="chip ${k === tab ? 'on' : ''}" href="#/admin?tab=${k}">${v}</a>`).join('')}</div>
   <div id="c"><p class="muted">Cargando…</p></div>`;
   const c = root.querySelector('#c');
-  try { await ({ estudiantes, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
+  try { await ({ estudiantes, clases, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
   catch (e) { c.innerHTML = `<p class="aviso">Error: ${esc(e.message)}</p>`; }
 }
 
@@ -172,5 +173,138 @@ async function avisos(c) {
     e.preventDefault(); const d = formData(e.target);
     await q(supa.from('avisos').insert({ titulo: d.titulo, cuerpo: d.cuerpo || null, carrera: d.carrera || null, cohorte_id: d.cohorte_id || null }));
     toast('Aviso publicado'); avisos(c);
+  };
+}
+
+// ───────── Clases grabadas (YouTube) ─────────
+const CARR_OPC = (sel) => Object.entries(CARRERAS).map(([k, v]) => `<label class="check"><input type="checkbox" name="car_${k}" ${!sel || sel.includes(k) ? 'checked' : ''}> ${v.nombre}</label>`).join('');
+const leerCarreras = (d) => { const l = Object.keys(CARRERAS).filter((k) => d['car_' + k]); return l.length === Object.keys(CARRERAS).length || !l.length ? null : l; };
+
+async function tituloYouTube(id) {
+  try {
+    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`);
+    if (r.ok) return (await r.json()).title || null;
+  } catch { /* sin título automático */ }
+  return null;
+}
+
+async function clases(c) {
+  const [mods, lista, prog] = await Promise.all([
+    q(supa.from('clases_modulos').select('*').order('orden').order('created_at')),
+    q(supa.from('clases').select('*').order('orden').order('created_at')),
+    q(supa.from('clases_progreso').select('clase_id,visto').limit(20000)),
+  ]);
+  const vistas = {}, abiertas = {};
+  for (const p of prog) { abiertas[p.clase_id] = (abiertas[p.clase_id] || 0) + 1; if (p.visto) vistas[p.clase_id] = (vistas[p.clase_id] || 0) + 1; }
+  const porMod = (id) => lista.filter((x) => x.modulo_id === id);
+  c.innerHTML = `
+  <div class="card ayuda-clases">
+    <b>Cómo subir tus clases</b>
+    <ol><li>Sube el video a YouTube como <b>“No listado”</b> (así no aparece en búsquedas; solo lo ve quien tiene el link, y el link solo está dentro de la app).</li>
+    <li>Crea un módulo (ej. “Módulo 1 · Inicio del rural”).</li>
+    <li>Copia el link del video (botón Compartir) y pégalo abajo. Puedes pegar varios a la vez, uno por línea.</li></ol>
+    <a class="btn btn-sm btn-borde" href="#/clases">👀 Ver como estudiante</a>
+  </div>
+  <form id="fm" class="card form">
+    <h2 class="peq">Nuevo módulo</h2>
+    <label>Nombre del módulo<input name="titulo" required placeholder="Módulo 1 · Inicio del rural"></label>
+    <label>Descripción (opcional)<input name="descripcion"></label>
+    <div class="dos"><label>Orden<input name="orden" type="number" value="${mods.length + 1}"></label><div></div></div>
+    <fieldset class="checks"><legend>Para</legend>${CARR_OPC(null)}</fieldset>
+    <button class="btn btn-sm">Crear módulo</button>
+  </form>
+  ${mods.length ? `<form id="fv" class="card form">
+    <h2 class="peq">Agregar clases</h2>
+    <label>Módulo<select name="modulo_id">${mods.map((m) => `<option value="${m.id}">${esc(m.titulo)}</option>`).join('')}</select></label>
+    <label>Links de YouTube (uno por línea)
+      <textarea name="links" rows="4" required placeholder="https://youtu.be/XXXXXXXXXXX&#10;https://youtu.be/YYYYYYYYYYY | Título de la clase | 45"></textarea></label>
+    <p class="muted">Formato opcional por línea: <code>link | título | minutos</code>. Si no pones título, se toma el de YouTube.</p>
+    <button class="btn">Agregar</button>
+  </form>` : ''}
+  <div id="lm">${mods.map((m) => { const l = porMod(m.id); return `<section class="card adm-mod">
+    <div class="adm-mod-top"><div><b>${esc(m.titulo)}</b>${m.publicado ? '' : ' <span class="rojo">(oculto)</span>'}<br>
+      <small class="muted">Orden ${m.orden} · ${l.length} clases · ${m.carreras ? m.carreras.map((k) => CARRERAS[k]?.nombre).join(', ') : 'Todas las carreras'}</small></div>
+      <div class="adm-btns"><button class="btn btn-sm btn-borde" data-medit="${m.id}">✏️</button><button class="btn btn-sm btn-borde" data-mpub="${m.id}">${m.publicado ? '🙈 Ocultar' : '👁 Publicar'}</button><button class="btn btn-sm btn-borde" data-mdel="${m.id}">🗑</button></div></div>
+    <ul class="adm-clases">${l.map((x, i) => `<li>
+      <img src="https://i.ytimg.com/vi/${x.youtube_id}/default.jpg" alt="" width="80" height="60" loading="lazy">
+      <div><b>${i + 1}. ${esc(x.titulo)}</b>${x.publicada ? '' : ' <span class="rojo">(oculta)</span>'}<br><small class="muted">${x.duracion_min ? x.duracion_min + ' min · ' : ''}👀 ${abiertas[x.id] || 0} · ✓ ${vistas[x.id] || 0}</small></div>
+      <div class="adm-btns">
+        <button class="btn btn-sm btn-borde" data-sub="${x.id}" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
+        <button class="btn btn-sm btn-borde" data-baj="${x.id}" ${i === l.length - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button>
+        <button class="btn btn-sm btn-borde" data-edit="${x.id}" aria-label="Editar">✏️</button>
+        <button class="btn btn-sm btn-borde" data-pub="${x.id}">${x.publicada ? '🙈' : '👁'}</button>
+        <button class="btn btn-sm btn-borde" data-del="${x.id}" aria-label="Borrar">🗑</button>
+      </div></li>`).join('') || '<li class="muted">Sin clases todavía.</li>'}</ul></section>`; }).join('')}</div>`;
+
+  const recargar = () => clases(c);
+  c.querySelector('#fm').onsubmit = async (e) => {
+    e.preventDefault(); const d = formData(e.target);
+    await q(supa.from('clases_modulos').insert({ titulo: d.titulo, descripcion: d.descripcion || null, orden: +d.orden || 0, carreras: leerCarreras(d) }));
+    toast('Módulo creado'); recargar();
+  };
+  const fv = c.querySelector('#fv');
+  if (fv) fv.onsubmit = async (e) => {
+    e.preventDefault(); const d = formData(e.target);
+    const btn = fv.querySelector('button'); btn.disabled = true; btn.textContent = 'Agregando…';
+    try {
+      const lineas = d.links.split('\n').map((l) => l.trim()).filter(Boolean);
+      const malos = [], filas = [];
+      let orden = Math.max(0, ...porMod(d.modulo_id).map((x) => x.orden));
+      for (const l of lineas) {
+        const [link, tit, min] = l.split('|').map((s) => s.trim());
+        const id = idYouTube(link);
+        if (!id) { malos.push(link); continue; }
+        filas.push({ modulo_id: d.modulo_id, youtube_id: id, titulo: tit || (await tituloYouTube(id)) || `Clase ${orden + 1}`, duracion_min: +min || null, orden: ++orden });
+      }
+      if (filas.length) await q(supa.from('clases').insert(filas));
+      toast(`${filas.length} clase(s) agregada(s)${malos.length ? ` · ${malos.length} link(s) no válidos` : ''}`, malos.length ? 'error' : 'ok');
+      if (malos.length) alert('Estos links no son de YouTube:\n' + malos.join('\n'));
+      recargar();
+    } finally { btn.disabled = false; }
+  };
+  const byId = (id) => lista.find((x) => x.id === id), modId = (id) => mods.find((x) => x.id === id);
+  const mover = async (id, dir) => {
+    const x = byId(id), l = porMod(x.modulo_id), i = l.indexOf(x), y = l[i + dir];
+    if (!y) return;
+    const nuevos = l.map((z, k) => ({ z, o: k + 1 }));
+    nuevos[i].o = i + 1 + dir; nuevos[i + dir].o = i + 1;
+    await Promise.all(nuevos.filter(({ z, o }) => z.orden !== o).map(({ z, o }) => q(supa.from('clases').update({ orden: o }).eq('id', z.id))));
+    recargar();
+  };
+  c.querySelector('#lm').onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const ds = b.dataset;
+    if (ds.sub) return mover(ds.sub, -1);
+    if (ds.baj) return mover(ds.baj, 1);
+    if (ds.pub) { const x = byId(ds.pub); await q(supa.from('clases').update({ publicada: !x.publicada }).eq('id', x.id)); return recargar(); }
+    if (ds.mpub) { const m = modId(ds.mpub); await q(supa.from('clases_modulos').update({ publicado: !m.publicado }).eq('id', m.id)); return recargar(); }
+    if (ds.del) { const x = byId(ds.del); if (!confirm(`¿Borrar la clase “${x.titulo}” de la app? (El video sigue en YouTube.)`)) return; await q(supa.from('clases').delete().eq('id', x.id)); toast('Clase borrada'); return recargar(); }
+    if (ds.mdel) { const m = modId(ds.mdel); if (!confirm(`¿Borrar el módulo “${m.titulo}” y sus ${porMod(m.id).length} clases de la app?`)) return; await q(supa.from('clases_modulos').delete().eq('id', m.id)); toast('Módulo borrado'); return recargar(); }
+    if (ds.medit) {
+      const m = modId(ds.medit);
+      modal(`<h2>Editar módulo</h2><form class="form"><label>Nombre<input name="titulo" required value="${esc(m.titulo)}"></label>
+        <label>Descripción<input name="descripcion" value="${esc(m.descripcion || '')}"></label><label>Orden<input name="orden" type="number" value="${m.orden}"></label>
+        <fieldset class="checks"><legend>Para</legend>${CARR_OPC(m.carreras)}</fieldset>
+        <div class="dos"><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button><button class="btn">Guardar</button></div></form>`, { onMount: (el, cerrar) => {
+        el.querySelector('form').onsubmit = async (ev) => { ev.preventDefault(); const d = formData(ev.target);
+          await q(supa.from('clases_modulos').update({ titulo: d.titulo, descripcion: d.descripcion || null, orden: +d.orden || 0, carreras: leerCarreras(d) }).eq('id', m.id));
+          cerrar(); toast('Módulo actualizado'); recargar(); };
+      } });
+    }
+    if (ds.edit) {
+      const x = byId(ds.edit);
+      modal(`<h2>Editar clase</h2><form class="form">
+        <label>Título<input name="titulo" required value="${esc(x.titulo)}"></label>
+        <label>Descripción / temas<textarea name="descripcion" rows="4">${esc(x.descripcion || '')}</textarea></label>
+        <div class="dos"><label>Duración (min)<input name="duracion_min" type="number" min="0" value="${x.duracion_min || ''}"></label>
+        <label>Módulo<select name="modulo_id">${mods.map((m) => `<option value="${m.id}" ${m.id === x.modulo_id ? 'selected' : ''}>${esc(m.titulo)}</option>`).join('')}</select></label></div>
+        <label>Link de YouTube<input name="link" value="https://youtu.be/${x.youtube_id}"></label>
+        <div class="dos"><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button><button class="btn">Guardar</button></div></form>`, { onMount: (el, cerrar) => {
+        el.querySelector('form').onsubmit = async (ev) => { ev.preventDefault(); const d = formData(ev.target);
+          const yt = idYouTube(d.link); if (!yt) return toast('Ese link no es de YouTube', 'error');
+          await q(supa.from('clases').update({ titulo: d.titulo, descripcion: d.descripcion || null, duracion_min: +d.duracion_min || null, modulo_id: d.modulo_id, youtube_id: yt }).eq('id', x.id));
+          cerrar(); toast('Clase actualizada'); recargar(); };
+      } });
+    }
   };
 }
