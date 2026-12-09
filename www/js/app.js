@@ -19,6 +19,7 @@ import { vistaOdonto } from './odonto.js';
 import { vistaUrgencias } from './urgencias.js';
 import { vistaHearts } from './hearts.js';
 import { vistaVademecum } from './vademecum.js';
+import { vistaTurnos } from './turnos.js';
 import { programarAvisos, escucharToques } from './avisos.js';
 
 const cfg = window.RURAL360_CONFIG;
@@ -154,23 +155,31 @@ const PRIVADAS = {
   plantillas: CO.vistaPlantillas, plantilla: CO.vistaPlantilla, checklist: CO.vistaChecklist, asis: CO.vistaAsis,
   scoremama: OB.vistaScoreMama, claves: OB.vistaClaves, crecimiento: vistaCrecimiento, cie10: vistaCie10, documentos: vistaDocumentos, doc: vistaDoc,
   escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI, clases: vistaClases, clase: vistaClase,
-  inmuno: vistaInmuno, enfermeria: vistaEnfermeria, odonto: vistaOdonto, urgencias: vistaUrgencias, hearts: vistaHearts, vademecum: vistaVademecum,
+  inmuno: vistaInmuno, enfermeria: vistaEnfermeria, odonto: vistaOdonto, urgencias: vistaUrgencias, hearts: vistaHearts, vademecum: vistaVademecum, turnos: vistaTurnos,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
 window.addEventListener('rural360:cambio', () => programarAvisos());
-const NAV = [['inicio', '🏠', 'Inicio'], ['pacientes', '👥', 'Pacientes'], ['agenda', '📅', 'Agenda'], ['clases', '🎬', 'Clases'], ['herramientas', '🧰', 'Herramientas'], ['mas', '☰', 'Más']];
+const ICO = {
+  inicio: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  pacientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>',
+  agenda: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/>',
+  clases: '<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M10 9v6l5-3z"/>',
+  herramientas: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><path d="M17 13.5v7M13.5 17h7"/>',
+  mas: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+};
+const NAV = [['inicio', 'Inicio'], ['pacientes', 'Pacientes'], ['agenda', 'Agenda'], ['clases', 'Clases'], ['herramientas', 'Herramientas'], ['mas', 'Más']];
 
 function shell() {
   if (document.getElementById('main')) return document.getElementById('main');
   app.innerHTML = `
   <header class="top">
     <button type="button" class="top-atras" id="top-atras" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span id="top-atras-txt">Atrás</span></button>
-    <a href="#/inicio" class="top-marca"><img src="/assets/logo.svg" alt="" width="30" height="30"><span>Rural360</span><small>MEDUCATORS</small></a>
+    <a href="#/inicio" class="top-marca" aria-label="Rural360 Meducators, inicio"><img src="/assets/meducators-mark-blanco.png" alt="Meducators" width="62" height="32"><i class="sep"></i><span>Rural360</span></a>
     <span class="top-der">${ctx.perfil?.rol === 'admin' ? '<a href="#/admin" class="top-docente">🎓 Docente</a>' : ''}<span id="sync-dot" class="sync-dot" title="Estado de respaldo"></span></span>
   </header>
   <div id="banner-cuenta"></div>
   <main id="main" tabindex="-1"></main>
-  <nav class="bottom">${NAV.map(([r, i, t]) => `<a href="#/${r}" data-r="${r}"><span>${i}</span>${t}</a>`).join('')}</nav>`;
+  <nav class="bottom">${NAV.map(([r, t]) => `<a href="#/${r}" data-r="${r}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[r]}</svg>${t}</a>`).join('')}</nav>`;
   return document.getElementById('main');
 }
 
@@ -223,7 +232,7 @@ let destinoAtras = null;
 const pila = [];   // pantallas visitadas: { h, t }
 const PADRES = { seguimiento: '#/pacientes', paciente: '#/pacientes', 'paciente-nuevo': '#/pacientes', 'cita-nueva': '#/agenda',
   peldi: '#/herramientas', alertas: '#/inicio', vacunas: '#/herramientas', calc: '#/herramientas', plantillas: '#/herramientas', plantilla: '#/plantillas',
-  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', clase: '#/clases', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
+  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', turnos: '#/herramientas', clase: '#/clases', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
   perfil: '#/mas', reportar: '#/mas', novedades: '#/mas', admin: '#/mas', instalar: '#/mas' };
 const NOMBRES = { '#/pacientes': 'Pacientes', '#/agenda': 'Agenda', '#/herramientas': 'Herramientas', '#/inicio': 'Inicio', '#/mas': 'Más', '#/plantillas': 'Plantillas', '#/claves': 'Emergencias', '#/escalas': 'Escalas', '#/clases': 'Clases' };
 function ponerAtras(ruta, main) {
@@ -284,7 +293,7 @@ if (NATIVO) {
   const P = window.Capacitor.Plugins || {};
   document.documentElement.classList.add('nativo');
   P.StatusBar?.setStyle?.({ style: 'DARK' }).catch(() => {});
-  P.StatusBar?.setBackgroundColor?.({ color: '#0f2a4a' }).catch(() => {});
+  P.StatusBar?.setBackgroundColor?.({ color: '#003D8F' }).catch(() => {});
   setTimeout(() => P.SplashScreen?.hide?.().catch(() => {}), 300);
   // Botón "atrás" de Android: vuelve a la pantalla anterior; en el inicio, minimiza la app
   P.App?.addListener?.('backButton', () => {

@@ -12,12 +12,12 @@
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 1200,
-      "backgroundColor": "#0f2a4a",
+      "backgroundColor": "#003D8F",
       "showSpinner": false
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#0f2a4a",
+      "backgroundColor": "#003D8F",
       "overlaysWebView": false
     }
   }

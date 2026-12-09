@@ -7,6 +7,7 @@ import { esc, toast, modal, hoyISO, fechaISO, parseFecha, fmtFecha, fmtHora, eda
 import { kv } from './db.js';
 import { planPaciente, calcularAlertas, fumDe, edadGestacional, fppDesdeFum, edadMeses } from './clinica.js';
 import { METODOS_PF, PROGRAMAS } from './prog.js';
+import { proximoTurno, TIPOS_TURNO } from './turnos.js';
 
 export const GRUPOS = {
   embarazada: 'Embarazada',
@@ -52,21 +53,21 @@ export function vistaPortada(root) {
   root.innerHTML = `
   <section class="portada">
     <div class="portada-brillo"></div>
-    <div class="portada-meducators"><img src="/assets/meducators.png" alt="Meducators · Educación en salud del futuro" width="180"></div>
-    <img class="portada-logo" src="/assets/logo.svg" alt="" width="104" height="104">
-    <h1>Rural360</h1>
+    <div class="portada-meducators"><img src="/assets/meducators-blanco.png" alt="Meducators · Educación en salud del futuro" width="210"></div>
+    <span class="portada-app"><img src="/assets/logo.svg" alt="" width="28" height="28">Curso RURAL</span>
+    <h1>Rural<em>360</em></h1>
     <p class="portada-lema">Tu año rural cubierto de principio a fin</p>
     <div class="portada-carreras">
       <span>🩺 Medicina</span><span>💉 Enfermería</span><span>🦷 Odontología</span>
     </div>
     <ul class="portada-lista">
-      <li>📅 Agenda y seguimiento de tus pacientes</li>
-      <li>🌱 PELDI: embarazadas y niños menores de 2 años</li>
-      <li>🔔 Avisos cuando un paciente no llega a su vacuna o control</li>
-      <li>📶 Funciona sin internet y se respalda solo</li>
+      <li>Agenda y seguimiento de tus pacientes</li>
+      <li>PELDI: embarazadas y niños menores de 2 años</li>
+      <li>Avisos cuando un paciente no llega a su vacuna o control</li>
+      <li>Funciona sin internet y se respalda solo</li>
     </ul>
     <div class="portada-botones">
-      <a class="btn btn-grande" href="#/ingresar">Ingresar</a>
+      <a class="btn btn-grande btn-cta" href="#/ingresar">Ingresar</a>
       <a class="btn btn-grande btn-borde-claro" href="#/registro">Tengo un código de acceso</a>
     </div>
     <p class="portada-pie">Exclusivo para estudiantes del curso RURAL de Meducators</p>
@@ -77,13 +78,13 @@ export function vistaIngresar(root, ctx) {
   root.innerHTML = `
   <section class="acceso">
     <a href="#/portada" class="volver">← Volver</a>
-    <img src="/assets/meducators.png" alt="Meducators" width="150" class="acceso-logo">
+    <img src="/assets/meducators.png" alt="Meducators · Educación en salud del futuro" width="170" class="acceso-logo">
     <h1>Ingresar</h1>
     ${ctx.modoLocal ? `<p class="aviso">Modo de prueba: la base de datos aún no está conectada. Usa <b>“Tengo un código de acceso”</b> con el código de prueba.</p>` : ''}
     <form id="f" class="form">
       <label>Correo<input name="correo" type="email" required autocomplete="email"></label>
       <label>Contraseña<input name="clave" type="password" required autocomplete="current-password" minlength="6"></label>
-      <button class="btn btn-grande" ${ctx.modoLocal ? 'disabled' : ''}>Ingresar</button>
+      <button class="btn btn-grande btn-cta" ${ctx.modoLocal ? 'disabled' : ''}>Ingresar</button>
       <button type="button" id="olvide" class="btn-link" ${ctx.modoLocal ? 'hidden' : ''}>Olvidé mi contraseña</button>
     </form>
     <p class="pie">¿Primera vez? <a href="#/registro">Activa tu cuenta con tu código</a></p>
@@ -108,7 +109,7 @@ export function vistaRegistro(root, ctx) {
   root.innerHTML = `
   <section class="acceso">
     <a href="#/portada" class="volver">← Volver</a>
-    <img src="/assets/meducators.png" alt="Meducators" width="150" class="acceso-logo">
+    <img src="/assets/meducators.png" alt="Meducators · Educación en salud del futuro" width="170" class="acceso-logo">
     <h1>Activa tu cuenta</h1>
     <p class="sub">Usa el código que te entregó Meducators al inscribirte en el curso RURAL.</p>
     ${ctx.modoLocal ? `<p class="aviso">Modo de prueba (sin base de datos): código <b>${esc(window.RURAL360_CONFIG.CODIGO_DEMO_LOCAL)}</b>. Los datos quedan solo en este dispositivo.</p>` : ''}
@@ -121,7 +122,7 @@ export function vistaRegistro(root, ctx) {
       <label>Correo<input name="correo" type="email" required autocomplete="email"></label>
       <label>Contraseña (mínimo 8)<input name="clave" type="password" required minlength="8" autocomplete="new-password"></label>
       <label class="check"><input type="checkbox" name="acepto" required> Acepto usar la app solo con fines académicos y asistenciales, y proteger los datos de mis pacientes.</label>
-      <button class="btn btn-grande">Activar cuenta</button>
+      <button class="btn btn-grande btn-cta">Activar cuenta</button>
     </form>
   </section>`;
   const f = root.querySelector('#f');
@@ -188,6 +189,8 @@ export async function vistaInicio(root, ctx) {
     ${!r.empezo ? `<p class="cd-nota">Tu rural empieza el ${fmtFecha(p.fecha_inicio)}</p>` : ''}
   </section>` : `
   <a class="card card-accion" href="#/perfil"><span>📍</span><div><b>Configura tu plaza rural</b><p>Agrega tu unidad de salud y las fechas de inicio y fin para ver tu countdown.</p></div></a>`}
+  ${await (async () => { const t = await proximoTurno(); if (!t) return ''; const tt = TIPOS_TURNO[t.tipo] || TIPOS_TURNO.otro;
+    return `<a class="card tn-prox" href="#/turnos?mes=${t.fecha.slice(0, 7)}&dia=${t.fecha}" style="--c:${tt.c}"><span style="font-size:1.6rem">${tt.i}</span><div><b>Próximo: ${esc(tt.t.toLowerCase())}${t.inicio ? ' ' + esc(t.inicio) + (t.fin ? '–' + esc(t.fin) : '') : ''}</b><p>${t.fecha === hoyISO() ? 'Hoy' : esc(fmtFecha(t.fecha, true))}${t.lugar ? ' · ' + esc(t.lugar) : ''}</p></div></a>`; })()}
 
   ${nRojo + nAmar ? `<a class="card card-alertas" href="#/alertas"><span>🔔</span><div><b>${nRojo ? `${nRojo} pendiente(s) atrasado(s)` : `${nAmar} pendiente(s) para hoy`}</b>
     <p>${nRojo && nAmar ? `y ${nAmar} que toca(n) ahora · ` : ''}Vacunas, controles y citas de tus pacientes</p></div><i>→</i></a>` : ''}

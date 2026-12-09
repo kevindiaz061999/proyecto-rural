@@ -9,13 +9,13 @@ export const CARRERAS = {
 };
 
 export const CATEGORIAS = [
-  { id: 'midia', nombre: 'Mi día', color: '#0ea5e9', icono: '📅', items: [
+  { id: 'midia', nombre: 'Mi día', color: '#1A8FD1', icono: '📅', items: [
     { id: 'agenda', nombre: 'Agenda', desc: 'Citas y controles: cumplido / no asistió', estado: 'listo', ruta: '#/agenda' },
     { id: 'bitacora', nombre: 'Bitácora diaria', desc: 'Lo que hiciste hoy, en segundos', estado: 'listo', ruta: '#/bitacora' },
     { id: 'produccion', nombre: 'Producción mensual', desc: 'Se arma sola con tu agenda y bitácora', estado: 'listo', ruta: '#/produccion' },
     { id: 'countdown', nombre: 'Countdown del rural', desc: 'Días, viernes y % completado', estado: 'listo', ruta: '#/inicio' },
     { id: 'alertas', nombre: 'Alertas al celular', desc: 'Pacientes que no llegaron a su vacuna o control', estado: 'listo', ruta: '#/alertas' },
-    { id: 'turnos', nombre: 'Turnos y guardias', desc: 'Calendario con recordatorio', estado: 'pronto' },
+    { id: 'turnos', nombre: 'Turnos y guardias', desc: 'Calendario con recordatorio', estado: 'listo', ruta: '#/turnos' },
   ]},
   { id: 'peldi', carreras: [M, E], nombre: 'PELDI', color: '#16a34a', icono: '🌱', items: [
     { id: 'peldi-panel', nombre: 'Panel PELDI', desc: 'Embarazadas y menores de 2 años con semáforo de paquete completo', estado: 'listo', ruta: '#/peldi' },

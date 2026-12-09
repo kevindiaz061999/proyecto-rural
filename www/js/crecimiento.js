@@ -120,8 +120,8 @@ function grafica(tablas, ind, sexo, puntos, fechaNac) {
     ${ticksX.map((tk) => { const [x, l] = Array.isArray(tk) ? tk : [tk, tk]; return `<text x="${X(x)}" y="${H - 10}" text-anchor="middle" font-size="9" fill="#94a3b8">${l}</text>`; }).join('')}
     ${curvas.map((c) => `<polyline fill="none" stroke="${color[c.z]}" stroke-width="${c.z === 0 ? 1.6 : 1.1}" ${Math.abs(c.z) === 3 ? 'stroke-dasharray="4 3"' : ''} points="${c.pts.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')}"/>
       <text x="${W - pr - 2}" y="${Y(c.pts[c.pts.length - 1][1]) - 2}" text-anchor="end" font-size="8" fill="${color[c.z]}">${c.z > 0 ? '+' : ''}${c.z}</text>`).join('')}
-    ${puntos.length > 1 ? `<polyline fill="none" stroke="#0f2a4a" stroke-width="1.6" points="${puntos.map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ')}"/>` : ''}
-    ${puntos.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.6" fill="#0f2a4a" stroke="#fff" stroke-width="1.5"><title>${esc(p.t)}</title></circle>`).join('')}
+    ${puntos.length > 1 ? `<polyline fill="none" stroke="#003D8F" stroke-width="1.6" points="${puntos.map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ')}"/>` : ''}
+    ${puntos.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.6" fill="#003D8F" stroke="#fff" stroke-width="1.5"><title>${esc(p.t)}</title></circle>`).join('')}
   </svg>`;
 }
 

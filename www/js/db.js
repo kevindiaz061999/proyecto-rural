@@ -1,7 +1,7 @@
 // Almacenamiento local (IndexedDB). Todo se guarda primero aquí; sync.js lo sube a Supabase.
 const DB_NAME = 'rural360';
-const DB_VER = 3;
-export const TABLAS = ['pacientes', 'citas', 'registros', 'bitacora', 'frio'];
+const DB_VER = 4;
+export const TABLAS = ['pacientes', 'citas', 'registros', 'bitacora', 'frio', 'turnos'];
 
 let dbp;
 function abrir() {
