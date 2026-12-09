@@ -51,7 +51,7 @@ export function hoja(doc, perfil, titulo, formato) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(0, 61, 143);
     doc.text((perfil.unidad_salud || 'Establecimiento de salud').toUpperCase(), m, m);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(100, 116, 139);
-    doc.text([perfil.distrito && 'Distrito ' + perfil.distrito, perfil.canton, perfil.provincia].filter(Boolean).join(' · ') || ' ', m, m + 4);
+    doc.text([perfil.distrito && 'Oficina Técnica ' + perfil.distrito, perfil.canton, perfil.provincia && 'Dirección Provincial de Salud de ' + perfil.provincia].filter(Boolean).join(' · ') || ' ', m, m + 4);
     doc.setDrawColor(226, 232, 240); doc.line(m, m + 7, W - m, m + 7);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(formato === 'a5' ? 12 : 14); doc.setTextColor(15, 23, 42);
     doc.text(titulo, W / 2, m + 15, { align: 'center' });

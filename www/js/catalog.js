@@ -2,6 +2,9 @@
 // carreras (en la categoría o en el ítem; el ítem manda): sin definir = todas · ['medicina','enfermeria','odontologia']
 const M = 'medicina', E = 'enfermeria', O = 'odontologia';
 
+// Ecuador: 24 provincias, cada una con su Dirección Provincial de Salud (MSP)
+export const PROVINCIAS = ['Azuay', 'Bolívar', 'Cañar', 'Carchi', 'Chimborazo', 'Cotopaxi', 'El Oro', 'Esmeraldas', 'Galápagos', 'Guayas', 'Imbabura', 'Loja', 'Los Ríos', 'Manabí', 'Morona Santiago', 'Napo', 'Orellana', 'Pastaza', 'Pichincha', 'Santa Elena', 'Santo Domingo de los Tsáchilas', 'Sucumbíos', 'Tungurahua', 'Zamora Chinchipe'];
+
 export const CARRERAS = {
   medicina: { nombre: 'Medicina', icono: '🩺' },
   enfermeria: { nombre: 'Enfermería', icono: '💉' },
@@ -21,7 +24,7 @@ export const CATEGORIAS = [
     { id: 'peldi-panel', nombre: 'Panel PELDI', desc: 'Embarazadas y menores de 2 años con semáforo de paquete completo', estado: 'listo', ruta: '#/peldi' },
     { id: 'peldi-embarazada', nombre: 'Seguimiento de embarazada', desc: 'Captación, controles, hierro + ácido fólico, Hb', estado: 'listo', ruta: '#/peldi?tab=gestantes' },
     { id: 'peldi-nino', nombre: 'Seguimiento niño < 2 años', desc: 'Crecimiento, vacunas, micronutrientes, lactancia, Registro Civil', estado: 'listo', ruta: '#/peldi?tab=ninos' },
-    { id: 'peldi-matriz', nombre: 'Matriz PELDI para el distrito', desc: 'Exporta a Excel desde el panel (⬇️ Matriz)', estado: 'listo', ruta: '#/peldi' },
+    { id: 'peldi-matriz', nombre: 'Matriz PELDI para la Oficina Técnica', desc: 'Exporta a Excel desde el panel (⬇️ Matriz)', estado: 'listo', ruta: '#/peldi' },
   ]},
   { id: 'pacientes', nombre: 'Pacientes y captación', color: '#6366f1', icono: '👥', items: [
     { id: 'pacientes', nombre: 'Mis pacientes', desc: 'Ficha, grupos prioritarios, historial', estado: 'listo', ruta: '#/pacientes' },
@@ -115,7 +118,7 @@ export const CATEGORIAS = [
     { id: 'salud-mental', nombre: 'PHQ-9 / GAD-7 / Edimburgo', desc: 'Tamizaje de depresión y ansiedad', estado: 'listo', ruta: '#/escalas?q=salud' },
   ]},
   { id: 'rural', nombre: 'Año rural', color: '#65a30d', icono: '📍', items: [
-    { id: 'plaza', nombre: 'Mi plaza rural', desc: 'Unidad, distrito y fechas', estado: 'listo', ruta: '#/perfil' },
+    { id: 'plaza', nombre: 'Mi plaza rural', desc: 'Unidad, Oficina Técnica y fechas', estado: 'listo', ruta: '#/perfil' },
     { id: 'mapa-plazas', nombre: 'Mapa de plazas', desc: 'Con experiencias del curso', estado: 'pronto' },
     { id: 'primer-dia', nombre: 'Guía del primer día', desc: '', estado: 'pronto' },
     { id: 'pras', nombre: 'PRAS detector', desc: 'Sube tu Excel y revisa', estado: 'pronto' },

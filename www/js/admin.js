@@ -3,24 +3,117 @@ import { supa } from './sync.js';
 import { CARRERAS } from './catalog.js';
 import { esc, toast, fmtFecha, fmtHora, formData, descargar, csv, hoyISO, modal } from './ui.js';
 import { idYouTube } from './clases.js';
+import { dinero } from './cuenta.js';
 
-const TABS = { estudiantes: '👥 Estudiantes', clases: '🎬 Clases', codigos: '🔑 Códigos', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
+const TABS = { pagos: '💰 Pagos', estudiantes: '👥 Estudiantes', clases: '🎬 Clases', codigos: '🔑 Códigos (antiguo)', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
 
 export async function vistaAdmin(root, ctx, params) {
   if (ctx.perfil.rol !== 'admin') { root.innerHTML = '<p>Solo para docentes.</p>'; return; }
   if (!supa) { root.innerHTML = `<h1>Panel del docente</h1><p class="aviso">El panel funciona cuando la base de datos (Supabase) esté conectada.</p>`; return; }
   if (!navigator.onLine) { root.innerHTML = `<h1>Panel del docente</h1><p class="aviso">Necesitas internet para usar el panel.</p>`; return; }
-  const tab = TABS[params.get('tab')] ? params.get('tab') : 'estudiantes';
+  const tab = TABS[params.get('tab')] ? params.get('tab') : 'pagos';
   root.innerHTML = `
   <h1>Panel del docente</h1>
   <div class="chips scroll">${Object.entries(TABS).map(([k, v]) => `<a class="chip ${k === tab ? 'on' : ''}" href="#/admin?tab=${k}">${v}</a>`).join('')}</div>
   <div id="c"><p class="muted">Cargando…</p></div>`;
   const c = root.querySelector('#c');
-  try { await ({ estudiantes, clases, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
+  try { await ({ pagos, estudiantes, clases, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
   catch (e) { c.innerHTML = `<p class="aviso">Error: ${esc(e.message)}</p>`; }
 }
 
 const q = async (p) => { const { data, error } = await p; if (error) throw error; return data; };
+
+// ───────── Pagos y finanzas ─────────
+const MEDIO = { transferencia: 'Transferencia', deposito: 'Depósito', efectivo: 'Efectivo', otro: 'Otro' };
+const MES = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('es-EC', { month: 'short', year: 'numeric' });
+const masUnAnio = () => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); return d.toISOString().slice(0, 10); };
+
+async function pagos(c) {
+  const [lista, cfg] = await Promise.all([
+    q(supa.from('pagos').select('*').order('created_at', { ascending: false }).limit(2000)),
+    q(supa.from('config').select('valor').eq('clave', 'pago').maybeSingle()),
+  ]);
+  const ids = [...new Set(lista.map((p) => p.user_id))];
+  const perf = ids.length ? await q(supa.from('perfiles').select('id,nombre,correo,carrera,cedula,telefono,activo,vence').in('id', ids)) : [];
+  const P = Object.fromEntries(perf.map((p) => [p.id, p]));
+  const conf = cfg?.valor || {};
+  const pend = lista.filter((p) => p.estado === 'pendiente');
+  const ok = lista.filter((p) => p.estado === 'aprobado');
+  const total = ok.reduce((n, p) => n + Number(p.monto), 0);
+  const suma = (arr, k) => Object.entries(arr.reduce((o, p) => { const key = k(p); o[key] = (o[key] || 0) + Number(p.monto); return o; }, {}));
+  const porMes = suma(ok, (p) => p.fecha_pago.slice(0, 7)).sort((a, b) => b[0].localeCompare(a[0]));
+  const porCarrera = suma(ok, (p) => P[p.user_id]?.carrera || '—').sort((a, b) => b[1] - a[1]);
+  const mesActual = hoyISO().slice(0, 7);
+  const delMes = porMes.find(([m]) => m === mesActual)?.[1] || 0;
+  const pagaron = new Set(ok.map((p) => p.user_id)).size;
+  const fila = (p) => { const e = P[p.user_id] || {}; return `
+    <article class="card pago-rev" data-id="${p.id}">
+      <div class="pago-rev-cab"><div><b>${esc(e.nombre || 'Sin nombre')}</b> · ${esc(CARRERAS[e.carrera]?.nombre || '')}<br>
+        <small>${esc(e.correo || '')}${e.telefono ? ` · <a href="https://wa.me/593${esc(String(e.telefono).replace(/\D/g, '').replace(/^0/, ''))}" target="_blank" rel="noopener">${esc(e.telefono)}</a>` : ''}${e.cedula ? ` · CI ${esc(e.cedula)}` : ''}</small></div>
+        <strong class="pago-monto">${dinero(p.monto)}</strong></div>
+      <p class="muted">Pagó el ${fmtFecha(p.fecha_pago)} · ${esc(MEDIO[p.medio] || p.medio || '')}${p.banco ? ' · ' + esc(p.banco) : ''}${p.referencia ? ' · N.º ' + esc(p.referencia) : ''} · enviado ${fmtFecha(p.created_at.slice(0, 10))}</p>
+      ${p.estado === 'pendiente' ? `
+      <div class="pago-acc">
+        <button class="btn btn-sm btn-borde" data-ver="${esc(p.comprobante || '')}">🧾 Ver comprobante</button>
+        <label>Monto real<input name="monto" type="number" step="0.01" value="${Number(p.monto).toFixed(2)}"></label>
+        <label>Cuenta vence<input name="vence" type="date" value="${e.vence && e.vence > hoyISO() ? e.vence : masUnAnio()}"></label>
+        <button class="btn btn-sm btn-cta" data-ok>Aprobar y habilitar</button>
+        <button class="btn btn-sm btn-borde" data-no>Rechazar</button>
+      </div>` : `<p><span class="pago-estado ${p.estado}">${p.estado === 'aprobado' ? '✅ Aprobado' : '❌ Rechazado'}</span>${p.revisado_en ? ` <small>${fmtFecha(p.revisado_en.slice(0, 10))}</small>` : ''}${p.nota ? ` · <small>${esc(p.nota)}</small>` : ''} ${p.comprobante ? `<button class="btn-link" data-ver="${esc(p.comprobante)}">ver comprobante</button>` : ''}</p>`}
+    </article>`; };
+  c.innerHTML = `
+  <section class="stats">
+    <div class="stat"><b>${dinero(total)}</b><span>ingreso total aprobado</span></div>
+    <div class="stat"><b>${dinero(delMes)}</b><span>este mes</span></div>
+    <div class="stat"><b>${pagaron}</b><span>estudiantes que pagaron</span></div>
+    <div class="stat ${pend.length ? 'stat-alerta' : ''}"><b>${pend.length}</b><span>por revisar</span></div>
+  </section>
+  <h2 class="peq">Por revisar (${pend.length})</h2>
+  ${pend.length ? pend.map(fila).join('') : '<p class="muted">No hay comprobantes pendientes. 🎉</p>'}
+  <div class="dos-col">
+    <section class="card"><h2 class="peq">Ingresos por mes</h2>${porMes.length ? `<table class="tabla">${porMes.map(([m, v]) => `<tr><td>${MES(m + '-01')}</td><td class="der"><b>${dinero(v)}</b></td></tr>`).join('')}</table>` : '<p class="muted">Aún no hay pagos aprobados.</p>'}</section>
+    <section class="card"><h2 class="peq">Por carrera</h2>${porCarrera.length ? `<table class="tabla">${porCarrera.map(([k, v]) => `<tr><td>${esc(CARRERAS[k]?.nombre || k)}</td><td class="der"><b>${dinero(v)}</b></td></tr>`).join('')}</table>` : '<p class="muted">—</p>'}</section>
+  </div>
+  <form id="fcfg" class="card form">
+    <h2 class="peq">Datos de pago que ven los estudiantes</h2>
+    <label>Cuenta bancaria e instrucciones<textarea name="texto" rows="4" placeholder="Banco Pichincha · Cta. ahorros 22XXXXXXXX · A nombre de … · CI …">${esc(conf.texto || '')}</textarea></label>
+    <label>Valor del curso (USD)<input name="valor" type="number" step="0.01" value="${conf.valor ?? ''}"></label>
+    <button class="btn btn-sm">Guardar</button>
+  </form>
+  <div class="tit-fila"><h2 class="peq">Historial (${lista.length - pend.length})</h2><button id="exp" class="btn btn-sm btn-borde">⬇️ CSV</button></div>
+  ${lista.filter((p) => p.estado !== 'pendiente').map(fila).join('') || '<p class="muted">—</p>'}`;
+
+  c.querySelectorAll('[data-ver]').forEach((b) => b.onclick = async () => {
+    if (!b.dataset.ver) return toast('Este pago no tiene archivo');
+    const w = window.open('', '_blank');
+    const { data, error } = await supa.storage.from('comprobantes').createSignedUrl(b.dataset.ver, 600);
+    if (error) { w?.close(); return toast('No se pudo abrir: ' + error.message); }
+    if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+  });
+  c.querySelectorAll('.pago-rev').forEach((art) => {
+    const id = art.dataset.id;
+    const ok = art.querySelector('[data-ok]'), no = art.querySelector('[data-no]');
+    if (ok) ok.onclick = async () => {
+      const monto = Number(art.querySelector('[name=monto]').value), vence = art.querySelector('[name=vence]').value;
+      if (!(monto > 0) || !vence) return toast('Revisa el monto y la fecha de vencimiento');
+      ok.disabled = true;
+      try { await q(supa.rpc('aprobar_pago', { p_pago: id, p_vence: vence, p_monto: monto })); toast('Pago aprobado · cuenta habilitada'); pagos(c); }
+      catch (e) { ok.disabled = false; toast('Error: ' + e.message); }
+    };
+    if (no) no.onclick = async () => {
+      const nota = prompt('Motivo del rechazo (lo verá el estudiante)', 'El comprobante no es legible o el monto no coincide');
+      if (nota === null) return;
+      try { await q(supa.rpc('rechazar_pago', { p_pago: id, p_nota: nota })); toast('Pago rechazado'); pagos(c); }
+      catch (e) { toast('Error: ' + e.message); }
+    };
+  });
+  c.querySelector('#fcfg').onsubmit = async (e) => {
+    e.preventDefault(); const d = formData(e.target);
+    await q(supa.from('config').upsert({ clave: 'pago', valor: { texto: d.texto.trim(), valor: d.valor ? Number(d.valor) : null } }));
+    toast('Datos de pago guardados');
+  };
+  c.querySelector('#exp').onclick = () => descargar(`pagos-rural360-${hoyISO()}.csv`, csv(lista.map((p) => { const e = P[p.user_id] || {}; return { fecha_pago: p.fecha_pago, estudiante: e.nombre || '', correo: e.correo || '', cedula: e.cedula || '', carrera: CARRERAS[e.carrera]?.nombre || '', monto: Number(p.monto).toFixed(2), medio: p.medio || '', banco: p.banco || '', referencia: p.referencia || '', estado: p.estado, nota: p.nota || '' }; })), 'text/csv;charset=utf-8');
+}
 
 async function estudiantes(c) {
   const [rows, uso] = await Promise.all([

@@ -415,10 +415,14 @@ a.btn.clave-roja { background: #dc2626; } a.btn.clave-azul { background: #2563eb
 .ck-referir { margin: .6rem; padding: .7rem .8rem; border-radius: 12px; background: var(--rojo); color: #fff; font-weight: 700; font-size: .88rem; }
 .ck-acciones { position: sticky; bottom: calc(var(--nav-h) + var(--safe-b) + .5rem); display: grid; gap: .5rem; grid-auto-flow: column; grid-auto-columns: 1fr; padding: .6rem; margin: 0 -.3rem; background: rgba(243,246,250,.92); backdrop-filter: blur(8px); border-radius: 16px; z-index: 5; }
 /* ── Barra superior con regreso ── */
-.top-atras { display: none; align-items: center; gap: .15rem; background: none; border: 0; color: #fff; font: inherit; font-weight: 700; font-size: .95rem; padding: .35rem .5rem .35rem .1rem; margin-left: -.3rem; cursor: pointer; max-width: 70vw; border-radius: 10px; }
-.top-atras svg { flex: none; }
+.top-atras { display: none; align-items: center; gap: .3rem; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); color: #fff; font: inherit; font-weight: 700; font-size: .95rem; min-height: 40px; padding: .3rem .85rem .3rem .3rem; margin-left: -.35rem; cursor: pointer; max-width: 68vw; border-radius: 999px; -webkit-tap-highlight-color: transparent; transition: background .15s, transform .1s; }
+.top-atras svg { flex: none; width: 28px; height: 28px; padding: 4px; border-radius: 50%; background: #fff; color: var(--navy, #003D8F); }
 .top-atras span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.top-atras:active { background: rgba(255,255,255,.12); }
+.top-atras:hover { background: rgba(255,255,255,.22); }
+.top-atras:active { background: rgba(255,255,255,.3); transform: scale(.97); }
+.top-atras:focus-visible { outline: 2px solid #F58220; outline-offset: 2px; }
+.swipe-atras { position: fixed; left: 0; top: 50%; z-index: 60; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--navy, #003D8F); box-shadow: 0 4px 16px rgba(0,42,102,.28); opacity: 0; transform: translateX(-60px); pointer-events: none; }
+.swipe-atras.listo { background: var(--navy, #003D8F); color: #fff; }
 .con-atras .top-atras { display: flex; }
 .con-atras .top-marca { display: none; }
 main .volver { display: none; }
@@ -883,3 +887,23 @@ html:has(body.nf-modo) { background: var(--oscuro); }
 .mapa-pac div:first-child { display: grid; gap: .15rem; } .mapa-pac span { color: var(--muted); font-size: .85rem; }
 .tr-txt { font-size: .9rem; line-height: 1.55; min-height: 16rem; }
 .mapa circle:focus { outline: none; } .mapa circle:focus-visible { stroke: var(--brand-blue); stroke-width: 3; }
+
+/* ───────── Cuenta y pagos (v0.15) ───────── */
+.portada-codigo { display: block; margin-top: .9rem; color: rgba(255,255,255,.85); font-size: .9rem; text-align: center; text-decoration: underline; }
+.pago-datos { background: #EAF4FB; border-color: #B9DCF2; }
+.pago-datos p { margin: .4rem 0 0; white-space: normal; }
+.pago-estado { background: #FFF5EB; border-color: #FBD3AE; }
+.pago-estado p { margin: .3rem 0 0; }
+span.pago-estado { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .82rem; border: 1px solid; }
+span.pago-estado.aprobado { background: #E8F6EE; border-color: #A8DDBD; color: #17663A; }
+span.pago-estado.rechazado { background: #FDECEC; border-color: #F3B9B9; color: #A61B1B; }
+.pago-it.est-aprobado b { color: #17663A; }
+.pago-it.est-rechazado b { color: #A61B1B; }
+.pago-it.est-pendiente b { color: #B85A00; }
+.pago-rev-cab { display: flex; justify-content: space-between; gap: .8rem; align-items: flex-start; }
+.pago-monto { font-size: 1.3rem; color: var(--navy, #003D8F); white-space: nowrap; }
+.pago-acc { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; margin-top: .5rem; }
+.pago-acc label { display: flex; flex-direction: column; font-size: .78rem; gap: .2rem; }
+.pago-acc input { width: 9.5rem; padding: .4rem .5rem; }
+.dos-col { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: .8rem 0; }
+.tabla td.der { text-align: right; }

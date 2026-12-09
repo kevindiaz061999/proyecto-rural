@@ -23,6 +23,7 @@ import { vistaTurnos } from './turnos.js';
 import { vistaInformes } from './informes.js';
 import { vistaMatrices, vistaMapa } from './gestion.js';
 import { vistaTramites } from './tramites.js';
+import { vistaCrearCuenta, vistaPago, enviarPago } from './cuenta.js';
 import { programarAvisos, escucharToques } from './avisos.js';
 
 const cfg = window.RURAL360_CONFIG;
@@ -49,9 +50,9 @@ const ctx = {
     const { data: { user } } = await supa.auth.getUser();
     if (previo && user && previo.id !== user.id) { await borrarTodoLocal(); }   // otro usuario en este dispositivo
     await cargarPerfilRemoto();
-    if (!ctx.perfil) throw new Error('Tu cuenta aún no está activada. Usa “Tengo un código de acceso”.');
-    iniciarSync();
-    ctx.navegar('#/inicio');
+    if (!ctx.perfil) throw new Error('No encontramos tu cuenta. Usa “Crear mi cuenta” y sube tu comprobante.');
+    if (ctx.cuentaActiva()) iniciarSync();
+    ctx.navegar(ctx.enRevision() ? '#/pago' : '#/inicio');
   },
   async registrar(d) {
     if (modoLocal) {
@@ -72,6 +73,33 @@ const ctx = {
     iniciarSync();
     toast('¡Cuenta activada! Bienvenido/a a Rural360');
     ctx.navegar('#/perfil');
+  },
+  // Cuenta nueva sin habilitar: solo ve la pantalla de su pago
+  enRevision() { const p = ctx.perfil; return !!p && p.rol !== 'admin' && !p.activo && !p.vence; },
+  async crearCuenta(d, archivo) {
+    if (!archivo) throw new Error('Adjunta la foto o el PDF del comprobante');
+    if (modoLocal) {
+      ctx.perfil = { id: 'local', nombre: d.nombre, correo: d.correo, carrera: d.carrera, cedula: d.cedula, telefono: d.telefono, rol: 'estudiante', activo: false, vence: null };
+      await enviarPago(d, archivo);
+      await kv.set('perfil', ctx.perfil);
+      return ctx.navegar('#/pago');
+    }
+    let { data, error } = await supa.auth.signUp({ email: d.correo, password: d.clave, options: { data: { nombre: d.nombre } } });
+    if (error && /registered/i.test(error.message)) ({ data, error } = await supa.auth.signInWithPassword({ email: d.correo, password: d.clave }));
+    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Ese correo ya tiene cuenta con otra contraseña. Ingresa o recupera tu contraseña.' : error.message);
+    if (!data.session) throw new Error('Revisa tu correo para confirmar la cuenta y luego ingresa para subir tu comprobante.');
+    const r = await supa.rpc('solicitar_acceso', { p_nombre: d.nombre, p_carrera: d.carrera, p_cedula: d.cedula, p_telefono: d.telefono });
+    if (r.error) throw new Error(r.error.message);
+    ctx.perfil = r.data; await kv.set('perfil', ctx.perfil);
+    if (ctx.cuentaActiva()) { iniciarSync(); toast('Tu cuenta ya estaba activa'); return ctx.navegar('#/inicio'); }
+    await enviarPago(d, archivo);
+    toast('Solicitud enviada');
+    ctx.navegar('#/pago');
+  },
+  async recargarPerfil() {
+    if (modoLocal) { ctx.perfil = (await kv.get('perfil')) || ctx.perfil; return; }
+    await cargarPerfilRemoto();
+    if (ctx.cuentaActiva()) iniciarSync();
   },
   async guardarPerfil(cambios) {
     const permitidos = ['nombre', 'cedula', 'telefono', 'registro_profesional', 'unidad_salud', 'distrito', 'provincia', 'canton', 'fecha_inicio', 'fecha_fin'];
@@ -148,7 +176,7 @@ async function cargarAvisos() {
 }
 
 // ───────── Navegación ─────────
-const PUBLICAS = { portada: V.vistaPortada, ingresar: V.vistaIngresar, registro: V.vistaRegistro };
+const PUBLICAS = { portada: V.vistaPortada, ingresar: V.vistaIngresar, registro: V.vistaRegistro, 'crear-cuenta': vistaCrearCuenta };
 const PRIVADAS = {
   inicio: V.vistaInicio, pacientes: V.vistaPacientes, paciente: V.vistaPaciente, 'paciente-nuevo': V.vistaPacienteForm,
   agenda: V.vistaAgenda, 'cita-nueva': V.vistaCitaForm, bitacora: V.vistaBitacora, produccion: V.vistaProduccion,
@@ -158,7 +186,7 @@ const PRIVADAS = {
   plantillas: CO.vistaPlantillas, plantilla: CO.vistaPlantilla, checklist: CO.vistaChecklist, asis: CO.vistaAsis,
   scoremama: OB.vistaScoreMama, claves: OB.vistaClaves, crecimiento: vistaCrecimiento, cie10: vistaCie10, documentos: vistaDocumentos, doc: vistaDoc,
   escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI, clases: vistaClases, clase: vistaClase,
-  inmuno: vistaInmuno, enfermeria: vistaEnfermeria, odonto: vistaOdonto, urgencias: vistaUrgencias, hearts: vistaHearts, vademecum: vistaVademecum, turnos: vistaTurnos, informes: vistaInformes, matrices: vistaMatrices, mapa: vistaMapa, tramites: vistaTramites,
+  inmuno: vistaInmuno, enfermeria: vistaEnfermeria, odonto: vistaOdonto, urgencias: vistaUrgencias, hearts: vistaHearts, vademecum: vistaVademecum, turnos: vistaTurnos, informes: vistaInformes, matrices: vistaMatrices, mapa: vistaMapa, tramites: vistaTramites, pago: vistaPago,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
 window.addEventListener('rural360:cambio', () => programarAvisos());
@@ -197,12 +225,18 @@ async function render() {
     app.innerHTML = '<div id="pub"></div>';
     return vista(app.firstChild, ctx, params);
   }
+  if (ctx.enRevision()) {   // cuenta creada, esperando que el docente revise el pago
+    document.getElementById('main') && (app.innerHTML = '');
+    if (ruta !== 'pago') history.replaceState(null, '', '#/pago');
+    app.innerHTML = '<div id="pub"></div>';
+    return vistaPago(app.firstChild, ctx);
+  }
   if (PUBLICAS[ruta] || !PRIVADAS[ruta]) return ctx.navegar('#/inicio', true);
   const main = shell();
   document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || (ruta === 'clase' && a.dataset.r === 'clases') || ((ruta === 'paciente' || ruta === 'seguimiento') && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
   document.body.classList.toggle('nf-modo', ruta === 'clases' || ruta === 'clase');
   const banner = document.getElementById('banner-cuenta');
-  banner.innerHTML = ctx.cuentaActiva() ? '' : `<div class="banner-vencida">Tu cuenta está vencida o suspendida: puedes ver y exportar tus datos, pero no agregar nuevos. Escribe a Meducators para renovarla.</div>`;
+  banner.innerHTML = ctx.cuentaActiva() ? '' : `<div class="banner-vencida">Tu cuenta está vencida o suspendida: puedes ver y exportar tus datos, pero no agregar nuevos. <a href="#/pago">Renovar con tu comprobante</a></div>`;
   if (!ctx.cuentaActiva() && ESCRITURA.has(ruta)) return ctx.navegar('#/inicio', true);
   try {
     await PRIVADAS[ruta](main, ctx, params);
@@ -235,7 +269,7 @@ let destinoAtras = null;
 const pila = [];   // pantallas visitadas: { h, t }
 const PADRES = { seguimiento: '#/pacientes', paciente: '#/pacientes', 'paciente-nuevo': '#/pacientes', 'cita-nueva': '#/agenda',
   peldi: '#/herramientas', alertas: '#/inicio', vacunas: '#/herramientas', calc: '#/herramientas', plantillas: '#/herramientas', plantilla: '#/plantillas',
-  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', turnos: '#/herramientas', informes: '#/herramientas', matrices: '#/herramientas', mapa: '#/herramientas', tramites: '#/herramientas', clase: '#/clases', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
+  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', turnos: '#/herramientas', informes: '#/herramientas', matrices: '#/herramientas', mapa: '#/herramientas', tramites: '#/herramientas', pago: '#/mas', clase: '#/clases', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
   perfil: '#/mas', reportar: '#/mas', novedades: '#/mas', admin: '#/mas', instalar: '#/mas' };
 const NOMBRES = { '#/pacientes': 'Pacientes', '#/agenda': 'Agenda', '#/herramientas': 'Herramientas', '#/inicio': 'Inicio', '#/mas': 'Más', '#/plantillas': 'Plantillas', '#/claves': 'Emergencias', '#/escalas': 'Escalas', '#/clases': 'Clases' };
 function ponerAtras(ruta, main) {
@@ -266,15 +300,37 @@ function atras() {
   return true;
 }
 document.addEventListener('click', (e) => { if (e.target.closest('#top-atras')) atras(); });
-// Deslizar desde el borde izquierdo (como en iPhone)
-let toque = null;
-document.addEventListener('touchstart', (e) => { const t = e.touches[0]; toque = t.clientX < 24 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
-document.addEventListener('touchend', (e) => {
+// Deslizar desde el borde izquierdo (como en iPhone): aparece una flecha que sigue el dedo
+let toque = null, guia = null;
+const UMBRAL = 72;
+function guiaAtras() {
+  if (!guia) { guia = document.createElement('div'); guia.className = 'swipe-atras'; guia.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>'; document.body.appendChild(guia); }
+  return guia;
+}
+document.addEventListener('touchstart', (e) => {
+  const t = e.touches[0];
+  toque = (t.clientX < 30 && (destinoAtras || document.querySelector('.modal-wrap'))) ? { x: t.clientX, y: t.clientY, dx: 0 } : null;
+}, { passive: true });
+document.addEventListener('touchmove', (e) => {
   if (!toque) return;
-  const t = e.changedTouches[0];
-  if (t.clientX - toque.x > 80 && Math.abs(t.clientY - toque.y) < 60) atras();
+  const t = e.touches[0];
+  toque.dx = t.clientX - toque.x;
+  if (Math.abs(t.clientY - toque.y) > 70) { toque = null; if (guia) guia.style.cssText = ''; return; }
+  const g = guiaAtras(), k = Math.max(0, Math.min(1, toque.dx / UMBRAL));
+  g.style.cssText = `top:${t.clientY - 24}px;transform:translateX(${Math.round(k * 64) - 52}px) scale(${.7 + k * .3});opacity:${k};`;
+  g.classList.toggle('listo', k >= 1);
+}, { passive: true });
+document.addEventListener('touchend', () => {
+  if (guia) { guia.style.cssText = ''; guia.classList.remove('listo'); }
+  if (toque && toque.dx >= UMBRAL) atras();
   toque = null;
 }, { passive: true });
+document.addEventListener('touchcancel', () => { toque = null; if (guia) guia.style.cssText = ''; }, { passive: true });
+// Teclado / navegador: Alt+← o Esc (fuera de un campo) también regresan
+document.addEventListener('keydown', (e) => {
+  if (e.altKey && e.key === 'ArrowLeft') { if (atras()) e.preventDefault(); }
+  else if (e.key === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) atras();
+});
 window.addEventListener('rural360:sync', (e) => {
   const d = document.getElementById('sync-dot');
   if (!d) return;

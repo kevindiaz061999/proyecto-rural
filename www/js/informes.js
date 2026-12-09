@@ -205,7 +205,7 @@ export async function vistaInformes(root, ctx, params) {
     <button class="btn btn-grande btn-cta" id="pdf">Descargar informe en PDF</button>
     <div class="dos"><button class="btn btn-borde" id="csv">Excel (CSV)</button><button class="btn btn-borde" id="copiar">Copiar texto</button></div>
   </div>
-  <p class="muted peq">El informe resume lo que registraste en Rural360. Revisa las cifras con tus registros oficiales (PRAS, RDACAA, partes diarios) y adáptalo al formato que pida tu distrito o tu universidad.</p>`;
+  <p class="muted peq">El informe resume lo que registraste en Rural360. Revisa las cifras con tus registros oficiales (PRAS, RDACAA, partes diarios) y adáptalo al formato que pida tu Oficina Técnica o tu universidad.</p>`;
 
   root.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => ir(b.dataset.q));
   let t0;
@@ -245,7 +245,7 @@ export async function vistaInformes(root, ctx, params) {
 function encabezado(perfil) {
   return [
     ['Profesional', perfil.nombre], ['Carrera', CARRERAS[perfil.carrera]?.nombre],
-    ['Establecimiento', perfil.unidad_salud], ['Distrito', perfil.distrito],
+    ['Establecimiento', perfil.unidad_salud], ['Oficina Técnica', perfil.distrito], ['Dirección Provincial', perfil.provincia],
   ].filter((x) => x[1]);
 }
 

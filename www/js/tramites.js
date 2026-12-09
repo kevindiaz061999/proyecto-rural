@@ -81,7 +81,7 @@ export async function vistaTramites(root, ctx, params) {
     <label>N.º de oficio (opcional)<input name="numero" placeholder="Ej. CS-SP-2026-015"></label>
     <fieldset><legend>Dirigido a</legend><div class="form">
       <div class="dos"><label>Título<input name="dest_titulo" value="${esc(dest.dest_titulo || '')}" placeholder="Dr. / Lcda. / Mgs."></label><label>Nombre<input name="dest_nombre" value="${esc(dest.dest_nombre || '')}"></label></div>
-      <label>Cargo<input name="dest_cargo" value="${esc(dest.dest_cargo || '')}" placeholder="Ej. Director/a Distrital de Salud 17D03"></label>
+      <label>Cargo<input name="dest_cargo" value="${esc(dest.dest_cargo || '')}" placeholder="Ej. Responsable de la Oficina Técnica 17D03"></label>
       <label>Institución<input name="dest_inst" value="${esc(dest.dest_inst || '')}" placeholder="Ej. Ministerio de Salud Pública"></label>
     </div></fieldset>
     ${T.campos}
@@ -90,7 +90,7 @@ export async function vistaTramites(root, ctx, params) {
     <textarea id="txt" class="tr-txt" rows="16"></textarea>
   </section>
   <div class="inf-acciones"><button class="btn btn-grande btn-cta" id="pdf">Descargar PDF</button><button class="btn btn-borde" id="copiar">Copiar texto</button></div>
-  <p class="muted peq">Revisa el formato y los plazos que pide tu distrito o tu tutor: este es un modelo de redacción, no reemplaza los formularios oficiales.</p>`;
+  <p class="muted peq">Revisa el formato y los plazos que pide tu Oficina Técnica o tu tutor: este es un modelo de redacción, no reemplaza los formularios oficiales.</p>`;
 
   const f = root.querySelector('#f'), txt = root.querySelector('#txt');
   let editado = false;

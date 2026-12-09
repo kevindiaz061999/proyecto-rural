@@ -2,7 +2,7 @@
 import { resumenClases } from './clases.js';
 import { listar, obtener, guardar, borrar, exportarTodo } from './db.js';
 import { estado as syncEstado, registrarUso, supa } from './sync.js';
-import { CATEGORIAS, CARRERAS, itemsPara } from './catalog.js';
+import { CATEGORIAS, CARRERAS, PROVINCIAS, itemsPara } from './catalog.js';
 import { esc, toast, modal, hoyISO, fechaISO, parseFecha, fmtFecha, fmtHora, edad, formData, descargar, csv, MESES_LARGO, plataforma } from './ui.js';
 import { kv } from './db.js';
 import { planPaciente, calcularAlertas, fumDe, edadGestacional, fppDesdeFum, edadMeses } from './clinica.js';
@@ -68,7 +68,8 @@ export function vistaPortada(root) {
     </ul>
     <div class="portada-botones">
       <a class="btn btn-grande btn-cta" href="#/ingresar">Ingresar</a>
-      <a class="btn btn-grande btn-borde-claro" href="#/registro">Tengo un código de acceso</a>
+      <a class="btn btn-grande btn-borde-claro" href="#/crear-cuenta">Crear mi cuenta</a>
+      <a class="portada-codigo" href="#/registro">Tengo un código de acceso</a>
     </div>
     <p class="portada-pie">Exclusivo para estudiantes del curso RURAL de Meducators</p>
   </section>`;
@@ -87,7 +88,7 @@ export function vistaIngresar(root, ctx) {
       <button class="btn btn-grande btn-cta" ${ctx.modoLocal ? 'disabled' : ''}>Ingresar</button>
       <button type="button" id="olvide" class="btn-link" ${ctx.modoLocal ? 'hidden' : ''}>Olvidé mi contraseña</button>
     </form>
-    <p class="pie">¿Primera vez? <a href="#/registro">Activa tu cuenta con tu código</a></p>
+    <p class="pie">¿Primera vez? <a href="#/crear-cuenta">Crea tu cuenta</a> · <a href="#/registro">Tengo un código</a></p>
   </section>`;
   const f = root.querySelector('#f');
   f.onsubmit = async (e) => {
@@ -637,9 +638,9 @@ export function vistaPerfil(root, ctx) {
     <label>Rol<input value="${p.rol === 'admin' ? 'Docente (administrador)' : 'Estudiante'}" disabled></label></div>
     <h2 class="peq">Mi plaza rural</h2>
     <label>Unidad de salud<input name="unidad_salud" placeholder="Ej. Centro de Salud Tipo A San Pedro" value="${esc(p.unidad_salud)}"></label>
-    <div class="dos"><label>Distrito<input name="distrito" placeholder="Ej. 17D03" value="${esc(p.distrito)}"></label>
-    <label>Provincia<input name="provincia" value="${esc(p.provincia)}"></label></div>
-    <label>Cantón<input name="canton" value="${esc(p.canton)}"></label>
+    <label>Dirección Provincial de Salud<select name="provincia"><option value="">Elige tu provincia</option>${PROVINCIAS.map((x) => `<option ${p.provincia === x ? 'selected' : ''}>${x}</option>`).join('')}${p.provincia && !PROVINCIAS.includes(p.provincia) ? `<option selected>${esc(p.provincia)}</option>` : ''}</select></label>
+    <div class="dos"><label>Oficina Técnica<input name="distrito" placeholder="Ej. 17D03" value="${esc(p.distrito)}"></label>
+    <label>Cantón<input name="canton" value="${esc(p.canton)}"></label></div>
     <div class="dos"><label>Inicio del rural<input name="fecha_inicio" type="date" value="${esc(p.fecha_inicio)}"></label>
     <label>Fin del rural<input name="fecha_fin" type="date" value="${esc(p.fecha_fin)}"></label></div>
     ${r ? `<p class="muted">Llevas ${r.pasados} de ${r.total} días (${r.pct}%).</p>` : ''}
@@ -676,6 +677,7 @@ export function vistaMas(root, ctx) {
     ${esAdmin ? '<li><a href="#/admin" class="destacado">🎓 Panel del docente</a></li>' : ''}
     <li><a href="#/reportar">🐞 Reportar un problema</a></li>
     <li><a href="#/reportar?tipo=sugerencia">💡 Sugerir una herramienta</a></li>
+    <li><a href="#/pago">💳 Mi suscripción y pagos</a></li>
     <li><a href="#/novedades">✨ Qué hay de nuevo</a></li>
     ${plataforma().nativo ? '' : '<li><a href="#/instalar">📲 Instalar en mi celular (iPhone / Android)</a></li>'}
     <li><button id="salir" class="peligro">🚪 Cerrar sesión</button></li>

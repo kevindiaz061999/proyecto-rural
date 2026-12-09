@@ -59,7 +59,7 @@ function ofidismo(c) {
     <li>Dolor: paracetamol (adultos 500 mg–1 g cada 6 h, máximo 4 g/día; niños 10–15 mg/kg/dosis) o tramadol 50–100 mg cada 6–8 h. Nunca AINE.</li>
     <li>Toxoide tetánico 0,5 mL IM cuando la coagulación esté normal, si no está vacunado o no lo sabe.</li>
     <li>Tener listos adrenalina, corticoide y antihistamínico: el suero es de origen equino.</li>
-    <li>Notificar: ficha EPI 1 individual; el distrito registra en SIVE-ALERTA con CIE-10 T63.0.</li>
+    <li>Notificar: ficha EPI 1 individual; la Oficina Técnica registra en SIVE-ALERTA con CIE-10 T63.0.</li>
     <li>El primer nivel que tenga suero aplica la primera dosis según la severidad y refiere al segundo nivel.</li></ul></details>`;
   const f = c.querySelector('#f'), r = c.querySelector('#r');
   const calc = () => {

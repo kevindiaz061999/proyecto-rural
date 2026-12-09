@@ -1,13 +1,13 @@
 {
   "name": "rural360-meducators",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "description": "Rural360 Meducators: app del año rural para Medicina, Enfermería y Odontología",
   "scripts": {
     "sync": "cap sync",
     "android": "cap open android",
     "ios": "cap open ios",
-    "assets": "capacitor-assets generate --android --ios --iconBackgroundColor '#003D8F' --iconBackgroundColorDark '#003D8F' --splashBackgroundColor '#003D8F' --splashBackgroundColorDark '#003D8F'"
+    "assets": "capacitor-assets generate --android --ios --iconBackgroundColor '#FFFFFF' --iconBackgroundColorDark '#FFFFFF' --splashBackgroundColor '#003D8F' --splashBackgroundColorDark '#003D8F'"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

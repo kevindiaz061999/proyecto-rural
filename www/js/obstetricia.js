@@ -48,14 +48,14 @@ const PASOS = {
     'Aliste, active y aplique CLAVE AZUL, ROJA o AMARILLA según el caso.',
     'Elabore la referencia (formulario 053) al nivel de mayor capacidad resolutiva.',
     'Refiera a la paciente acompañada de un profesional de salud.',
-    'Active la cadena de llamadas: administrador técnico → director distrital o coordinador zonal.', 'Realice el seguimiento del caso.'] },
+    'Active la cadena de llamadas: administrador técnico → responsable de la Oficina Técnica o de la Dirección Provincial de Salud.', 'Realice el seguimiento del caso.'] },
   rojo: { t: 'Score ≥ 5 o cualquier parámetro en 3 · Trate y refiera', c: 'rojo', pasos: [
     'Aplique Score MAMÁ cada 30 minutos y registre.', 'Evalúe signos vitales y signos de alarma materna.',
     'Pruebas de bienestar fetal básicas (estetoscopio, doppler fetal o campana de Pinard).',
     'Aliste, active y aplique CLAVE AZUL, ROJA o AMARILLA según el caso.',
     'Elabore la referencia (formulario 053) al nivel de mayor capacidad resolutiva según la emergencia obstétrica.',
     'Refiera a la paciente acompañada de un profesional de salud.',
-    'Active la cadena de llamadas: administrador técnico → director distrital o coordinador zonal.', 'Realice el seguimiento del caso.'] },
+    'Active la cadena de llamadas: administrador técnico → responsable de la Oficina Técnica o de la Dirección Provincial de Salud.', 'Realice el seguimiento del caso.'] },
 };
 
 const opciones = (obj, sel) => Object.entries(obj).map(([k, [n, pts]]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(n)} (${pts})</option>`).join('');
