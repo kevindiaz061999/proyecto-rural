@@ -3,9 +3,11 @@ import { supa } from './sync.js';
 import { CARRERAS, PROVINCIAS } from './catalog.js';
 import { esc, toast, fmtFecha, fmtHora, formData, descargar, csv, hoyISO, modal } from './ui.js';
 import { idYouTube } from './clases.js';
+import { plataformaDe, finDe } from './cronograma.js';
+import { kv } from './db.js';
 import { dinero } from './cuenta.js';
 
-const TABS = { pagos: '💰 Pagos', estudiantes: '👥 Estudiantes', clases: '🎬 Clases', codigos: '🔑 Códigos (antiguo)', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
+const TABS = { pagos: '💰 Pagos', estudiantes: '👥 Estudiantes', clases: '🎬 Clases', cronograma: '📅 Cronograma', codigos: '🔑 Códigos (antiguo)', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
 
 export async function vistaAdmin(root, ctx, params) {
   if (ctx.perfil.rol !== 'admin') { root.innerHTML = '<p>Solo para docentes.</p>'; return; }
@@ -17,7 +19,7 @@ export async function vistaAdmin(root, ctx, params) {
   <div class="chips scroll">${Object.entries(TABS).map(([k, v]) => `<a class="chip ${k === tab ? 'on' : ''}" href="#/admin?tab=${k}">${v}</a>`).join('')}</div>
   <div id="c"><p class="muted">Cargando…</p></div>`;
   const c = root.querySelector('#c');
-  try { await ({ pagos, estudiantes, clases, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
+  try { await ({ pagos, estudiantes, clases, cronograma, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
   catch (e) { c.innerHTML = `<p class="aviso">Error: ${esc(e.message)}</p>`; }
 }
 
@@ -537,6 +539,105 @@ async function clases(c) {
           const yt = idYouTube(d.link); if (!yt) return toast('Ese link no es de YouTube', 'error');
           await q(supa.from('clases').update({ titulo: d.titulo, descripcion: d.descripcion || null, duracion_min: +d.duracion_min || null, modulo_id: d.modulo_id, youtube_id: yt }).eq('id', x.id));
           cerrar(); toast('Clase actualizada'); recargar(); };
+      } });
+    }
+  };
+}
+
+// ───────── Cronograma de clases en vivo (Meet / Zoom) ─────────
+const fechaLocal = (iso) => { const d = new Date(iso); const z = (n) => String(n).padStart(2, '0'); return { fecha: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, hora: `${z(d.getHours())}:${z(d.getMinutes())}` }; };
+const enlaceOk = (u) => !u || /^https:\/\/\S+$/i.test(u);
+const fmtSesion = (s) => new Date(s.inicio).toLocaleString('es-EC', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+
+async function cronograma(c, ctx) {
+  const [lista, clasesG] = await Promise.all([
+    q(supa.from('clases_sesiones').select('*').order('inicio', { ascending: false }).limit(300)),
+    q(supa.from('clases').select('id,titulo,modulo_id').order('created_at', { ascending: false }).limit(300)),
+  ]);
+  const salas = ctx.perfil.ajustes?.salas || {};
+  const ahora = new Date();
+  const futuras = lista.filter((s) => finDe(s) > ahora).sort((a, b) => a.inicio.localeCompare(b.inicio)), pasadas = lista.filter((s) => finDe(s) <= ahora);
+  const form = (s = {}) => {
+    const f = s.inicio ? fechaLocal(s.inicio) : { fecha: '', hora: '19:00' };
+    return `<label>Tema de la clase<input name="titulo" required value="${esc(s.titulo || '')}" placeholder="Ej. Hipertensión arterial en el primer nivel"></label>
+    <label>Temas que se revisarán<textarea name="temas" rows="3" placeholder="Diagnóstico, metas, tratamiento según guía MSP…">${esc(s.temas || '')}</textarea></label>
+    <div class="dos"><label>Fecha<input name="fecha" type="date" required value="${f.fecha}"></label><label>Hora (Ecuador)<input name="hora" type="time" required value="${f.hora}"></label></div>
+    <div class="dos"><label>Duración (min)<input name="duracion_min" type="number" min="5" max="600" value="${s.duracion_min || 60}"></label>
+      ${s.id ? '<div></div>' : '<label>Repetir cada semana<select name="repetir">' + [0, 1, 2, 3, 4, 5, 7, 11].map((n) => `<option value="${n}">${n ? `${n + 1} semanas en total` : 'No repetir'}</option>`).join('') + '</select></label>'}</div>
+    <label>Enlace para unirse (Google Meet o Zoom)<input name="enlace" type="url" inputmode="url" placeholder="https://meet.google.com/… o https://zoom.us/j/…" value="${esc(s.enlace || '')}"></label>
+    <div class="cr-salas">${salas.meet ? '<button type="button" class="btn btn-sm btn-borde" data-sala="meet">📹 Usar mi Meet</button>' : ''}${salas.zoom ? '<button type="button" class="btn btn-sm btn-borde" data-sala="zoom">🎥 Usar mi Zoom</button>' : ''}<small class="muted">Puedes dejarlo vacío y ponerlo después.</small></div>
+    <fieldset class="checks"><legend>Para</legend>${CARR_OPC(s.carreras || null)}</fieldset>
+    ${s.id ? `<label>Grabación (cuando ya la subiste en 🎬 Clases)<select name="clase_id"><option value="">— Sin grabación —</option>${clasesG.map((x) => `<option value="${x.id}" ${x.id === s.clase_id ? 'selected' : ''}>${esc(x.titulo)}</option>`).join('')}</select></label>` : ''}
+    <label class="check"><input type="checkbox" name="publicada" ${s.publicada === false ? '' : 'checked'}> Visible para los estudiantes (y avisarles)</label>`;
+  };
+  const leer = (d) => {
+    const inicio = new Date(`${d.fecha}T${d.hora}`);
+    if (isNaN(inicio)) throw new Error('Fecha u hora no válida');
+    const enlace = (d.enlace || '').trim();
+    if (!enlaceOk(enlace)) throw new Error('El enlace debe empezar con https://');
+    return { titulo: d.titulo.trim(), temas: d.temas?.trim() || null, inicio: inicio.toISOString(), duracion_min: Math.min(600, Math.max(5, +d.duracion_min || 60)), enlace: enlace || null, carreras: leerCarreras(d), publicada: !!d.publicada };
+  };
+  const usarSalas = (root) => root.querySelectorAll('[data-sala]').forEach((b) => b.onclick = () => { root.querySelector('[name=enlace]').value = salas[b.dataset.sala]; });
+
+  const item = (s) => { const pf = plataformaDe(s.enlace); return `<li class="card cr-adm ${s.cancelada ? 'cancelada' : ''}">
+    <div><small class="muted">${fmtSesion(s)} · ${s.duracion_min} min · ${s.carreras ? s.carreras.map((k) => CARRERAS[k]?.nombre).join(', ') : 'Todas'}${s.publicada ? '' : ' · <span class="rojo">oculta</span>'}${s.cancelada ? ' · <span class="rojo">cancelada</span>' : ''}</small>
+    <b>${esc(s.titulo)}</b>${s.temas ? `<p class="muted">${esc(s.temas.slice(0, 140))}</p>` : ''}
+    <small>${s.enlace ? `${pf.ico} ${pf.nombre}: <a href="${esc(s.enlace)}" target="_blank" rel="noopener">${esc(s.enlace.replace(/^https:\/\//, '').slice(0, 40))}</a>` : '⚠️ Sin enlace todavía'}${s.clase_id ? ' · 🎬 con grabación' : ''}</small></div>
+    <div class="adm-btns"><button class="btn btn-sm btn-borde" data-edit="${s.id}">✏️ Editar</button>
+      ${finDe(s) > ahora ? `<button class="btn btn-sm btn-borde" data-cancel="${s.id}">${s.cancelada ? '↩ Reactivar' : '❌ Cancelar'}</button>` : ''}
+      <button class="btn btn-sm btn-borde" data-del="${s.id}" aria-label="Borrar">🗑</button></div></li>`; };
+
+  c.innerHTML = `
+  <div class="card ayuda-clases"><b>Cronograma de clases en vivo</b>
+    <ol><li>Programa la clase con su tema y lo que se va a revisar.</li><li>Pega el enlace de Google Meet o Zoom (o usa tu sala fija).</li>
+    <li>Los estudiantes reciben un aviso, la ven en <b>Clases → Cronograma</b>, pueden agregarla a su calendario y les llega un recordatorio el día de la clase y 15 min antes.</li>
+    <li>Cuando subas la grabación en 🎬 Clases, edita la sesión y vincúlala: les llega el aviso de clase nueva.</li></ol>
+    <a class="btn btn-sm btn-borde" href="#/cronograma">👀 Ver como estudiante</a></div>
+  <form id="fsalas" class="card form"><h2 class="peq">Mis salas fijas</h2>
+    <p class="muted">Si siempre usas la misma sala, guárdala aquí y ponla con un toque.</p>
+    <label>Mi Google Meet<input name="meet" type="url" placeholder="https://meet.google.com/xxx-xxxx-xxx" value="${esc(salas.meet || '')}"></label>
+    <label>Mi Zoom<input name="zoom" type="url" placeholder="https://zoom.us/j/…" value="${esc(salas.zoom || '')}"></label>
+    <button class="btn btn-sm btn-borde">Guardar salas</button></form>
+  <form id="fses" class="card form"><h2 class="peq">Programar clase en vivo</h2>${form()}<button class="btn">Programar</button></form>
+  <h2 class="peq">Próximas (${futuras.length})</h2>
+  <ul class="lista" id="lses">${futuras.map(item).join('') || '<li class="muted">No hay clases programadas.</li>'}</ul>
+  ${pasadas.length ? `<details><summary>Ya dictadas (${pasadas.length})</summary><ul class="lista" id="lses2">${pasadas.map(item).join('')}</ul></details>` : ''}`;
+
+  const recargar = () => cronograma(c, ctx);
+  usarSalas(c.querySelector('#fses'));
+  c.querySelector('#fsalas').onsubmit = async (e) => {
+    e.preventDefault(); const d = formData(e.target);
+    const nuevas = { meet: d.meet.trim() || null, zoom: d.zoom.trim() || null };
+    if (!enlaceOk(nuevas.meet) || !enlaceOk(nuevas.zoom)) return toast('Los enlaces deben empezar con https://', 'error');
+    const ajustes = { ...(ctx.perfil.ajustes || {}), salas: nuevas };
+    await q(supa.from('perfiles').update({ ajustes }).eq('id', ctx.perfil.id));
+    ctx.perfil.ajustes = ajustes; await kv.set('perfil', ctx.perfil);
+    toast('Salas guardadas'); recargar();
+  };
+  c.querySelector('#fses').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const d = formData(e.target), base = leer(d), n = +d.repetir || 0;
+      const filas = Array.from({ length: n + 1 }, (_, i) => ({ ...base, inicio: new Date(new Date(base.inicio).getTime() + i * 7 * 864e5).toISOString(), titulo: n ? `${base.titulo}${i ? ` (sem. ${i + 1})` : ''}` : base.titulo }));
+      await q(supa.from('clases_sesiones').insert(filas));
+      toast(filas.length > 1 ? `${filas.length} clases programadas` : 'Clase programada · se avisó a los estudiantes'); recargar();
+    } catch (err) { toast(err.message, 'error'); }
+  };
+  const byId = (id) => lista.find((x) => x.id === id);
+  c.onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b || !b.closest('#lses, #lses2')) return;
+    const ds = b.dataset;
+    if (ds.del) { const s = byId(ds.del); if (!confirm(`¿Borrar “${s.titulo}” del cronograma? (Si solo cambió de fecha, mejor edítala.)`)) return; await q(supa.from('clases_sesiones').delete().eq('id', s.id)); toast('Clase borrada'); return recargar(); }
+    if (ds.cancel) { const s = byId(ds.cancel); if (!s.cancelada && !confirm(`¿Cancelar “${s.titulo}”? Se avisará a los estudiantes.`)) return; await q(supa.from('clases_sesiones').update({ cancelada: !s.cancelada }).eq('id', s.id)); toast(s.cancelada ? 'Clase reactivada' : 'Clase cancelada · se avisó'); return recargar(); }
+    if (ds.edit) {
+      const s = byId(ds.edit);
+      modal(`<h2>Editar clase en vivo</h2><form class="form">${form(s)}<div class="dos"><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button><button class="btn">Guardar</button></div></form>`, { onMount: (el, cerrar) => {
+        usarSalas(el);
+        el.querySelector('form').onsubmit = async (ev) => {
+          ev.preventDefault();
+          try { const d = formData(ev.target); await q(supa.from('clases_sesiones').update({ ...leer(d), clase_id: d.clase_id || null }).eq('id', s.id)); cerrar(); toast('Clase actualizada'); recargar(); }
+          catch (err) { toast(err.message, 'error'); }
+        };
       } });
     }
   };

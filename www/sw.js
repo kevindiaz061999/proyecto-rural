@@ -1,9 +1,9 @@
 // Service worker de Rural360: la app abre sin internet.
-const VERSION = '0.20.1';
+const VERSION = '0.21.0';
 const CACHE = 'rural360-' + VERSION;
 const CORE = [
   '/', '/index.html', '/manifest.webmanifest', '/css/app.css',
-  '/js/config.js', '/js/app.js', '/js/db.js', '/js/sync.js', '/js/catalog.js', '/js/ui.js', '/js/views.js', '/js/admin.js', '/js/clinica.js', '/js/peldi.js', '/js/avisos.js', '/js/consulta.js', '/js/contenido.js', '/js/obstetricia.js', '/js/crecimiento.js', '/js/cie10.js', '/js/documentos.js', '/js/escalas.js', '/js/prog.js', '/js/aiepi.js', '/js/clases.js', '/js/inmuno.js', '/js/enfermeria.js', '/js/odonto.js', '/js/urgencias.js', '/js/hearts.js', '/js/vademecum.js', '/js/turnos.js', '/js/informes.js', '/js/gestion.js', '/js/tramites.js', '/js/cuenta.js', '/js/dictado.js', '/js/plantilla-voz.js', '/js/pras.js', '/js/vendor/jspdf.umd.min.js', '/data/oms.json', '/data/cie10.txt', '/data/cnmb.json',
+  '/js/config.js', '/js/app.js', '/js/db.js', '/js/sync.js', '/js/catalog.js', '/js/ui.js', '/js/views.js', '/js/admin.js', '/js/clinica.js', '/js/peldi.js', '/js/avisos.js', '/js/consulta.js', '/js/contenido.js', '/js/obstetricia.js', '/js/crecimiento.js', '/js/cie10.js', '/js/documentos.js', '/js/escalas.js', '/js/prog.js', '/js/aiepi.js', '/js/clases.js', '/js/inmuno.js', '/js/enfermeria.js', '/js/odonto.js', '/js/urgencias.js', '/js/hearts.js', '/js/vademecum.js', '/js/turnos.js', '/js/informes.js', '/js/gestion.js', '/js/tramites.js', '/js/cuenta.js', '/js/dictado.js', '/js/plantilla-voz.js', '/js/pras.js', '/js/cronograma.js', '/js/vendor/jspdf.umd.min.js', '/data/oms.json', '/data/cie10.txt', '/data/cnmb.json',
   '/js/vendor/supabase.js', '/assets/logo.svg', '/assets/meducators.png', '/assets/meducators-blanco.png', '/assets/meducators-mark-blanco.png', '/assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2', '/assets/fonts/atkinson-hyperlegible-latin-700-normal.woff2', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png',
 ];
 
@@ -38,4 +38,16 @@ self.addEventListener('fetch', (e) => {
       return res;
     }))
   );
+});
+
+// Al tocar un aviso (clase nueva, clase en vivo): abrir la app en esa pantalla
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const ruta = e.notification.data?.ruta || '#/inicio';
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const w = wins.find((c) => new URL(c.url).origin === location.origin);
+    if (w) { await w.focus(); w.postMessage({ tipo: 'ir', ruta }); return; }
+    await self.clients.openWindow('/' + ruta);
+  })());
 });

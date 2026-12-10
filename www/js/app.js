@@ -25,7 +25,8 @@ import { vistaMatrices, vistaMapa } from './gestion.js';
 import { vistaTramites } from './tramites.js';
 import { vistaNotaVoz, conDictado } from './dictado.js';
 import { vistaCrearCuenta, vistaPago, enviarPago } from './cuenta.js';
-import { programarAvisos, escucharToques } from './avisos.js';
+import { programarAvisos, escucharToques, notificarAvisosNuevos } from './avisos.js';
+import { vistaCronograma, cargarSesiones } from './cronograma.js';
 
 const cfg = window.RURAL360_CONFIG;
 const app = document.getElementById('app');
@@ -206,8 +207,18 @@ async function cargarAvisos() {
   const { data } = await supa.from('avisos').select('*').order('created_at', { ascending: false }).limit(10);
   if (!data) return;
   const p = ctx.perfil;
-  await kv.set('avisos', data.filter((a) => (!a.carrera || a.carrera === p.carrera) && (!a.cohorte_id || a.cohorte_id === p.cohorte_id)));
+  const mios = data.filter((a) => (!a.carrera || a.carrera === p.carrera) && (!a.cohorte_id || a.cohorte_id === p.cohorte_id));
+  await kv.set('avisos', mios);
+  notificarAvisosNuevos(mios).catch(() => {});
+  if (ctx.cuentaActiva()) cargarSesiones().then(() => programarAvisos(1000)).catch(() => {});
 }
+// Al volver a la app (estaba en segundo plano): revisar avisos y cronograma, como máximo cada 2 min
+let ultimaRevision = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || Date.now() - ultimaRevision < 120e3) return;
+  ultimaRevision = Date.now(); cargarAvisos().catch(() => {});
+});
+navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.tipo === 'ir' && /^#\//.test(e.data.ruta || '')) location.hash = e.data.ruta; });
 
 // ───────── Navegación ─────────
 const PUBLICAS = { portada: V.vistaPortada, ingresar: V.vistaIngresar, registro: V.vistaRegistro, 'crear-cuenta': vistaCrearCuenta };
@@ -219,7 +230,7 @@ const PRIVADAS = {
   peldi: PE.vistaPeldi, seguimiento: PE.vistaSeguimiento, alertas: PE.vistaAlertas, vacunas: PE.vistaVacunas, calc: PE.vistaCalc,
   plantillas: CO.vistaPlantillas, plantilla: CO.vistaPlantilla, checklist: CO.vistaChecklist, asis: CO.vistaAsis,
   scoremama: OB.vistaScoreMama, claves: OB.vistaClaves, crecimiento: vistaCrecimiento, cie10: vistaCie10, documentos: vistaDocumentos, doc: vistaDoc,
-  escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI, clases: vistaClases, clase: vistaClase,
+  escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI, clases: vistaClases, clase: vistaClase, cronograma: vistaCronograma,
   inmuno: vistaInmuno, enfermeria: vistaEnfermeria, odonto: vistaOdonto, urgencias: vistaUrgencias, hearts: vistaHearts, vademecum: vistaVademecum, turnos: vistaTurnos, informes: vistaInformes, matrices: vistaMatrices, mapa: vistaMapa, tramites: vistaTramites, pago: vistaPago, 'nota-voz': vistaNotaVoz,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
@@ -268,7 +279,7 @@ async function render() {
   }
   if (PUBLICAS[ruta] || !PRIVADAS[ruta]) return ctx.navegar('#/inicio', true);
   const main = shell();
-  document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || (ruta === 'clase' && a.dataset.r === 'clases') || ((ruta === 'paciente' || ruta === 'seguimiento') && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
+  document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || ((ruta === 'clase' || ruta === 'cronograma') && a.dataset.r === 'clases') || ((ruta === 'paciente' || ruta === 'seguimiento') && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
   document.body.classList.toggle('nf-modo', ruta === 'clases' || ruta === 'clase');
   const banner = document.getElementById('banner-cuenta');
   banner.innerHTML = ctx.cuentaActiva() ? '' : `<div class="banner-vencida">Tu cuenta está vencida o suspendida: puedes ver y exportar tus datos, pero no agregar nuevos. <a href="#/pago">Renovar con tu comprobante</a></div>`;
@@ -288,8 +299,9 @@ async function render() {
     if (a) {
       const div = document.createElement('div');
       div.className = 'card aviso-docente';
-      div.innerHTML = `<b>📣 ${esc(a.titulo)}</b><p>${esc(a.cuerpo || '')}</p><small>${fmtFecha(a.created_at.slice(0, 10))}</small><button aria-label="Cerrar">✕</button>`;
+      div.innerHTML = `<b>${/^\p{Extended_Pictographic}/u.test(a.titulo) ? '' : '📣 '}${esc(a.titulo)}</b><p>${esc(a.cuerpo || '')}</p>${/^#\/[\w-]+(\?[\w=&-]*)?$/.test(a.ruta || '') ? `<a class="btn btn-sm" href="${a.ruta}">Ver →</a> ` : ''}<small>${fmtFecha(a.created_at.slice(0, 10))}</small><button aria-label="Cerrar">✕</button>`;
       div.querySelector('button').onclick = async () => { await kv.set('avisosVistos', [...vistos, a.id]); div.remove(); };
+      div.querySelector('a')?.addEventListener('click', () => kv.set('avisosVistos', [...vistos, a.id]));
       main.prepend(div);
     }
   }
@@ -304,7 +316,7 @@ let destinoAtras = null;
 const pila = [];   // pantallas visitadas: { h, t }
 const PADRES = { seguimiento: '#/pacientes', paciente: '#/pacientes', 'paciente-nuevo': '#/pacientes', 'cita-nueva': '#/agenda',
   peldi: '#/herramientas', alertas: '#/inicio', vacunas: '#/herramientas', calc: '#/herramientas', plantillas: '#/herramientas', plantilla: '#/plantillas',
-  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', turnos: '#/herramientas', informes: '#/herramientas', matrices: '#/herramientas', mapa: '#/herramientas', tramites: '#/herramientas', pago: '#/mas', 'nota-voz': '#/herramientas', clase: '#/clases', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
+  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', turnos: '#/herramientas', informes: '#/herramientas', matrices: '#/herramientas', mapa: '#/herramientas', tramites: '#/herramientas', pago: '#/mas', 'nota-voz': '#/herramientas', clase: '#/clases', cronograma: '#/clases', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
   perfil: '#/mas', reportar: '#/mas', novedades: '#/mas', admin: '#/mas', instalar: '#/mas' };
 const NOMBRES = { '#/pacientes': 'Pacientes', '#/agenda': 'Agenda', '#/herramientas': 'Herramientas', '#/inicio': 'Inicio', '#/mas': 'Más', '#/plantillas': 'Plantillas', '#/claves': 'Emergencias', '#/escalas': 'Escalas', '#/clases': 'Clases' };
 function ponerAtras(ruta, main) {

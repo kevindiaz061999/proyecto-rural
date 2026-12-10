@@ -2,6 +2,7 @@
 import { supa } from './sync.js';
 import { kv } from './db.js';
 import { esc, toast } from './ui.js';
+import { proximaSesion } from './cronograma.js';
 
 const K_CAT = 'clases:cat', K_PROG = 'clases:prog', K_PEND = 'clases:pend';
 const miniatura = (yt, alta = false) => `https://i.ytimg.com/vi/${yt}/${alta ? 'hq720' : 'hqdefault'}.jpg`;
@@ -95,6 +96,7 @@ export async function resumenClases() {
 // ───────── Catálogo (estilo Netflix) ─────────
 export async function vistaClases(root, ctx, params) {
   let cat = await cargarCatalogo();
+  const prox = await proximaSesion().catch(() => null);
   const pintar = async () => {
     const { modulos, porMod, todas } = ordenar(cat);
     const prog = await progreso();
@@ -102,6 +104,7 @@ export async function vistaClases(root, ctx, params) {
     if (!todas.length) {
       root.innerHTML = `<div class="nf">
         <h1 class="nf-h1">🎬 Clases</h1>
+        <a class="nf-crono" href="#/cronograma"><span>📅</span><div><b>Cronograma de clases en vivo</b><small>${prox ? esc(prox.titulo) : 'Temas, fechas y enlace de Meet o Zoom'}</small></div><i>→</i></a>
         <div class="nf-vacio"><div>🎬</div><p><b>Muy pronto aquí estarán las clases grabadas del curso RURAL.</b></p>
         <p>${!supa ? 'Las clases necesitan la conexión a la base de datos.' : !navigator.onLine ? 'Conéctate a internet para cargarlas.' : ctx.perfil.rol === 'admin' ? 'Agrega la primera desde el Panel del docente.' : 'Te avisaremos cuando se publiquen.'}</p>
         ${ctx.perfil.rol === 'admin' ? '<a class="nf-btn nf-btn-play" href="#/admin?tab=clases">＋ Agregar clases</a>' : ''}</div></div>`;
@@ -130,6 +133,7 @@ export async function vistaClases(root, ctx, params) {
     root.innerHTML = `<div class="nf">
       <div class="nf-arriba"><h1 class="nf-h1">🎬 Clases</h1>
         <label class="nf-buscar"><span>🔍</span><input id="nf-q" type="search" placeholder="Buscar clase o tema" autocomplete="off"></label></div>
+      <a class="nf-crono" href="#/cronograma"><span>📅</span><div><b>Cronograma de clases en vivo</b><small>${prox ? esc(prox.titulo) + ' · ' + new Date(prox.inicio).toLocaleString('es-EC', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Temas, fechas y enlace de Meet o Zoom'}</small></div><i>→</i></a>
       <section class="nf-hero" style="--img:url('${miniatura(hero.youtube_id, true)}')">
         <div class="nf-hero-txt">
           <small>${esc(nombreMod[hero.modulo_id]?.titulo || '')}</small>

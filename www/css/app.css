@@ -984,3 +984,37 @@ td.acciones .btn { margin: 0 .25rem .25rem 0; }
 .clave-temp h3 { margin: 0 0 .3rem; }
 .clave-lista { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .3rem 0 .5rem; }
 .clave-lista code { font-size: 1.15rem; font-weight: 700; background: #fff; border: 1.5px dashed #003D8F; border-radius: 8px; padding: .3rem .6rem; letter-spacing: .03em; user-select: all; }
+
+/* ───────── Cronograma de clases en vivo ───────── */
+.nf-crono { display: flex; align-items: center; gap: .75rem; margin: .25rem 1rem 1rem; padding: .8rem 1rem; border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #fff; text-decoration: none; }
+.nf-crono > span { font-size: 1.5rem; } .nf-crono div { flex: 1; min-width: 0; display: grid; } .nf-crono small { opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .nf-crono i { font-style: normal; color: var(--naranja); font-weight: 700; }
+.cr h1 { margin-bottom: .25rem; }
+.cr-hero { background: linear-gradient(135deg, var(--azul), var(--azul-3)); color: #fff; display: grid; gap: .35rem; margin-top: 1rem; }
+.cr-hero small { font-weight: 700; letter-spacing: .04em; opacity: .85; } .cr-hero h2 { margin: 0; color: #fff; } .cr-hero p { margin: 0; opacity: .9; }
+.cr-hero.vivo, .cr-inicio.vivo { box-shadow: 0 0 0 3px var(--naranja); }
+.cr-hero .cr-unirme { justify-self: start; margin-top: .4rem; }
+.cr-unirme { background: var(--naranja) !important; color: #fff !important; border-color: var(--naranja) !important; }
+.cr-sin { font-size: .85rem; opacity: .8; }
+.cr-sec { font-size: 1.05rem; margin: 1.25rem 0 .25rem; }
+.cr-mes { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 1rem 0 .4rem; }
+.cr-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.cr-item { display: flex; gap: .8rem; background: #fff; border-radius: 14px; padding: .85rem; box-shadow: var(--sombra); border-left: 4px solid var(--azul); }
+.cr-item.cr-envivo, .cr-item.cr-porempezar { border-left-color: var(--naranja); }
+.cr-item.cr-cancelada { opacity: .6; border-left-color: #c0392b; } .cr-item.cr-cancelada b { text-decoration: line-through; }
+.cr-item.cr-pasada { border-left-color: #94a3b8; }
+.cr-fecha { min-width: 44px; text-align: center; display: grid; align-content: start; color: var(--azul); }
+.cr-fecha b { font-size: 1.45rem; line-height: 1; } .cr-fecha span { font-size: .72rem; text-transform: uppercase; color: var(--muted); }
+.cr-cuerpo { flex: 1; min-width: 0; display: grid; gap: .2rem; } .cr-cuerpo small { color: var(--muted); } .cr-cuerpo p { margin: .1rem 0; font-size: .9rem; }
+.cr-btns { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .35rem; align-items: center; }
+.cr-tag { font-size: .78rem; background: #eef2f7; color: var(--muted); padding: .25rem .55rem; border-radius: 999px; }
+.cr-vincular { margin-top: 1rem; display: grid; gap: .3rem; } .cr-vincular p { margin: 0; }
+.cr-pasos { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .6rem; } .cr-pasos .btn { margin-top: .25rem; }
+.cr-url { display: flex; gap: .4rem; margin-top: .3rem; } .cr-url input { flex: 1; min-width: 0; font-size: .78rem; }
+.cr-pasadas { margin-top: 1.25rem; } .cr-pasadas summary { cursor: pointer; font-weight: 700; color: var(--azul); }
+.cr-inicio { display: flex; align-items: center; gap: .75rem; border-left: 4px solid var(--naranja); }
+.cr-inicio-txt { flex: 1; min-width: 0; display: grid; color: inherit; text-decoration: none; }
+.cr-inicio-txt small { font-weight: 700; color: var(--naranja-deep); font-size: .72rem; letter-spacing: .04em; } .cr-inicio-txt span { font-size: .85rem; color: var(--muted); }
+.cr-salas { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.cr-adm { display: flex; gap: .75rem; justify-content: space-between; flex-wrap: wrap; } .cr-adm > div:first-child { flex: 1; min-width: 200px; display: grid; gap: .15rem; } .cr-adm p { margin: 0; }
+.cr-adm.cancelada b { text-decoration: line-through; }
+.aviso-docente .btn { margin: .2rem .4rem .2rem 0; }
