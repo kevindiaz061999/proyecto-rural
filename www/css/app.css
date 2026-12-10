@@ -938,3 +938,28 @@ textarea.dictada { border-color: #F58220; box-shadow: 0 0 0 2px rgba(245,130,32,
 .pend-barra .btn { white-space: nowrap; }
 .lista-plantillas { display: grid; gap: .4rem; max-height: 55vh; overflow: auto; margin: .6rem 0; }
 .btn-bloque { width: 100%; text-align: left; }
+
+/* Vista por pestañas del PRAS */
+.modo-vista { display: flex; gap: 4px; background: #E8EEFA; border-radius: 12px; padding: 4px; margin: 1rem 0 .6rem; }
+.modo-vista button { flex: 1; border: 0; background: transparent; padding: .6rem .4rem; border-radius: 9px; font: inherit; font-weight: 700; color: #33415C; cursor: pointer; }
+.modo-vista button.on { background: #fff; color: #003D8F; box-shadow: 0 1px 4px rgba(0,61,143,.15); }
+.pras-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pras-tabs::-webkit-scrollbar { display: none; }
+.pras-tab { flex: none; border: 1.5px solid #CFD9EC; background: #fff; color: #33415C; border-radius: 999px; padding: .45rem .8rem; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+.pras-tab.on { background: #003D8F; border-color: #003D8F; color: #fff; }
+.pras-tab i { font-style: normal; background: #F58220; color: #fff; border-radius: 999px; padding: 0 .4rem; margin-left: .2rem; font-size: .78rem; }
+.pras-panel { padding-top: .3rem; }
+.pras-caja { background: #fff; border: 1px solid #DCE4F2; border-radius: 14px; padding: .7rem .8rem; margin: .55rem 0; }
+.pras-caja-tit { display: flex; align-items: center; gap: .5rem; justify-content: space-between; flex-wrap: wrap; }
+.pras-caja-tit b { flex: 1; min-width: 50%; }
+.pras-txt { white-space: pre-wrap; font-size: .9rem; margin: .45rem 0 0; color: #0B1C30; max-height: 15rem; overflow: auto; }
+.pras-sv { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; margin: .4rem 0; }
+.pras-campo { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border: 1.5px solid #CFD9EC; background: #fff; border-radius: 12px; padding: .5rem .65rem; font: inherit; cursor: pointer; }
+.pras-campo span { font-size: .78rem; color: #5A6780; }
+.pras-campo b { font-size: 1.35rem; color: #003D8F; }
+.pras-campo small { color: #5A6780; }
+.pras-campo.falta { opacity: .55; cursor: default; }
+.pras-campo.copiado, .pras-caja .copiado { border-color: #1E9E5A; }
+.pras-tag { display: inline-block; border-radius: 999px; padding: .1rem .55rem; margin: .1rem 0; font-size: .8rem; font-weight: 600; }
+.pras-tag.cp { background: #FFE9D6; color: #A04F00; }
+.pras-tag.sp { background: #E3F4EA; color: #17663F; }

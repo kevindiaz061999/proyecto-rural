@@ -106,7 +106,7 @@ function ponerVitales(texto, v) {
   return { t, usados };
 }
 
-const lineaVitales = (v) => 'SIGNOS VITALES: ' + Object.entries(v).map(([k, x]) => `${{ TA: 'PRESIÓN ARTERIAL', FC: 'FRECUENCIA CARDÍACA', FR: 'FRECUENCIA RESPIRATORIA', T: 'TEMPERATURA', SatO2: 'SATURACIÓN O2', Peso: 'PESO', Talla: 'TALLA', PC: 'PERÍMETRO CEFÁLICO', IMC: 'IMC', Glucemia: 'GLUCEMIA CAPILAR' }[k] || k} ${MAY(x).replace(' %', '%')}`).join(', ') + '.';
+const lineaVitales = (v) => 'SIGNOS VITALES: ' + Object.entries(v).map(([k, x]) => `${{ TA: 'PRESIÓN ARTERIAL', FC: 'FRECUENCIA CARDÍACA', FR: 'FRECUENCIA RESPIRATORIA', T: 'TEMPERATURA', SatO2: 'SATURACIÓN O2', Peso: 'PESO', Talla: 'TALLA', PC: 'PERÍMETRO CEFÁLICO', PAbd: 'PERÍMETRO ABDOMINAL', IMC: 'IMC', Glucemia: 'GLUCOSA CAPILAR', Hb: 'HEMOGLOBINA' }[k] || k} ${MAY(x).replace(' %', '%')}`).join(', ') + '.';
 
 // Reemplaza en el examen físico solo las regiones dictadas
 function ponerExamen(texto, hallazgos, cambios) {
@@ -177,6 +177,13 @@ export function llenarConDictado(secciones, dictado) {
       const { t, usados } = ponerVitales(s.texto, v);
       if (usados.size) { s.texto = t; alguno = true; anotar(i, 'signos vitales: ' + [...usados].join(', ')); }
     });
+    // los dictados que la plantilla no tenía (perímetro abdominal, glucosa, hemoglobina…) se suman a su línea de signos vitales
+    const usadosTodos = new Set(cambios.flatMap((c) => (c.que.match(/signos vitales: (.*)/)?.[1] || '').split(', ')));
+    const faltan = Object.fromEntries(Object.entries(v).filter(([k]) => !usadosTodos.has(k) && !(k === 'IMC' && !usadosTodos.has('Peso'))));
+    if (alguno && Object.keys(faltan).length) {
+      const i = out.findIndex((s) => /^SIGNOS VITALES:/m.test(s.texto));
+      if (i >= 0) { out[i].texto = out[i].texto.replace(/^(SIGNOS VITALES:[^\n]*?)\.?\s*$/m, (m, a) => a + ', ' + lineaVitales(faltan).replace(/^SIGNOS VITALES: /, '')); anotar(i, 'signos vitales: ' + Object.keys(faltan).join(', ')); }
+    }
     if (!alguno && iEx >= 0) { out[iEx].texto = lineaVitales(v) + '\n\n' + out[iEx].texto; anotar(iEx, 'signos vitales'); }
     else if (!alguno) { const i = iEvo >= 0 ? iEvo : out.length - 1; out[i].texto = out[i].texto.replace(/\s+$/, '') + '\n\n' + lineaVitales(v); anotar(i, 'signos vitales'); }
   }

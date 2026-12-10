@@ -250,6 +250,8 @@ const VITALES = [
   ['Peso', /(?:peso)\s*(?:de|es|en)?\s*:?\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:kg|kilos|kilogramos)?/i, (m) => `${m[1].replace(',', '.')} kg`],
   ['Talla', /(?:talla|estatura|longitud)\s*(?:de|es|en)?\s*:?\s*(\d(?:[.,]\d{1,2})|\d{2,3}(?:[.,]\d)?)\s*(?:cm|cent[ií]metros|m|metros)?/i, (m) => { const v = Number(m[1].replace(',', '.')); return `${v < 3 ? Math.round(v * 100) : v} cm`; }],
   ['PC', /(?:per[ií]metro cef[aá]lico|\bpc\b)\s*(?:de|es|en)?\s*:?\s*(\d{2}(?:[.,]\d)?)\s*(?:cm|cent[ií]metros)?/i, (m) => `${m[1].replace(',', '.')} cm`],
+  ['PAbd', /(?:per[ií]metro abdominal|circunferencia abdominal|cintura)\s*(?:de|es|en)?\s*:?\s*(\d{2,3}(?:[.,]\d)?)\s*(?:cm|cent[ií]metros)?/i, (m) => `${m[1].replace(',', '.')} cm`],
+  ['Hb', /(?:hemoglobina|\bhb\b)\s*(?:de|es|en)?\s*:?\s*(\d{1,2}(?:[.,]\d)?)\s*(?:g\/dl|gramos)?/i, (m) => `${m[1].replace(',', '.')} g/dL`],
   ['Glucemia', /(?:glucemia|glicemia|glucosa)(?: capilar)?\s*(?:de|es|en)?\s*:?\s*(\d{2,3})\s*(?:mg\/dl|miligramos)?/i, (m) => `${m[1]} mg/dL`],
 ];
 

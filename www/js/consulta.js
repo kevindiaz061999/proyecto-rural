@@ -8,6 +8,7 @@ import { ETNIAS, DISPENSARIAL, GRUPOS } from './views.js';
 import { elegirCie } from './cie10.js';
 import { llenarConDictado, pendientes } from './plantilla-voz.js';
 import { sugerirCie } from './dictado.js';
+import { vistaPras } from './pras.js';
 
 const nombreP = (p) => p ? `${p.nombres || ''} ${p.apellidos || ''}`.trim() : '';
 const vacio = (icono, texto, accion = '') => `<div class="vacio"><div class="vacio-ico">${icono}</div><p>${texto}</p>${accion}</div>`;
@@ -103,9 +104,13 @@ export async function vistaPlantilla(root, ctx, params) {
     <div class="botones"><button class="btn btn-cta" id="vp-llenar">✨ Llenar plantilla</button><button class="btn btn-borde" id="vp-deshacer" hidden>↩ Volver a la plantilla</button></div>
     <div id="vp-res"></div>
   </section>
+  <div class="modo-vista" role="tablist"><button type="button" class="on" data-modo="texto">📝 Texto</button><button type="button" data-modo="pras">🗂️ Pestañas del PRAS</button></div>
+  <div id="pras-vista" hidden></div>
+  <div id="secs-texto">
   ${secs.map((s, i) => `<section class="bloque plantilla-sec"><div class="bloque-tit"><h2 class="peq">${esc(s.titulo)}</h2><button class="btn btn-sm btn-borde" data-copiar="${i}">📋 Copiar</button></div>
     <p class="vp-marca peq" data-marca="${i}" hidden></p>
     <textarea data-sec="${i}" rows="${Math.min(14, Math.max(3, Math.ceil(s.texto.length / 42)))}">${esc(s.texto)}</textarea></section>`).join('')}
+  </div>
   <div class="pend-barra" id="pend" hidden><span id="pend-n"></span><button type="button" class="btn btn-sm" id="pend-sig">➡️ Ir al siguiente</button></div>
   <section class="bloque"><h2 class="peq">CIE-10</h2><div class="cie-chips">
     ${pl.cie10.map((c) => `<label class="cie-chip"><input type="checkbox" value="${esc(c.codigo)}" ${pl.cie10.length === 1 || c === pl.cie10[0] ? 'checked' : ''}><span><b>${esc(c.codigo)}</b> ${esc(c.desc)}</span></label>`).join('')}
@@ -135,6 +140,7 @@ export async function vistaPlantilla(root, ctx, params) {
   };
   let cursor = { a: 0, i: 0 };
   root.querySelector('#pend-sig').onclick = () => {
+    if (!root.querySelector('#secs-texto') || root.querySelector('#secs-texto').hidden) root.querySelector('[data-modo="texto"]')?.click();
     const tas = areas();
     for (let paso = 0; paso <= tas.length; paso++) {
       const ai = (cursor.a + paso) % tas.length, ta = tas[ai];
@@ -151,6 +157,27 @@ export async function vistaPlantilla(root, ctx, params) {
   areas().forEach((ta) => ta.addEventListener('input', contarPend));
   contarPend();
 
+  // ── Vista por pestañas del PRAS ──
+  const prasVista = root.querySelector('#pras-vista'), secsTexto = root.querySelector('#secs-texto');
+  const idxDe = (re) => secs.findIndex((s) => re.test(s.titulo.toLowerCase()));
+  const pintarPras = () => {
+    const iM = idxDe(/motivo/), iA = idxDe(/enfermedad actual/), iE = idxDe(/examen/);
+    const evos = secs.map((s, i) => [s, i]).filter(([s]) => /evoluci/.test(s.titulo.toLowerCase()));
+    vistaPras(prasVista, {
+      motivo: iM >= 0 ? texto(iM).trim() : '', actual: iA >= 0 ? texto(iA).trim() : '',
+      examen: iE >= 0 ? texto(iE).trim() : '', examenBase: iE >= 0 ? base[iE].texto : '',
+      evolucion: evos.map(([s, i]) => (evos.length > 1 ? s.titulo.toUpperCase() + ':\n' : '') + texto(i).trim()).join('\n\n'),
+      dictado: !!root.querySelector('#vp-txt').value.trim() && !root.querySelector('#vp-deshacer').hidden,
+      cies: [...root.querySelectorAll('.cie-chip input:checked')].map((c) => ({ c: c.value, d: c.parentElement.querySelector('span').textContent.replace(c.value, '').replace(/\(por tu dictado\)/, '').trim() })),
+    });
+  };
+  root.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => {
+    const pras = b.dataset.modo === 'pras';
+    root.querySelectorAll('[data-modo]').forEach((x) => x.classList.toggle('on', x === b));
+    prasVista.hidden = !pras; secsTexto.hidden = pras;
+    if (pras) pintarPras(); else contarPend();
+  });
+  root.querySelector('.cie-chips').addEventListener('change', () => { if (!prasVista.hidden) pintarPras(); });
   // ── Dictado → plantilla ──
   const vpTxt = root.querySelector('#vp-txt'), vpRes = root.querySelector('#vp-res'), deshacer = root.querySelector('#vp-deshacer');
   vpTxt.addEventListener('input', () => kv.set(claveVoz, vpTxt.value));
@@ -177,6 +204,7 @@ export async function vistaPlantilla(root, ctx, params) {
       ${r.cambios.length ? `<p class="peq">✅ Llené: ${r.cambios.map((c) => `<b>${esc(c.titulo)}</b> (${esc(c.que)})`).join(' · ')}.</p>` : '<p class="peq">No reconocí partes de la nota. Di “motivo de consulta”, “signos vitales”, “examen físico”, “diagnóstico” o “plan”.</p>'}
       ${r.avisos.length ? `<div class="card alerta"><p class="peq">⚠️ Revisa: la plantilla dice ${r.avisos.map((a) => a.frases.map((f) => `“${esc(f.toLowerCase())}”`).join(', ') + ` en <b>${esc(a.titulo)}</b>`).join('; ')}. Cámbialo si no coincide con lo que encontraste.</p></div>` : ''}
       ${sug.length ? '<p class="muted peq">Te agregué CIE-10 sugeridos por tu diagnóstico: revísalos abajo.</p>' : ''}`;
+    if (!prasVista.hidden) pintarPras();
     toast('Plantilla llenada con tu dictado');
   };
   root.querySelector('#vp-llenar').onclick = llenar;
