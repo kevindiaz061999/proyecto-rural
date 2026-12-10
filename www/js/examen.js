@@ -131,3 +131,37 @@ export async function vistaExamen(root, ctx, params) {
 
   portada();
 }
+
+// Simulacros: todos los exámenes de las clases de tu carrera, con tu nota y lo que falta.
+export async function vistaSimulacros(root) {
+  root.innerHTML = '<p class="muted">Cargando simulacros…</p>';
+  const cat = await cargarCatalogo({ forzar: true }).catch(() => null);
+  const clases = Object.fromEntries((cat?.clases || []).map((c) => [c.id, c]));
+  const mods = Object.fromEntries((cat?.modulos || []).map((m) => [m.id, m]));
+  const exs = (cat?.examenes || []).filter((e) => e.n && clases[e.clase_id]);
+  if (!exs.length) {
+    root.innerHTML = `<div class="vacio"><div class="vacio-ico">📝</div><p>${navigator.onLine ? 'Aún no hay simulacros para tu carrera. Cada clase grabada tendrá su examen de casos clínicos.' : 'Conéctate a internet para cargar los simulacros.'}</p><a class="btn btn-sm" href="#/clases">Ir a Clases</a></div>`;
+    return;
+  }
+  const notas = cat.notas || {};
+  const hechos = exs.filter((e) => notas[e.id]);
+  const prom = hechos.length ? Math.round(hechos.reduce((s, e) => s + notas[e.id].mejor, 0) / hechos.length) : null;
+  const grupos = {};
+  for (const e of exs) { const m = clases[e.clase_id].modulo_id; (grupos[m] ||= []).push(e); }
+  const orden = Object.keys(grupos).sort((a, b) => (mods[a]?.orden ?? 99) - (mods[b]?.orden ?? 99));
+  const tarjeta = (e) => {
+    const nt = notas[e.id], nv = nt ? nivel(nt.mejor) : null;
+    return `<a class="card sim-item" href="#/examen?id=${e.id}">
+      <div class="sim-nota ${nv ? 'ex-' + nv.c : 'sim-nueva'}">${nt ? nt.mejor + '%' : 'Nuevo'}</div>
+      <div class="sim-txt"><b>${esc(e.titulo)}</b><small>${e.n} casos clínicos · ${esc(clases[e.clase_id].titulo)}</small>
+        <small>${nt ? `${nv.ico} ${nv.t} · ${nt.n} intento(s)` : 'Aún no lo rindes'}${e.publicado === false ? ' · borrador' : ''}</small></div><i>→</i></a>`;
+  };
+  root.innerHTML = `<div class="ex">
+    <h1>📝 Simulacros Meducators</h1>
+    <p class="muted">Casos clínicos que te pueden llegar en el rural, armados de cada clase: manejo, CIE-10 y llenado de formularios.</p>
+    <section class="card sim-res"><div><b>${hechos.length}/${exs.length}</b><small>rendidos</small></div>
+      <div><b>${prom == null ? '—' : prom + '%'}</b><small>promedio (mejor nota)</small></div>
+      <div><b>${hechos.filter((e) => notas[e.id].mejor < 60).length}</b><small>por reforzar</small></div></section>
+    ${orden.map((m) => `<h2 class="peq">${esc(mods[m]?.titulo || 'Clases')}</h2><div class="sim-lista">${grupos[m].map(tarjeta).join('')}</div>`).join('')}
+  </div>`;
+}

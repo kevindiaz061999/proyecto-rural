@@ -27,7 +27,7 @@ import { vistaNotaVoz, conDictado } from './dictado.js';
 import { vistaCrearCuenta, vistaPago, enviarPago } from './cuenta.js';
 import { programarAvisos, escucharToques, notificarAvisosNuevos } from './avisos.js';
 import { vistaCronograma, cargarSesiones } from './cronograma.js';
-import { vistaExamen } from './examen.js';
+import { vistaExamen, vistaSimulacros } from './examen.js';
 
 const cfg = window.RURAL360_CONFIG;
 const app = document.getElementById('app');
@@ -231,7 +231,7 @@ const PRIVADAS = {
   peldi: PE.vistaPeldi, seguimiento: PE.vistaSeguimiento, alertas: PE.vistaAlertas, vacunas: PE.vistaVacunas, calc: PE.vistaCalc,
   plantillas: CO.vistaPlantillas, plantilla: CO.vistaPlantilla, checklist: CO.vistaChecklist, asis: CO.vistaAsis,
   scoremama: OB.vistaScoreMama, claves: OB.vistaClaves, crecimiento: vistaCrecimiento, cie10: vistaCie10, documentos: vistaDocumentos, doc: vistaDoc,
-  escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI, clases: vistaClases, clase: vistaClase, cronograma: vistaCronograma, examen: vistaExamen,
+  escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI, clases: vistaClases, clase: vistaClase, cronograma: vistaCronograma, examen: vistaExamen, simulacros: vistaSimulacros,
   inmuno: vistaInmuno, enfermeria: vistaEnfermeria, odonto: vistaOdonto, urgencias: vistaUrgencias, hearts: vistaHearts, vademecum: vistaVademecum, turnos: vistaTurnos, informes: vistaInformes, matrices: vistaMatrices, mapa: vistaMapa, tramites: vistaTramites, pago: vistaPago, 'nota-voz': vistaNotaVoz,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
@@ -317,7 +317,7 @@ let destinoAtras = null;
 const pila = [];   // pantallas visitadas: { h, t }
 const PADRES = { seguimiento: '#/pacientes', paciente: '#/pacientes', 'paciente-nuevo': '#/pacientes', 'cita-nueva': '#/agenda',
   peldi: '#/herramientas', alertas: '#/inicio', vacunas: '#/herramientas', calc: '#/herramientas', plantillas: '#/herramientas', plantilla: '#/plantillas',
-  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', turnos: '#/herramientas', informes: '#/herramientas', matrices: '#/herramientas', mapa: '#/herramientas', tramites: '#/herramientas', pago: '#/mas', 'nota-voz': '#/herramientas', clase: '#/clases', cronograma: '#/clases', examen: '#/clases', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
+  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', turnos: '#/herramientas', informes: '#/herramientas', matrices: '#/herramientas', mapa: '#/herramientas', tramites: '#/herramientas', pago: '#/mas', 'nota-voz': '#/herramientas', clase: '#/clases', cronograma: '#/clases', examen: '#/clases', simulacros: '#/herramientas', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
   perfil: '#/mas', reportar: '#/mas', novedades: '#/mas', admin: '#/mas', instalar: '#/mas' };
 const NOMBRES = { '#/pacientes': 'Pacientes', '#/agenda': 'Agenda', '#/herramientas': 'Herramientas', '#/inicio': 'Inicio', '#/mas': 'Más', '#/plantillas': 'Plantillas', '#/claves': 'Emergencias', '#/escalas': 'Escalas', '#/clases': 'Clases' };
 function ponerAtras(ruta, main) {
