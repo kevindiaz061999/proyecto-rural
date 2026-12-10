@@ -160,7 +160,7 @@ export const ESCALAS = {
 };
 
 // ───────── Calculadoras numéricas ─────────
-const n = (v) => v === '' || v == null ? null : Number(String(v).replace(',', '.'));
+const n = (v) => { if (v === '' || v == null) return null; const x = Number(String(v).trim().replace(',', '.')); return Number.isFinite(x) ? x : null; };
 export const CALCULOS = {
   news2: {
     nombre: 'NEWS2 (alerta temprana adulto)', cat: 'Urgencias', icono: '📟',
@@ -188,11 +188,12 @@ export const CALCULOS = {
     nombre: 'Signos vitales normales por edad', cat: 'Pediatría', icono: '🩺',
     campos: [['edad', 'Edad (años; usa decimales: 0,5 = 6 meses)', 0.1]],
     calc(d) {
-      const e = n(d.edad); if (e == null || e < 0) return null;
+      const e = n(d.edad); if (e == null || !Number.isFinite(e) || e < 0) return null;
       // Rangos AHA/PALS 2020 (despierto)
       const T = [[1 / 12, 'Neonato', '100–205', '30–53', '67–84', '35–53'], [1, 'Lactante (1–12 meses)', '100–180', '30–53', '72–104', '37–56'], [3, 'Niño pequeño (1–2 años)', '98–140', '22–37', '86–106', '42–63'],
         [6, 'Preescolar (3–5 años)', '80–120', '20–28', '89–112', '46–72'], [10, 'Escolar (6–9 años)', '75–118', '18–25', '97–115', '57–76'], [12, 'Preadolescente (10–11 años)', '75–118', '18–25', '102–120', '61–80'], [200, 'Adolescente (12–15 años)', '60–100', '12–20', '110–131', '64–83']];
-      const f = T.find(([hasta]) => e < hasta);
+      if (e >= 16) return { grande: 'Adulto', txt: 'Esta tabla es pediátrica (hasta 15 años). En adultos usa los valores de adulto o la escala NEWS2.', c: 'amarillo', detalle: 'Rangos pediátricos AHA/PALS 2020.' };
+      const f = T.find(([hasta]) => e < hasta) || T[T.length - 1];
       const hipo = e < 1 / 12 ? 60 : e < 1 ? 70 : e <= 10 ? 70 + 2 * Math.floor(e) : 90;
       return { grande: f[1], txt: '', c: 'verde', html: `<div class="vit"><div><b>${f[2]}</b><span>FC (lpm)</span></div><div><b>${f[3]}</b><span>FR (rpm)</span></div><div><b>${f[4]}</b><span>PA sistólica</span></div><div><b>${f[5]}</b><span>PA diastólica</span></div></div>
         <p>Hipotensión: PA sistólica <b>&lt; ${hipo} mmHg</b>.</p>`, detalle: 'Rangos en vigilia, AHA/PALS 2020.' };
