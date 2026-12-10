@@ -23,13 +23,19 @@ export async function cargarCatalogo({ forzar = false } = {}) {
   let cat = await kv.get(K_CAT);
   if (supa && navigator.onLine && (forzar || !cat || Date.now() - (cat.at || 0) > 60e3)) {
     try {
-      const [m, c, p] = await Promise.all([
+      const [m, c, p, x] = await Promise.all([
         supa.from('clases_modulos').select('*').order('orden').order('created_at'),
         supa.from('clases').select('*').order('orden').order('created_at'),
         supa.from('clases_progreso').select('clase_id,segundos,duracion,visto,updated_at'),
+        supa.from('examenes').select('id,clase_id,titulo,preguntas,publicado'),
       ]);
       if (m.error || c.error) throw m.error || c.error;
-      cat = { at: Date.now(), modulos: m.data, clases: c.data };
+      const uid = (await supa.auth.getSession()).data?.session?.user?.id;
+      const ints = x.error || !uid ? null : await supa.from('examenes_intentos').select('examen_id,correctas,total,created_at').eq('user_id', uid).order('created_at');
+      cat = { at: Date.now(), modulos: m.data, clases: c.data,
+        examenes: (x.data || []).map((e) => ({ id: e.id, clase_id: e.clase_id, titulo: e.titulo, n: e.preguntas?.length || 0, publicado: e.publicado })),
+        notas: Object.fromEntries((ints?.data || []).map((r) => [r.examen_id, null])) };
+      for (const r of ints?.data || []) { const v = cat.notas[r.examen_id]; const pc = Math.round(100 * r.correctas / r.total); cat.notas[r.examen_id] = { ultimo: pc, mejor: Math.max(v?.mejor || 0, pc), n: (v?.n || 0) + 1 }; }
       await kv.set(K_CAT, cat);
       if (!p.error) {
         const local = (await kv.get(K_PROG)) || {};
@@ -147,6 +153,13 @@ export async function vistaClases(root, ctx, params) {
         </div>
       </section>
       <div id="nf-busq" hidden><section class="nf-fila"><div class="nf-fila-tit"><h2>Resultados</h2></div><div class="nf-rejilla"></div></section></div>
+      ${(() => { const exs = (cat.examenes || []).filter((e) => e.n && todas.some((c) => c.id === e.clase_id));
+        if (!exs.length) return '';
+        const clase = Object.fromEntries(todas.map((c) => [c.id, c]));
+        return `<section class="nf-fila"><div class="nf-fila-tit"><h2>📝 Exámenes de casos clínicos</h2><span>${exs.filter((e) => cat.notas?.[e.id]).length}/${exs.length} hechos</span></div>
+          <div class="nf-carrusel">${exs.map((e) => { const nt = cat.notas?.[e.id]; return `<a class="nf-card nf-ex" href="#/examen?id=${e.id}">
+            <div class="nf-thumb"><img loading="lazy" src="${miniatura(clase[e.clase_id].youtube_id)}" alt=""><span class="nf-exbadge ${nt ? (nt.mejor >= 80 ? 'ok' : nt.mejor >= 60 ? 'medio' : 'bajo') : ''}">${nt ? `Mejor ${nt.mejor}%` : `📝 ${e.n} casos`}</span></div>
+            <b>${esc(clase[e.clase_id].titulo)}</b></a>`; }).join('')}</div></section>`; })()}
       <div id="nf-filas">
         ${enCurso.length ? fila('Continuar viendo', '', enCurso, false) : ''}
         ${modulos.map((m) => { const l = porMod[m.id]; const v = l.filter((c) => prog[c.id]?.v).length;
@@ -221,6 +234,8 @@ export async function vistaClase(root, ctx, params) {
         ${sig ? `<a class="nf-btn nf-btn-play" href="#/clase?id=${sig.id}">Siguiente ▶</a>` : ''}
         <a class="nf-btn nf-btn-sec" href="${linkYT}" target="_blank" rel="noopener">Abrir en YouTube ↗</a>
       </div>
+      ${(() => { const e = (cat.examenes || []).find((x) => x.clase_id === c.id && x.n); if (!e) return ''; const nt = cat.notas?.[e.id];
+        return `<a class="nf-exboton" href="#/examen?id=${e.id}"><span>📝</span><div><b>Examen de esta clase · ${e.n} casos clínicos</b><small>${nt ? `Tu mejor nota: ${nt.mejor}% · ${nt.n} intento(s)` : '¿Entendiste el manejo? Ponte a prueba con casos del rural.'}${e.publicado === false ? ' · (borrador, solo tú lo ves)' : ''}</small></div><i>→</i></a>`; })()}
       ${c.descripcion ? `<p class="nf-desc">${esc(c.descripcion).replace(/\n/g, '<br>')}</p>` : ''}
     </div>
     <section class="nf-eps"><h2>${esc(mod?.titulo || 'Episodios')}</h2><div id="eps">${episodios()}</div></section>

@@ -1018,3 +1018,45 @@ td.acciones .btn { margin: 0 .25rem .25rem 0; }
 .cr-adm { display: flex; gap: .75rem; justify-content: space-between; flex-wrap: wrap; } .cr-adm > div:first-child { flex: 1; min-width: 200px; display: grid; gap: .15rem; } .cr-adm p { margin: 0; }
 .cr-adm.cancelada b { text-decoration: line-through; }
 .aviso-docente .btn { margin: .2rem .4rem .2rem 0; }
+
+/* ───────── Exámenes de casos clínicos ───────── */
+.nf-exboton { display: flex; align-items: center; gap: .75rem; margin: .9rem 0 .2rem; padding: .85rem 1rem; border-radius: 14px; background: linear-gradient(135deg, var(--naranja), var(--naranja-deep)); color: #fff; text-decoration: none; }
+.nf-exboton > span { font-size: 1.6rem; } .nf-exboton div { flex: 1; display: grid; } .nf-exboton small { opacity: .9; } .nf-exboton i { font-style: normal; font-weight: 700; }
+.nf-exbadge { position: absolute; left: .4rem; top: .4rem; background: rgba(0,0,0,.75); color: #fff; font-size: .72rem; font-weight: 700; padding: .2rem .5rem; border-radius: 999px; }
+.nf-exbadge.ok { background: #15803d; } .nf-exbadge.medio { background: #b45309; } .nf-exbadge.bajo { background: #b91c1c; }
+.ex { max-width: 720px; margin: 0 auto; display: grid; gap: .8rem; }
+.ex h1 { margin: 0; font-size: 1.35rem; } .ex-volver { color: var(--azul); text-decoration: none; font-weight: 700; font-size: .9rem; }
+.ex-reglas { margin: 0; padding-left: 1.2rem; color: var(--muted); font-size: .92rem; display: grid; gap: .25rem; }
+.ex-ult { display: flex; align-items: center; justify-content: space-between; gap: .75rem; } .ex-ult div { display: grid; } .ex-ult b { font-size: 1.3rem; color: var(--azul); }
+.ex-top { display: flex; align-items: center; gap: .6rem; position: sticky; top: 3.4rem; background: var(--fondo, #f5f7fb); padding: .4rem 0; z-index: 2; }
+.ex-x { border: 0; background: #e2e8f0; width: 34px; height: 34px; border-radius: 50%; font-size: 1rem; cursor: pointer; }
+.ex-barra { flex: 1; height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; } .ex-barra i { display: block; height: 100%; background: var(--naranja); border-radius: 99px; transition: width .25s; }
+.ex-top span { font-weight: 700; color: var(--muted); font-size: .85rem; }
+.ex-tema { color: var(--naranja-deep); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: .72rem; }
+.ex-caso { background: #fff; border-radius: 14px; padding: 1rem; box-shadow: var(--sombra); line-height: 1.5; border-left: 4px solid var(--azul); }
+.ex-preg { margin: .2rem 0 0; font-size: 1.02rem; }
+.ex-ops { display: grid; gap: .55rem; }
+.ex-op { display: flex; gap: .7rem; align-items: flex-start; text-align: left; background: #fff; border: 2px solid var(--borde, #dbe3ee); border-radius: 12px; padding: .75rem .85rem; font: inherit; color: inherit; cursor: pointer; }
+.ex-op span { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #eef2f7; font-weight: 700; color: var(--azul); }
+.ex-op.on { border-color: var(--azul); background: #eef4ff; } .ex-op.on span { background: var(--azul); color: #fff; }
+.ex-nav { display: flex; justify-content: space-between; gap: .6rem; } .ex-nav .btn { flex: 1; }
+.ex-puntos { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
+.ex-puntos button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--borde, #dbe3ee); background: #fff; font-size: .75rem; cursor: pointer; }
+.ex-puntos button.resp { background: #dbeafe; border-color: #93c5fd; } .ex-puntos button.act { outline: 2px solid var(--naranja); }
+.ex-res { display: flex; gap: 1rem; align-items: center; color: #fff; } .ex-res p { margin: .2rem 0 0; opacity: .9; }
+.ex-res.ex-ok { background: linear-gradient(135deg, #15803d, #166534); } .ex-res.ex-medio { background: linear-gradient(135deg, #d97706, #b45309); } .ex-res.ex-bajo { background: linear-gradient(135deg, #dc2626, #991b1b); }
+.ex-pct { font-size: 2.4rem; font-weight: 700; line-height: 1; }
+.ex-temas { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .3rem; } .ex-temas li { display: flex; justify-content: space-between; border-bottom: 1px solid #eef2f7; padding: .3rem 0; }
+.ex-rev summary { cursor: pointer; font-weight: 700; } .ex-rev.mal { border-left: 4px solid #dc2626; } .ex-rev.bien { border-left: 4px solid #16a34a; }
+.ex-rev .ex-caso { box-shadow: none; border: 0; padding: .6rem 0 0; background: none; }
+.ex-ops-rev { list-style: none; padding: 0; margin: .4rem 0; display: grid; gap: .3rem; }
+.ex-ops-rev li { display: flex; gap: .5rem; padding: .45rem .6rem; border-radius: 10px; background: #f8fafc; } .ex-ops-rev li span { font-weight: 700; }
+.ex-ops-rev li.correcta { background: #dcfce7; font-weight: 700; } .ex-ops-rev li.tuya { background: #fee2e2; }
+.ex-exp { background: #fff7ed; border-radius: 10px; padding: .6rem .75rem; margin: .4rem 0; }
+.ex-adm .ex-adm-temas { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0; }
+.chip.verde { background: #dcfce7; border-color: #86efac; color: #166534; } .chip.amarillo { background: #fef3c7; border-color: #fcd34d; color: #92400e; } .chip.rojo { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+.ex-adm-preg { padding-left: 1.3rem; display: grid; gap: .45rem; } .ex-adm-preg li > div { display: grid; } .ex-adm-preg li { }
+.ex-adm-preg li { display: list-item; } .ex-adm-preg li > span { font-weight: 700; margin-right: .4rem; }
+td.verde, span.verde, b.verde { color: #15803d; } td.amarillo, span.amarillo, b.amarillo { color: #b45309; } td.rojo, span.rojo, b.rojo { color: #b91c1c; }
+
+.ex-instr { white-space: pre-line; }

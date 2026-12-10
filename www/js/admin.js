@@ -7,7 +7,7 @@ import { plataformaDe, finDe } from './cronograma.js';
 import { kv } from './db.js';
 import { dinero } from './cuenta.js';
 
-const TABS = { pagos: '💰 Pagos', estudiantes: '👥 Estudiantes', clases: '🎬 Clases', cronograma: '📅 Cronograma', codigos: '🔑 Códigos (antiguo)', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
+const TABS = { pagos: '💰 Pagos', estudiantes: '👥 Estudiantes', clases: '🎬 Clases', cronograma: '📅 Cronograma', examenes: '📝 Exámenes', codigos: '🔑 Códigos (antiguo)', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
 
 export async function vistaAdmin(root, ctx, params) {
   if (ctx.perfil.rol !== 'admin') { root.innerHTML = '<p>Solo para docentes.</p>'; return; }
@@ -19,7 +19,7 @@ export async function vistaAdmin(root, ctx, params) {
   <div class="chips scroll">${Object.entries(TABS).map(([k, v]) => `<a class="chip ${k === tab ? 'on' : ''}" href="#/admin?tab=${k}">${v}</a>`).join('')}</div>
   <div id="c"><p class="muted">Cargando…</p></div>`;
   const c = root.querySelector('#c');
-  try { await ({ pagos, estudiantes, clases, cronograma, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
+  try { await ({ pagos, estudiantes, clases, cronograma, examenes, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
   catch (e) { c.innerHTML = `<p class="aviso">Error: ${esc(e.message)}</p>`; }
 }
 
@@ -637,6 +637,93 @@ async function cronograma(c, ctx) {
           ev.preventDefault();
           try { const d = formData(ev.target); await q(supa.from('clases_sesiones').update({ ...leer(d), clase_id: d.clase_id || null }).eq('id', s.id)); cerrar(); toast('Clase actualizada'); recargar(); }
           catch (err) { toast(err.message, 'error'); }
+        };
+      } });
+    }
+  };
+}
+
+// ───────── Exámenes de casos clínicos por clase ─────────
+const LET = ['A', 'B', 'C', 'D', 'E'];
+async function examenes(c) {
+  const [exs, claves, ints, perfs, cls, mods] = await Promise.all([
+    q(supa.from('examenes').select('*').order('created_at')),
+    q(supa.from('examenes_clave').select('*')),
+    q(supa.from('examenes_intentos').select('examen_id,user_id,respuestas,correctas,total,created_at').order('created_at').limit(20000)),
+    q(supa.from('perfiles').select('id,nombre,carrera,rol,activo')),
+    q(supa.from('clases').select('id,titulo,modulo_id,orden')),
+    q(supa.from('clases_modulos').select('id,titulo,carreras,orden')),
+  ]);
+  const clave = Object.fromEntries(claves.map((k) => [k.examen_id, k.respuestas]));
+  const per = Object.fromEntries(perfs.map((p) => [p.id, p]));
+  const cla = Object.fromEntries(cls.map((x) => [x.id, x])), mod = Object.fromEntries(mods.map((m) => [m.id, m]));
+  const estudiantesDe = (carreras) => perfs.filter((p) => p.rol !== 'admin' && p.activo && (!carreras || carreras.includes(p.carrera)));
+  const stats = (e) => {
+    const l = ints.filter((x) => x.examen_id === e.id && per[x.user_id]?.rol !== 'admin');
+    const primero = {}, mejor = {}, veces = {};
+    for (const x of l) { primero[x.user_id] ||= x; const pc = Math.round(100 * x.correctas / x.total); mejor[x.user_id] = Math.max(mejor[x.user_id] ?? 0, pc); veces[x.user_id] = (veces[x.user_id] || 0) + 1; }
+    const prim = Object.values(primero);
+    const cl = clave[e.id] || [];
+    const porPreg = e.preguntas.map((_, k) => { const ok = prim.filter((x) => x.respuestas[k] === cl[k]?.correcta).length; return { ok, n: prim.length, pct: prim.length ? Math.round(100 * ok / prim.length) : null }; });
+    const temas = prim.length ? temasPorGrupo(e.preguntas, porPreg) : [];
+    const prom = prim.length ? Math.round(prim.reduce((a, x) => a + 100 * x.correctas / x.total, 0) / prim.length) : null;
+    return { primero, mejor, veces, prim, porPreg, temas, prom };
+  };
+  const temasPorGrupo = (P, porPreg) => {
+    const m = {};
+    P.forEach((p, k) => { const t = p.tema || 'General'; m[t] ||= { ok: 0, n: 0 }; m[t].ok += porPreg[k].ok; m[t].n += porPreg[k].n; });
+    return Object.entries(m).map(([tema, v]) => ({ tema, pct: v.n ? Math.round(100 * v.ok / v.n) : null })).sort((a, b) => (a.pct ?? 101) - (b.pct ?? 101));
+  };
+  const color = (p) => p == null ? '' : p >= 80 ? 'verde' : p >= 60 ? 'amarillo' : 'rojo';
+  const lista = exs.map((e) => ({ e, x: cla[e.clase_id], m: mod[cla[e.clase_id]?.modulo_id] })).filter((r) => r.x)
+    .sort((a, b) => (a.m?.orden ?? 0) - (b.m?.orden ?? 0) || (a.x.orden ?? 0) - (b.x.orden ?? 0));
+  const sinExamen = cls.filter((x) => !exs.some((e) => e.clase_id === x.id));
+
+  c.innerHTML = `
+  <div class="card ayuda-clases"><b>Exámenes de casos clínicos</b>
+    <p>Cada clase grabada tiene su examen de 10 a 20 casos del rural, armado con lo que se explicó en la clase (transcripción de Meet). Los estudiantes reciben un aviso al publicarlo.</p>
+    <p class="muted">La nota de “primer intento” es la que mide si entendieron; luego pueden repetirlo para estudiar. Un tema en <span class="rojo">rojo</span> (menos de 60%) conviene reforzarlo en la próxima clase.</p></div>
+  ${lista.map(({ e, x, m }) => { const st = stats(e), est = estudiantesDe(m?.carreras); return `<section class="card ex-adm" data-ex="${e.id}">
+    <div class="adm-mod-top"><div><b>${esc(x.titulo)}</b>${e.publicado ? '' : ' <span class="rojo">(borrador)</span>'}<br>
+      <small class="muted">${esc(m?.titulo || '')} · ${e.preguntas.length} casos · ${st.prim.length}/${est.length} estudiantes lo hicieron${st.prom != null ? ` · promedio 1.er intento <b class="${color(st.prom)}">${st.prom}%</b>` : ''}</small></div>
+      <div class="adm-btns"><button class="btn btn-sm btn-borde" data-pub="${e.id}">${e.publicado ? '🙈 Ocultar' : '📣 Publicar'}</button><a class="btn btn-sm btn-borde" href="#/examen?id=${e.id}">👀 Probar</a></div></div>
+    ${st.temas.length ? `<div class="ex-adm-temas">${st.temas.map((t) => `<span class="chip ${color(t.pct)}">${esc(t.tema)} · ${t.pct}%</span>`).join('')}</div>` : ''}
+    <details><summary>Resultados por caso y por estudiante</summary>
+      <ol class="ex-adm-preg">${e.preguntas.map((p, k) => `<li><div><b>${esc(p.pregunta)}</b><small class="muted">${esc(p.tema || '')} · Correcta: ${LET[clave[e.id]?.[k]?.correcta] ?? '?'}</small></div>
+        <span class="${color(st.porPreg[k].pct)}">${st.porPreg[k].pct != null ? st.porPreg[k].pct + '%' : '—'}</span><button class="btn btn-sm btn-borde" data-editq="${e.id}:${k}" aria-label="Editar">✏️</button></li>`).join('')}</ol>
+      <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Estudiante</th><th>1.er intento</th><th>Mejor</th><th>Intentos</th></tr></thead><tbody>
+        ${est.map((p) => ({ p, f: st.primero[p.id] })).sort((a, b) => (a.f ? a.f.correctas / a.f.total : 2) - (b.f ? b.f.correctas / b.f.total : 2)).map(({ p, f }) => `<tr><td>${esc(p.nombre || '—')}<br><small class="muted">${esc(CARRERAS[p.carrera]?.nombre || '')}</small></td>
+          <td class="${f ? color(Math.round(100 * f.correctas / f.total)) : ''}">${f ? `${f.correctas}/${f.total} · ${Math.round(100 * f.correctas / f.total)}%` : '<span class="muted">Pendiente</span>'}</td><td>${st.mejor[p.id] != null ? st.mejor[p.id] + '%' : '—'}</td><td>${st.veces[p.id] || 0}</td></tr>`).join('')}
+      </tbody></table></div>
+    </details></section>`; }).join('') || '<p class="muted">Todavía no hay exámenes.</p>'}
+  ${sinExamen.length ? `<section class="card"><h2 class="peq">Clases sin examen (${sinExamen.length})</h2><ul>${sinExamen.map((x) => `<li>${esc(x.titulo)}</li>`).join('')}</ul>
+    <p class="muted">Para armar el examen se lee la transcripción de la grabación de Meet (Drive) y se escriben casos clínicos de lo que se explicó.</p></section>` : ''}`;
+
+  c.onclick = async (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.pub) {
+      const e = exs.find((x) => x.id === b.dataset.pub);
+      if (!e.publicado && !confirm(`¿Publicar el examen de “${cla[e.clase_id].titulo}”? Se avisará a los estudiantes.`)) return;
+      await q(supa.from('examenes').update({ publicado: !e.publicado }).eq('id', e.id)); toast(e.publicado ? 'Examen oculto' : 'Examen publicado · se avisó'); return examenes(c);
+    }
+    if (b.dataset.editq) {
+      const [eid, ks] = b.dataset.editq.split(':'), k = +ks, e = exs.find((x) => x.id === eid), p = e.preguntas[k], r = (clave[eid] || [])[k] || {};
+      modal(`<h2>Editar caso ${k + 1}</h2><form class="form">
+        <label>Caso clínico<textarea name="caso" rows="5" required>${esc(p.caso)}</textarea></label>
+        <label>Pregunta<input name="pregunta" required value="${esc(p.pregunta)}"></label>
+        ${p.opciones.map((o, j) => `<label>Opción ${LET[j]}<input name="o${j}" required value="${esc(o)}"></label>`).join('')}
+        <div class="dos"><label>Correcta<select name="correcta">${p.opciones.map((_, j) => `<option value="${j}" ${j === r.correcta ? 'selected' : ''}>${LET[j]}</option>`).join('')}</select></label><label>Tema<input name="tema" value="${esc(p.tema || '')}"></label></div>
+        <label>Explicación<textarea name="explicacion" rows="3">${esc(r.explicacion || '')}</textarea></label>
+        <label>Fuente<input name="fuente" value="${esc(r.fuente || '')}"></label>
+        <p class="muted">Si cambias la respuesta correcta, las notas ya guardadas no se recalculan.</p>
+        <div class="dos"><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button><button class="btn">Guardar</button></div></form>`, { onMount: (el, cerrar) => {
+        el.querySelector('form').onsubmit = async (f) => {
+          f.preventDefault(); const d = formData(f.target);
+          const preguntas = e.preguntas.map((x, j) => j === k ? { ...x, caso: d.caso, pregunta: d.pregunta, opciones: x.opciones.map((_, i) => d['o' + i]), tema: d.tema || null } : x);
+          const resp = (clave[eid] || []).map((x, j) => j === k ? { correcta: +d.correcta, explicacion: d.explicacion || null, fuente: d.fuente || null } : x);
+          await q(supa.from('examenes').update({ preguntas }).eq('id', eid));
+          await q(supa.from('examenes_clave').update({ respuestas: resp }).eq('examen_id', eid));
+          cerrar(); toast('Caso actualizado'); examenes(c);
         };
       } });
     }

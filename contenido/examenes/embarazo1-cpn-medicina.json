@@ -1,0 +1,270 @@
+{
+ "videos": [
+  "DUtD82dkft0"
+ ],
+ "titulo": "Embarazo I: control prenatal y embarazo de bajo riesgo",
+ "instrucciones": "Casos basados en la clase de la Dra. Castillo: captación, laboratorio, ecos, suplementos, vacunas, señales de alarma, CIE-10 y registro en el PRAS para no perder el paquete priorizado.",
+ "fuente": "Clase Embarazo I: control prenatal (MSP) · GPC Control prenatal MSP 2015 · GPC Diabetes en el embarazo MSP 2014 · Estrategia Ecuador Crece sin Desnutrición",
+ "preguntas": [
+  {
+   "tema": "Captación y primer control",
+   "caso": "Una promotora comunitaria te avisa de una mujer de 24 años con 9 semanas de amenorrea y prueba de embarazo positiva que nunca ha ido al establecimiento.",
+   "pregunta": "¿Qué corresponde hacer?",
+   "opciones": [
+    "Esperar a que acuda sola cuando tenga síntomas",
+    "Captarla de forma activa (visita o cita) para el primer control en el primer trimestre, de unos 40 minutos, y abrir la historia prenatal y la Libreta Integral de Salud",
+    "Citarla después de las 20 semanas, cuando ya se pueda ver la morfología en el eco",
+    "Solo darle ácido fólico sin registrarla"
+   ],
+   "correcta": 1,
+   "explicacion": "La captación debe ser activa y temprana (primer trimestre, ideal antes de las 12 semanas). El primer control dura unos 40 minutos porque se llenan la historia prenatal, la Libreta Integral de Salud y el PRAS. Un primer control después de la semana 20 cuenta como captación tardía."
+  },
+  {
+   "tema": "Laboratorio del primer control",
+   "caso": "Primigesta de 11 semanas en su primer control, sin síntomas.",
+   "pregunta": "¿Qué pedido está completo según la guía?",
+   "opciones": [
+    "Solo una biometría",
+    "Grupo y factor Rh, Coombs indirecto, biometría, glucosa en ayunas, VIH, VDRL, hepatitis B, EMO y urocultivo, eco de 11–14 semanas, y valoración odontológica",
+    "Perfil tiroideo, perfil lipídico y cultivo de flujo vaginal de rutina",
+    "Ningún examen hasta el segundo trimestre"
+   ],
+   "correcta": 1,
+   "explicacion": "En la captación se piden grupo/Rh y Coombs indirecto, biometría, glucosa en ayunas, VIH, VDRL, hepatitis B, EMO/urocultivo (bacteriuria asintomática), el eco del primer trimestre y la referencia al odontólogo. Cada examen se le explica a la paciente."
+  },
+  {
+   "tema": "Glucosa en el embarazo",
+   "caso": "En el primer control, la glucosa en ayunas de una gestante de 10 semanas es de 101 mg/dl.",
+   "pregunta": "¿Cómo la interpretas?",
+   "opciones": [
+    "Normal en el embarazo",
+    "Diabetes gestacional (92 a 125 mg/dl en ayunas): manejo según la GPC de diabetes en el embarazo",
+    "Diabetes pregestacional",
+    "Hay que repetirla en el parto"
+   ],
+   "correcta": 1,
+   "explicacion": "En el primer control: <92 mg/dl es normal (se hace la PTOG de 75 g a las 24–28 semanas); de 92 a 125 mg/dl es diabetes gestacional; ≥126 mg/dl es diabetes pregestacional/manifiesta y se refiere."
+  },
+  {
+   "tema": "Glucosa en el embarazo",
+   "caso": "Gestante de 8 semanas con glucosa en ayunas de 84 mg/dl en el primer control.",
+   "pregunta": "¿Qué sigue?",
+   "opciones": [
+    "Nada más: ya se descartó diabetes en todo el embarazo",
+    "Programar la prueba de tolerancia oral a la glucosa con 75 g entre las 24 y 28 semanas",
+    "Iniciar metformina",
+    "Repetir la glucosa cada semana"
+   ],
+   "correcta": 1,
+   "explicacion": "Una glucosa en ayunas <92 mg/dl en el primer control no descarta la diabetes gestacional que aparece después: se hace la PTOG de 75 g a las 24–28 semanas."
+  },
+  {
+   "tema": "Grupo y Rh",
+   "caso": "Gestante de 26 semanas, O Rh negativo, con pareja Rh positivo. El Coombs indirecto es negativo.",
+   "pregunta": "¿Qué corresponde?",
+   "opciones": [
+    "No hacer nada, porque el Coombs es negativo",
+    "Indicar inmunoglobulina anti-D hacia las 28 semanas (no está sensibilizada) y registrarlo; si el Coombs saliera positivo, referir",
+    "Referir para terminar el embarazo",
+    "Aplicar la anti-D solo si el bebé nace Rh negativo"
+   ],
+   "correcta": 1,
+   "explicacion": "Rh negativa no sensibilizada (Coombs indirecto negativo) con pareja Rh positivo: profilaxis con anti-D hacia las 28 semanas. Con Coombs positivo (isoinmunización) se refiere al segundo nivel."
+  },
+  {
+   "tema": "Suplementación",
+   "caso": "Mujer de 27 años con epilepsia en tratamiento con anticonvulsivantes acude con 6 semanas de embarazo.",
+   "pregunta": "¿Cuál es la conducta con el ácido fólico?",
+   "opciones": [
+    "0,4 mg al día como cualquier gestante",
+    "Ácido fólico 5 mg al día hasta las 12 semanas y referir por la epilepsia",
+    "No necesita ácido fólico",
+    "Suspender los anticonvulsivantes y dar ácido fólico"
+   ],
+   "correcta": 1,
+   "explicacion": "La dosis alta (5 mg/día) se usa en epilepsia con anticonvulsivantes, antecedente de defecto del tubo neural, diabetes insulinodependiente o IMC >35. La gestante con epilepsia se refiere. Nunca se suspenden por cuenta propia los anticonvulsivantes."
+  },
+  {
+   "tema": "Suplementación",
+   "caso": "Gestante con baja ingesta de calcio y alto riesgo de preeclampsia; ya toma hierro con ácido fólico.",
+   "pregunta": "¿Cuál indicación es correcta?",
+   "opciones": [
+    "Darle el calcio y el hierro juntos en el desayuno",
+    "Carbonato de calcio a diario, tomado en un horario separado del hierro, y ácido acetilsalicílico iniciado desde las 12 semanas (antes de las 16) según la GPC de trastornos hipertensivos",
+    "Aspirina recién en el tercer trimestre",
+    "Ni calcio ni aspirina: solo dieta"
+   ],
+   "correcta": 1,
+   "explicacion": "El calcio está indicado en la baja ingesta y en el alto riesgo de preeclampsia; se toma separado del hierro porque interfiere con su absorción. La aspirina en alto riesgo se inicia temprano (12–16 semanas); la dosis y hasta cuándo darla se revisan en la clase de claves obstétricas (150 mg en la noche hasta las 36 semanas)."
+  },
+  {
+   "tema": "Ecografías",
+   "caso": "Gestante con controles regulares. Te pregunta cuántas ecografías necesita y cuándo.",
+   "pregunta": "¿Qué le indicas?",
+   "opciones": [
+    "Una en cada control",
+    "Tres: a las 11–14 semanas (edad gestacional, número de fetos), a las 18–24 semanas (morfológica, ideal a las 22) y en el tercer trimestre (crecimiento, presentación, placenta)",
+    "Solo una al final para ver la presentación",
+    "Ninguna si el embarazo es de bajo riesgo"
+   ],
+   "correcta": 1,
+   "explicacion": "Eco 1 (11–14 s): datación y gemelaridad. Eco 2 (18–24 s): morfológica. Eco 3 (tercer trimestre): crecimiento, presentación y localización de la placenta. Una eco temprana corrige el error de la edad gestacional por FUM."
+  },
+  {
+   "tema": "Lo que no se hace de rutina",
+   "caso": "Gestante de 30 semanas, sin molestias, en control de rutina. Un interno propone hacerle tacto vaginal 'para ver cómo está el cuello'.",
+   "pregunta": "¿Qué dices?",
+   "opciones": [
+    "Que lo haga en cada control",
+    "Que no se hace sin indicación clínica (aumenta el riesgo de ruptura de membranas); tampoco se piden de rutina Doppler, perfil biofísico ni monitoreo fetal en un embarazo normal",
+    "Que haga también una especuloscopía con cultivo",
+    "Que pida un monitoreo fetal"
+   ],
+   "correcta": 1,
+   "explicacion": "Menos es más: el tacto vaginal sin indicación, el Doppler, el perfil biofísico y el monitoreo de rutina no mejoran los resultados en un embarazo de bajo riesgo y generan estudios innecesarios."
+  },
+  {
+   "tema": "Vacunas",
+   "caso": "Gestante de 16 semanas sin antecedente de vacuna contra rubéola. Es temporada de influenza.",
+   "pregunta": "¿Qué vacunas le indicas ahora?",
+   "opciones": [
+    "SRP (sarampión-rubéola-paperas) de inmediato",
+    "Toxoide tetánico-diftérico según su esquema e influenza inactivada; la rubéola (virus atenuado) se aplica después del parto",
+    "Varicela y rubéola",
+    "Ninguna vacuna en el embarazo"
+   ],
+   "correcta": 1,
+   "explicacion": "En el embarazo se aplican el toxoide (dT) según el esquema y la influenza inactivada, en cualquier trimestre. Las vacunas de virus atenuados (rubéola, varicela) están contraindicadas; se aplican en el posparto."
+  },
+  {
+   "tema": "Señales de alarma",
+   "caso": "Gestante de 32 semanas acude por dolor en la boca del estómago y cefalea intensa desde la mañana. PA 150/100 mmHg.",
+   "pregunta": "¿Cuál es la conducta?",
+   "opciones": [
+    "Darle omeprazol por gastritis y control en un mes",
+    "Sospechar preeclampsia: calcular el Score MAMÁ, activar la clave azul y referir con el 053, acompañada",
+    "Darle paracetamol y enviarla a casa",
+    "Esperar a ver si sube más la presión"
+   ],
+   "correcta": 1,
+   "explicacion": "Todo dolor epigástrico en el embarazo obliga a descartar preeclampsia. Con cefalea, epigastralgia y PA ≥140/90: Score MAMÁ, clave azul y referencia inmediata con el 053."
+  },
+  {
+   "tema": "Señales de alarma",
+   "caso": "Gestante de 35 semanas refiere que desde hace 3 horas le sale líquido por la vagina. Cuando le preguntas si notó algún olor, dice que 'huele como a cloro'.",
+   "pregunta": "¿Qué sospechas y qué haces?",
+   "opciones": [
+    "Incontinencia urinaria normal del embarazo",
+    "Ruptura prematura de membranas: anotar la hora y el color del líquido, no hacer tacto vaginal y referir",
+    "Flujo vaginal: óvulos y control",
+    "Cita en una semana"
+   ],
+   "correcta": 1,
+   "explicacion": "El líquido amniótico huele a cloro. Pregunta por el olor sin sugerirlo, anota la hora y el color. Ante una ruptura de membranas se evita el tacto y se refiere."
+  },
+  {
+   "tema": "Cuándo referir",
+   "caso": "Gestante con 41 semanas cumplidas por eco temprana, sin contracciones. Se siente bien.",
+   "pregunta": "¿Qué corresponde?",
+   "opciones": [
+    "Esperar el trabajo de parto en casa",
+    "Referir al hospital: 41 semanas sin trabajo de parto es un criterio de referencia",
+    "Darle agua de canela para que empiece el parto",
+    "Control en dos semanas"
+   ],
+   "correcta": 1,
+   "explicacion": "A partir de las 40 semanas se dan medidas preventivas del embarazo prolongado, y con 41 semanas sin trabajo de parto se refiere. Además, se desaconsejan las aguas de canela o de ruda, que pueden provocar contracciones."
+  },
+  {
+   "tema": "Plan de parto",
+   "caso": "En el primer control llenas con la gestante la página del plan de parto y transporte de la Libreta Integral de Salud.",
+   "pregunta": "¿Qué es lo correcto respecto a la posición del parto?",
+   "opciones": [
+    "Decirle que solo se puede en posición acostada",
+    "Explicarle las opciones (de pie, sentada, en cuclillas, arrodillada, de lado o acostada) y respetar la que ella elija, así como su acompañante y su ropa según su cultura",
+    "No tocar el tema hasta el parto",
+    "Que lo decida el médico de turno en el hospital"
+   ],
+   "correcta": 1,
+   "explicacion": "El parto en libre posición con pertinencia intercultural es un derecho: se informan todas las opciones y se respeta su elección, aunque prefiera acostada. En el plan también van el acompañante, quién cuida la casa, el establecimiento más cercano y el transporte."
+  },
+  {
+   "tema": "Ganancia de peso",
+   "caso": "Gestante que inicia el embarazo con un IMC de 31.",
+   "pregunta": "¿Qué ganancia de peso total es la recomendada según la tabla de la guía?",
+   "opciones": [
+    "12 a 18 kg",
+    "10 a 13 kg",
+    "6 a 7 kg",
+    "No debe ganar peso"
+   ],
+   "correcta": 2,
+   "explicacion": "Según la tabla de la guía: IMC <20 → 12–18 kg; 20–24,9 → 10–13 kg; 25–29,9 → 7–10 kg; ≥30 → 6–7 kg. Se grafica en la curva de ganancia de peso de la Libreta Integral de Salud en cada control."
+  },
+  {
+   "tema": "CIE-10 y registro",
+   "caso": "Primigesta de 22 años, 10 semanas, sin factores de riesgo, en su control de captación.",
+   "pregunta": "¿Qué diagnóstico y cronología registras en el PRAS?",
+   "opciones": [
+    "Z34.0 Supervisión de primer embarazo normal, prevención, primera",
+    "Z34.8 Supervisión de otros embarazos normales, subsecuente",
+    "O26.9 Complicación del embarazo no especificada",
+    "Z32 Examen y prueba del embarazo, primera"
+   ],
+   "correcta": 0,
+   "explicacion": "En una primigesta de bajo riesgo: Z34.0 (prevención) con cronología 'primera' en la captación. Al ingresar el diagnóstico se abre la pestaña 'gestación actual' (FUM, FPP, peso, talla, grupo sanguíneo, plan de parto)."
+  },
+  {
+   "tema": "CIE-10 y registro",
+   "caso": "Gestante de 29 años, tercera gesta (dos partos normales), 14 semanas, sin factores de riesgo, en un control subsecuente.",
+   "pregunta": "¿Qué código corresponde?",
+   "opciones": [
+    "Z34.0 Supervisión de primer embarazo normal",
+    "Z34.8 Supervisión de otros embarazos normales",
+    "Z35.4 Supervisión de embarazo con gran multiparidad",
+    "Z39.2 Seguimiento posparto"
+   ],
+   "correcta": 1,
+   "explicacion": "Z34.0 es solo para la primigesta. La multigesta de bajo riesgo es Z34.8. La gran multiparidad (Z35.4) es de 5 hijos o más."
+  },
+  {
+   "tema": "CIE-10 y registro",
+   "caso": "Primigesta de 15 años, 10 semanas, que viene sola y cuenta que su pareja le grita y le prohíbe salir.",
+   "pregunta": "¿Qué registro y conducta son adecuados?",
+   "opciones": [
+    "Z34.0 y control de rutina",
+    "Z35.6 Supervisión de primigesta muy joven (alto riesgo), más el registro de la violencia; activar trabajo social y psicología, seguir la ruta de violencia y referir al segundo nivel",
+    "No registrar la violencia para no complicarse",
+    "Z33 Embarazo incidental"
+   ],
+   "correcta": 1,
+   "explicacion": "Menor de 16 años y violencia intrafamiliar son criterios de vulnerabilidad y referencia. Ya no es un embarazo de bajo riesgo: Z35.x (alto riesgo) en lugar de Z34.x, más el manejo psicosocial y legal."
+  },
+  {
+   "tema": "PRAS y paquete priorizado",
+   "caso": "En el centro de salud no hay sales de hierro ni ácido fólico este mes. Atiendes a una gestante en control.",
+   "pregunta": "¿Qué haces en el PRAS?",
+   "opciones": [
+    "No prescribirlos porque no hay stock",
+    "Prescribir igual las sales de hierro y el ácido fólico: es tu deber y cuenta para la prestación del paquete priorizado",
+    "Prescribir solo vitamina C",
+    "Escribirlo solo en la libreta"
+   ],
+   "correcta": 1,
+   "explicacion": "La prescripción de hierro con ácido fólico es parte del paquete priorizado (Ecuador Crece sin Desnutrición). Se prescribe siempre en el sistema, aunque la farmacia no tenga stock."
+  },
+  {
+   "tema": "PRAS y paquete priorizado",
+   "caso": "Terminaste el control prenatal en el PRAS, pero en el indicador del paquete priorizado la prestación no sale 'óptima'.",
+   "pregunta": "¿Qué es lo que suele faltar?",
+   "opciones": [
+    "Imprimir la receta",
+    "Plan de parto y emergencia marcado en 'Sí', hemoglobina registrada y guardada, VIH, VDRL y EMO solicitados, hierro y ácido fólico prescritos y la recomendación 'Gestante: alimentación variada para una adecuada ganancia de peso…' seleccionada (más lactancia materna)",
+    "Poner Z34.0 dos veces",
+    "Nada: se corrige solo al día siguiente"
+   ],
+   "correcta": 1,
+   "explicacion": "Para que la prestación salga óptima: plan de parto en 'Sí' (si no carga, marcar No y luego Sí), hemoglobina guardada en mediciones capilares, VIH/VDRL/bacteriuria registrados a tiempo, hierro + ácido fólico prescritos y la consejería de alimentación de la gestante seleccionada."
+  }
+ ]
+}

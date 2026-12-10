@@ -1,0 +1,270 @@
+{
+ "videos": [
+  "hmPpUKiTTTs"
+ ],
+ "titulo": "Embarazo II: Score MAMÁ y claves obstétricas",
+ "instrucciones": "Casos basados en la clase del Dr. Israel Espinoza y el protocolo MSP de Score MAMÁ y claves obstétricas.",
+ "fuente": "Clase Embarazo II: claves obstétricas · MSP Ecuador, Score MAMÁ y claves obstétricas (protocolo vigente)",
+ "preguntas": [
+  {
+   "tema": "Score MAMÁ",
+   "caso": "Puesto de salud, 11:00. Gestante de 34 semanas acude por cefalea. PA 166/98 mmHg, FC 88, FR 18, T 36,7 °C, SatO2 96 % al aire ambiente, alerta. Sin sonda vesical.",
+   "pregunta": "Según el Score MAMÁ, ¿cuál es la conducta correcta?",
+   "opciones": [
+    "Repetir el Score MAMÁ en 4 horas y dar cita si baja la presión",
+    "Aplicar el Score MAMÁ cada 30 minutos, activar la clave azul, estabilizar y referir con el formulario 053 acompañada por un profesional de salud",
+    "Entregar la hoja 053 para que acuda al hospital con un familiar",
+    "Aplicar el Score MAMÁ cada hora y observarla hasta el día siguiente"
+   ],
+   "correcta": 1,
+   "explicacion": "Una PAS ≥160 ya da 3 puntos en un solo parámetro: se actúa como puntaje ≥5 (Score cada 30 min, activar la clave, 053 y referencia SIEMPRE acompañada por un profesional de salud, activando la cadena de llamadas)."
+  },
+  {
+   "tema": "Score MAMÁ",
+   "caso": "Centro de salud tipo A que atiende de 08:00 a 16:00. A las 14:00 llega una gestante de 28 semanas con T 37,9 °C; el resto de signos vitales es normal y el Score MAMÁ da 1 punto.",
+   "pregunta": "¿Qué corresponde hacer?",
+   "opciones": [
+    "Darle paracetamol y cita en una semana",
+    "Activar la clave amarilla de inmediato",
+    "Repetir el Score cada 4 horas, buscar signos de alarma y bienestar fetal; como la revaluación caería fuera del horario de atención, referirla a una unidad con mayor capacidad resolutiva",
+    "No hacer nada: con 1 punto no se requiere seguimiento"
+   ],
+   "correcta": 2,
+   "explicacion": "Con puntaje 1 se aplica el Score cada 4 horas. Si revierte, se envía a casa con cita; pero si la revaluación debe hacerse fuera del horario del establecimiento, se refiere a una unidad de mayor capacidad resolutiva."
+  },
+  {
+   "tema": "Score MAMÁ",
+   "caso": "Puérpera de 1 día en tu centro de salud. El Score MAMÁ suma 3 puntos repartidos en varios parámetros (ninguno en 3).",
+   "pregunta": "¿Cada cuánto debes aplicar el Score MAMÁ?",
+   "opciones": [
+    "Cada hora, con diagnóstico presuntivo, activación de la clave que corresponda y referencia con 053",
+    "Cada 4 horas",
+    "Cada 30 minutos",
+    "Solo al alta"
+   ],
+   "correcta": 0,
+   "explicacion": "Puntaje 2–4: Score MAMÁ cada 60 minutos, evaluar signos vitales y de alarma, activar la clave correspondiente y elaborar la referencia (053). El Score se aplica en embarazo, parto y también en el puerperio."
+  },
+  {
+   "tema": "Equipo de respuesta",
+   "caso": "En un centro de salud tipo A se activa una clave obstétrica. Están presentes el médico rural, la enfermera rural y un auxiliar.",
+   "pregunta": "¿Quién puede ser el coordinador y dónde se ubica?",
+   "opciones": [
+    "La enfermera, a la cabeza de la paciente",
+    "El médico (u obstetra), a los pies de la paciente, organizando el equipo y dando las órdenes",
+    "El auxiliar, junto al teléfono",
+    "Cualquiera, siempre que tenga más años de servicio"
+   ],
+   "correcta": 1,
+   "explicacion": "El coordinador es médico u obstetra y se ubica a los pies. El asistente 1 (cabeza: vía aérea, signos vitales, O2) y el asistente 2 (kit, vías y medicamentos) pueden ser médico, obstetra o enfermera; el circulante también."
+  },
+  {
+   "tema": "Equipo de respuesta",
+   "caso": "Eres el asistente 2 en una clave roja. El coordinador te pide accesos venosos antes de referir.",
+   "pregunta": "¿Qué haces?",
+   "opciones": [
+    "Una sola vía con catéter 22G en el dorso de la mano",
+    "Dos vías: catéter 16G (gris) y 18G (verde), una en cada brazo; tomar muestras en tubos de tapa roja, lila y celeste",
+    "Esperar a que la ambulancia coloque las vías",
+    "Dos vías 24G en el mismo brazo"
+   ],
+   "correcta": 1,
+   "explicacion": "Se garantizan dos accesos de grueso calibre (16G gris y 18G verde), uno en cada brazo (izquierdo para medicación, derecho para fluidos) y se toman muestras en tapa roja, lila y celeste. No se refiere sin estabilizar."
+  },
+  {
+   "tema": "Clave roja",
+   "caso": "Puérpera de 40 minutos tras parto vaginal en tu centro de salud. Sangrado estimado 600 ml. PA 84/50, FC 118, somnolienta.",
+   "pregunta": "¿Se activa la clave roja?",
+   "opciones": [
+    "No, porque no ha perdido más de 1000 ml",
+    "Solo si llega a perder 1500 ml",
+    "Sí: la clave roja se activa ante inestabilidad hemodinámica, independientemente de la cantidad de sangrado",
+    "No, primero hay que pesar las compresas"
+   ],
+   "correcta": 2,
+   "explicacion": "La clave roja se activa si hay inestabilidad hemodinámica sin importar la cuantía, o si la pérdida es mayor a 1000 ml. Con 500–1000 ml y estabilidad: vigilancia estricta y tratar la causa."
+  },
+  {
+   "tema": "Clave roja",
+   "caso": "Puérpera con hemorragia posparto: FC 120 lpm y PA sistólica 80 mmHg.",
+   "pregunta": "¿Qué indica su índice de shock?",
+   "opciones": [
+    "0,7: normal",
+    "1,0: posible shock leve, vigilar",
+    "1,5: hemorragia severa",
+    "2,0: hemorragia masiva"
+   ],
+   "correcta": 2,
+   "explicacion": "Índice de shock = FC / PAS = 120/80 = 1,5. Normal 0,5–0,7; >0,9 sugiere shock; >1,4 hemorragia severa; >1,7 masiva."
+  },
+  {
+   "tema": "Clave roja",
+   "caso": "Clave roja activada hace 20 minutos por atonía uterina en una puérpera de 60 kg.",
+   "pregunta": "¿Cuál es la indicación correcta de ácido tranexámico?",
+   "opciones": [
+    "1 g en 100 ml de solución salina 0,9 % IV en 10 minutos, lo antes posible dentro de las 3 primeras horas; segunda dosis de 1 g a los 30 minutos si persiste el sangrado",
+    "500 mg VO cada 8 horas",
+    "1 g IV en bolo directo en 1 minuto, solo si ya pasaron 6 horas",
+    "No se usa en hemorragia posparto"
+   ],
+   "correcta": 0,
+   "explicacion": "Ácido tranexámico 1 g en 100 ml SS 0,9 % en 10 min, dentro de las 3 primeras horas, con opción a segunda dosis a los 30 min. Por cada 15 min de retraso baja alrededor de 10 % la sobrevida."
+  },
+  {
+   "tema": "Clave roja",
+   "caso": "Puérpera de 60 kg en clave roja con inestabilidad hemodinámica. Vas a iniciar la reposición de líquidos.",
+   "pregunta": "¿Qué esquema es el correcto?",
+   "opciones": [
+    "2 litros de dextrosa al 5 % a chorro",
+    "Lactato de Ringer (o SS 0,9 %) en bolos de 5 ml/kg (300 ml) hasta 3 dosis, tibios, sin pasar de 1500 ml en la primera hora y revalorando cada 15 minutos",
+    "Solo vía oral hasta que llegue la ambulancia",
+    "Coloides en dosis libre hasta normalizar la presión"
+   ],
+   "correcta": 1,
+   "explicacion": "Primera línea: Lactato de Ringer (o SS 0,9 %), bolos de 5 ml/kg hasta 3, calentados, máximo 1500 ml en la primera hora y 4000 ml en 24 h; revalorar cada 15 min en las dos primeras horas (índice de shock, llenado capilar, moteado)."
+  },
+  {
+   "tema": "Hemorragia posparto (4T)",
+   "caso": "Puérpera con preeclampsia, 30 minutos posparto, útero blando por encima del ombligo y sangrado activo. Ya iniciaste masaje uterino.",
+   "pregunta": "¿Qué uterotónico NO debes usar en esta paciente?",
+   "opciones": [
+    "Oxitocina",
+    "Misoprostol sublingual",
+    "Metilergonovina",
+    "Ninguno está contraindicado"
+   ],
+   "correcta": 2,
+   "explicacion": "Ante atonía: masaje uterino/compresión bimanual, oxitocina y misoprostol (lo disponible en primer nivel). La metilergonovina (0,2 mg IM) solo se usa en ausencia de preeclampsia o trastorno hipertensivo."
+  },
+  {
+   "tema": "Hemorragia posparto (4T)",
+   "caso": "Atiendes un parto en un centro de salud tipo B. Acaba de nacer el bebé.",
+   "pregunta": "¿Qué haces para prevenir la hemorragia posparto?",
+   "opciones": [
+    "Esperar 1 hora a que salga la placenta sola",
+    "Oxitocina 10 UI IM o IV en el tercer periodo, tracción controlada del cordón y masaje uterino; vigilar la cadena de frío de la oxitocina",
+    "Misoprostol solo si la paciente sangra más de 1 litro",
+    "Traccionar fuerte del cordón sin uterotónico"
+   ],
+   "correcta": 1,
+   "explicacion": "Manejo activo del tercer periodo: oxitocina 10 UI IM/IV (vaginal o cesárea), tracción controlada del cordón y masaje uterino. La oxitocina requiere cadena de frío; si no hay, alternativas como ergometrina (no en hipertensas) o misoprostol."
+  },
+  {
+   "tema": "Clave azul",
+   "caso": "Gestante de 36 semanas: PA 168/112 en dos tomas, cefalea y fosfenos. Clave azul activada.",
+   "pregunta": "¿Cuál es la conducta antihipertensiva correcta?",
+   "opciones": [
+    "No dar antihipertensivo hasta tener proteinuria",
+    "Iniciar antihipertensivo (por ejemplo, nifedipino 10 mg VO) porque la PA es ≥160 y/o ≥110; la meta es 140–150 / 90–100 mmHg, sin bajarla bruscamente",
+    "Enalapril 20 mg VO",
+    "Llevar la PA a 110/70 lo más rápido posible"
+   ],
+   "correcta": 1,
+   "explicacion": "Se inicia terapia antihipertensiva con PA ≥160 y/o ≥110 (nifedipino VO, labetalol IV o hidralazina IV). Objetivo: PAS 140–150 y PAD 90–100, respetando las dosis máximas."
+  },
+  {
+   "tema": "Clave azul",
+   "caso": "En el centro de salud no hay bomba de infusión. Tienes sulfato de magnesio al 20 % y equipo de venoclisis (macrogotero) para una gestante con preeclampsia con signos de gravedad.",
+   "pregunta": "¿Cómo preparas la dosis de impregnación de 4 g?",
+   "opciones": [
+    "20 ml de sulfato de magnesio al 20 % + 80 ml de SS 0,9 %, a 100 gotas por minuto (pasa en 20 minutos)",
+    "4 ampollas IM en cada glúteo",
+    "50 ml de sulfato de magnesio + 450 ml de SS a 17 gotas por minuto",
+    "10 ml en bolo IV directo"
+   ],
+   "correcta": 0,
+   "explicacion": "Impregnación en preeclampsia: 4 g = 20 ml de MgSO4 20 % + 80 ml SS, a 300 ml/h en bomba o 100 gotas/min en 20 min. El mantenimiento (1 g/h) es 50 ml + 450 ml a 50 ml/h o 17 gotas/min."
+  },
+  {
+   "tema": "Clave azul",
+   "caso": "Gestante de 35 semanas llega convulsionando a tu puesto de salud. Ya la lateralizaste, aspiraste secreciones y colocaste oxígeno.",
+   "pregunta": "¿Cuál es la impregnación de sulfato de magnesio en eclampsia?",
+   "opciones": [
+    "4 g: 20 ml al 20 % + 80 ml de SS",
+    "6 g: 30 ml de sulfato de magnesio al 20 % + 70 ml de SS, en 20 minutos; luego mantenimiento de 2 g/h",
+    "Diazepam 10 mg IV como primera opción y no dar magnesio",
+    "1 g IM"
+   ],
+   "correcta": 1,
+   "explicacion": "Eclampsia: impregnación de 6 g (30 ml al 20 % + 70 ml) en 20 min y mantenimiento de 2 g/h (100 ml + 400 ml a 50 ml/h o 17 gotas/min). Si recurre la convulsión: bolo adicional de 2 g; diazepam o midazolam solo si persiste tras el magnesio."
+  },
+  {
+   "tema": "Clave azul",
+   "caso": "Paciente con sulfato de magnesio en mantenimiento. A las 4 horas: reflejos rotulianos ausentes, FR 10 por minuto y diuresis escasa.",
+   "pregunta": "¿Qué haces?",
+   "opciones": [
+    "Aumentar la infusión a 3 g/h",
+    "Suspender la infusión de sulfato de magnesio y administrar gluconato de calcio al 10 % IV lento",
+    "Dar furosemida y continuar igual",
+    "Cambiar a diazepam"
+   ],
+   "correcta": 1,
+   "explicacion": "Signos de toxicidad por magnesio: hiporreflexia o arreflexia, oliguria y depresión respiratoria. Primero se suspende la infusión y luego se administra gluconato de calcio al 10 % IV lento."
+  },
+  {
+   "tema": "Clave amarilla",
+   "caso": "Puérpera de 4 días en centro de salud tipo B: T 39,3 °C, FC 124, PA 86/50, loquios fétidos. Se activa la clave amarilla.",
+   "pregunta": "¿Cuál es la conducta antibiótica correcta?",
+   "opciones": [
+    "Esperar el resultado del urocultivo antes de dar antibiótico",
+    "Antibiótico de amplio espectro en la primera hora (por ejemplo, ampicilina/sulbactam 3 g IV o ceftriaxona), sin que la toma de cultivos retrase su administración",
+    "Amoxicilina 500 mg VO y cita en 48 horas",
+    "Solo antipiréticos y líquidos"
+   ],
+   "correcta": 1,
+   "explicacion": "En sepsis o shock séptico materno, el antibiótico de amplio espectro va en la primera hora, sin esperar cultivos. En primer nivel: ampicilina/sulbactam o ceftriaxona; si hay alergia: clindamicina + gentamicina."
+  },
+  {
+   "tema": "Clave amarilla",
+   "caso": "En la misma puérpera, tras la reposición adecuada de líquidos, la presión arterial media sigue en 58 mmHg.",
+   "pregunta": "¿Cuál es el vasopresor de primera opción?",
+   "opciones": [
+    "Dopamina",
+    "Norepinefrina",
+    "Dobutamina",
+    "Hidrocortisona"
+   ],
+   "correcta": 1,
+   "explicacion": "Si la PAM sigue por debajo de 65 tras una reposición adecuada: norepinefrina como primera opción; epinefrina como segunda. La dobutamina se reserva para disfunción miocárdica y la hidrocortisona si no hay respuesta a los vasopresores."
+  },
+  {
+   "tema": "CIE-10 y registro",
+   "caso": "Atendiste en el puesto de salud a una gestante de 35 semanas que convulsionó en su domicilio; la estabilizaste y la referiste con el 053.",
+   "pregunta": "¿Qué código CIE-10 registras como diagnóstico principal en el PRAS?",
+   "opciones": [
+    "O14.1 Preeclampsia severa",
+    "O15.0 Eclampsia en el embarazo",
+    "O15.2 Eclampsia en el puerperio",
+    "O13 Hipertensión gestacional sin proteinuria significativa"
+   ],
+   "correcta": 1,
+   "explicacion": "Convulsión en una gestante con trastorno hipertensivo = eclampsia; como ocurrió durante el embarazo, el código es O15.0. O15.1 es durante el trabajo de parto y O15.2 en el puerperio."
+  },
+  {
+   "tema": "CIE-10 y registro",
+   "caso": "Puérpera inmediata (placenta ya expulsada completa) con hemorragia por atonía uterina, manejada con clave roja y referida.",
+   "pregunta": "¿Qué código CIE-10 corresponde?",
+   "opciones": [
+    "O72.0 Hemorragia del tercer periodo del parto",
+    "O72.1 Otras hemorragias postparto inmediatas",
+    "O72.2 Hemorragia postparto secundaria o tardía",
+    "O45.9 Desprendimiento prematuro de placenta"
+   ],
+   "correcta": 1,
+   "explicacion": "O72.1 incluye la hemorragia posparto inmediata (primeras 24 h) por atonía tras la expulsión de la placenta. O72.0 es con placenta retenida o adherida (tercer periodo) y O72.2 es la tardía (después de 24 h)."
+  },
+  {
+   "tema": "Prevención en el control prenatal",
+   "caso": "Primigesta de 13 semanas con hipertensión crónica en su primer control prenatal.",
+   "pregunta": "¿Qué indicas para prevenir la preeclampsia?",
+   "opciones": [
+    "Ácido acetilsalicílico 150 mg cada noche desde ahora (entre las 11 y 16 semanas) hasta las 36 semanas, más calcio 1,5 g al día",
+    "Ácido acetilsalicílico 500 mg cada 8 horas",
+    "Calcio solo a partir de las 36 semanas",
+    "Reposo absoluto"
+   ],
+   "correcta": 0,
+   "explicacion": "Prevención: ácido acetilsalicílico 150 mg en la noche, iniciado entre las semanas 11 y 16 y mantenido hasta las 36; calcio 1,5 g diarios; y actividad física moderada (unos 140 min/semana)."
+  }
+ ]
+}

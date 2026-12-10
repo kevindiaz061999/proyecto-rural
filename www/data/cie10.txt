@@ -6482,12 +6482,13 @@ O13	Hipertension gestacional [inducida por el embarazo] sin proteinuria signific
 O14	Hipertens gestacional [inducida por el embarazo] con proteinuria significativa
 O140	Preeclampsia moderada
 O141	Preeclampsia severa
+O142	Sindrome HELLP
 O149	Preeclampsia, no especificada
 O15	Eclampsia
-O150	Preeclampsia en el embarazo
-O151	Preeclampsia durante el trabajo de parto
-O152	Preeclampsia en el puerperio
-O159	Preeclampsia, en periodo no especificado
+O150	Eclampsia en el embarazo
+O151	Eclampsia durante el trabajo de parto
+O152	Eclampsia en el puerperio
+O159	Eclampsia, en periodo no especificado
 O16	Hipertension materna no especificada
 O20	Hemorragia precoz del embarazo
 O200	Amenaza de aborto
@@ -9395,16 +9396,16 @@ T412	Envenenamiento por anestesicos y gases terapeuticos: otros anestesicos gene
 T413	Envenenamiento por anestesicos y gases terapeuticos: anestesicos locales
 T414	Envenenamiento por anestesicos y gases terapeuticos: anestesicos, no especificados
 T415	Envenenamiento por anestesicos y gases terapeuticos: gases terapeuticos
-T42	Envenenamiento por antiepilepticos, hipnotico
-T420	Envenenamiento por antiepilepticos, hipnoticos
-T421	Envenenamiento por antiepilepticos, hipnoticos
-T422	Envenenamiento por antiepilepticos, hipnoticos
-T423	Envenenamiento por antiepilepticos, hipnoticos
-T424	Envenenamiento por antiepilepticos, hipnoticos
-T425	Envenenamiento por antiepilepticos, hipnoticos
-T426	Envenenamiento por antiepilepticos, hipnoticos
-T427	Envenenamiento por antiepilepticos, hipnoticos
-T428	Envenenamiento por antiepilepticos, hipnoticos
+T42	Envenenamiento por antiepilepticos, hipnoticos-sedantes y drogas antiparkinsonianas
+T420	Envenenamiento por derivados de la hidantoina
+T421	Envenenamiento por iminostilbenos (carbamazepina)
+T422	Envenenamiento por succinimidas y oxazolidinadionas
+T423	Envenenamiento por barbituricos
+T424	Envenenamiento por benzodiazepinas
+T425	Envenenamiento por antiepilepticos mixtos, no clasificados en otra parte
+T426	Envenenamiento por otros antiepilepticos y drogas sedantes-hipnoticas
+T427	Envenenamiento por antiepilepticos y drogas sedantes-hipnoticas, no especificados
+T428	Envenenamiento por drogas antiparkinsonianas y otros depresores centrales del tono muscular
 T43	Envenenamiento por psicotropicos no clasificados en otra parte
 T430	Envenenamiento por psicotropicos, no clasificados en otra parte: antidepresivos triciclicos y tetraciclicos
 T431	Envenenamiento por psicotropicos, no clasificados en otra parte: antidepresivos inhibidores de la monoaminoxidasa
@@ -13669,10 +13670,10 @@ Z268	Necesidad de inmunizacion contra otras enfermedades infecciosas unicas espe
 Z269	Necesidad de inmunizacion contra enfermedad infecciosa no especificadas
 Z27	Necesidad de inmunizacion contra combinacion de enfermedades infecciosas
 Z270	Necesidad de inmunizacion contra el colera y la tifoidea
-Z271	Necesidad de inmunizacion contra difteria
-Z272	Necesidad de inmunizacion contra difteria
-Z273	Necesidad de inmunizacion contra difteria
-Z274	Necesidad de inmunizacion contra sarampion
+Z271	Necesidad de inmunizacion contra difteria-tetanos-tos ferina combinados [DPT]
+Z272	Necesidad de inmunizacion contra difteria-tetanos-tos ferina con tifoidea-paratifoidea [DPT + TAB]
+Z273	Necesidad de inmunizacion contra difteria-tetanos-tos ferina con poliomielitis [DPT + polio]
+Z274	Necesidad de inmunizacion contra sarampion-parotiditis-rubeola [SPR]
 Z278	Necesidad de inmunizacion contra otras combinaciones de enfermedades infecciosas
 Z279	Necesidad de inmunizacion contra combinaciones no especificadas de enfermedades infecciosas
 Z28	Inmunizacion no realizada
