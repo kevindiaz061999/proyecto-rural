@@ -2,7 +2,8 @@
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function toast(msg, tipo = 'ok') {
-  const t = document.getElementById('toast');
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.textContent = msg; t.className = 'show ' + tipo;
   clearTimeout(t._t); t._t = setTimeout(() => { t.className = ''; }, 2800);
 }

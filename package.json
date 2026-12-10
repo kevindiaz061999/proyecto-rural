@@ -1,6 +1,6 @@
 {
   "name": "rural360-meducators",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "description": "Rural360 Meducators: app del año rural para Medicina, Enfermería y Odontología",
   "scripts": {

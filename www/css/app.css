@@ -926,3 +926,15 @@ span.pago-estado.rechazado { background: #FDECEC; border-color: #F3B9B9; color: 
 .frases-lista li { display: flex; gap: .5rem; align-items: baseline; padding: .35rem 0; border-bottom: 1px solid #E2E8F0; font-size: .88rem; }
 .frases-lista code { flex: none; color: #B85A00; font-weight: 700; }
 .frases-lista span { flex: 1; }
+
+/* Plantilla + dictado */
+.voz-plantilla { border: 1.5px dashed var(--naranja, #F58220); background: #FFF8F1; }
+.voz-plantilla h2 { margin: 0 0 .25rem; }
+.voz-plantilla textarea { width: 100%; }
+textarea.dictada { border-color: #F58220; box-shadow: 0 0 0 2px rgba(245,130,32,.18); }
+.vp-marca { color: #A04F00; margin: 0 0 .3rem; }
+.pend-barra { position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  background: #0B1C30; color: #fff; border-radius: 14px; padding: .55rem .6rem .55rem .9rem; margin: .8rem 0; box-shadow: 0 6px 18px rgba(11,28,48,.25); font-size: .92rem; }
+.pend-barra .btn { white-space: nowrap; }
+.lista-plantillas { display: grid; gap: .4rem; max-height: 55vh; overflow: auto; margin: .6rem 0; }
+.btn-bloque { width: 100%; text-align: left; }

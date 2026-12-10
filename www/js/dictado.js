@@ -249,6 +249,7 @@ const VITALES = [
   ['SatO2', /(?:saturaci[oó]n(?: de ox[ií]geno)?|sat\s*o2|sato2)\s*(?:de|es|en)?\s*:?\s*(\d{2,3})\s*(?:%|por ciento)?/i, (m) => `${m[1]} %`],
   ['Peso', /(?:peso)\s*(?:de|es|en)?\s*:?\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:kg|kilos|kilogramos)?/i, (m) => `${m[1].replace(',', '.')} kg`],
   ['Talla', /(?:talla|estatura|longitud)\s*(?:de|es|en)?\s*:?\s*(\d(?:[.,]\d{1,2})|\d{2,3}(?:[.,]\d)?)\s*(?:cm|cent[ií]metros|m|metros)?/i, (m) => { const v = Number(m[1].replace(',', '.')); return `${v < 3 ? Math.round(v * 100) : v} cm`; }],
+  ['PC', /(?:per[ií]metro cef[aá]lico|\bpc\b)\s*(?:de|es|en)?\s*:?\s*(\d{2}(?:[.,]\d)?)\s*(?:cm|cent[ií]metros)?/i, (m) => `${m[1].replace(',', '.')} cm`],
   ['Glucemia', /(?:glucemia|glicemia|glucosa)(?: capilar)?\s*(?:de|es|en)?\s*:?\s*(\d{2,3})\s*(?:mg\/dl|miligramos)?/i, (m) => `${m[1]} mg/dL`],
 ];
 
@@ -262,7 +263,7 @@ export function ordenarNota(texto, carrera = 'medicina') {
     while ((m = g.exec(t))) ult = m;
     if (ult) { vitales.push([k, f(ult)]); t = t.replace(ult[0], ' '); }
   }
-  t = t.replace(/(signos vitales|constantes vitales)\s*:?\s*/gi, ' ').replace(/[ ,;]+([.\n])/g, '$1').replace(/ {2,}/g, ' ');
+  t = t.replace(/(signos vitales|constantes vitales)\s*:?\s*/gi, ' ').replace(/[ ,;]+([.\n])/g, '$1').replace(/\.(?:\s*\.)+/g, '.').replace(/ {2,}/g, ' ');
   // cortar por palabras clave (la primera aparición de cada sección)
   const n = sinTildes(t); const cortes = [];
   for (const [k, , claves] of defs) {
@@ -288,22 +289,42 @@ export function ordenarNota(texto, carrera = 'medicina') {
   for (const k in sec) if (sec[k] === '.') sec[k] = '';
   // IMC si hay peso y talla
   const peso = Number(vitales.find((v) => v[0] === 'Peso')?.[1].split(' ')[0]), talla = Number(vitales.find((v) => v[0] === 'Talla')?.[1].split(' ')[0]);
-  if (peso && talla > 100) vitales.push(['IMC', `${(peso / (talla / 100) ** 2).toFixed(1)} kg/m²`]);
+  if (peso && talla > 40) vitales.push(['IMC', `${(peso / (talla / 100) ** 2).toFixed(1)} kg/m²`]);
   const dxK = defs.find(([k]) => k === 'dx')?.[0];   // enfermería: el diagnóstico enfermero (NANDA) no lleva CIE-10
   return { defs, sec, vitales, dx: dxK ? sec[dxK] : '' };
 }
 
 // Frases del diagnóstico → sugerencias del CIE-10 local
+// Cómo se dicen en consulta los diagnósticos más comunes del primer nivel → código CIE-10 (OMS)
+const COMUNES = [
+  [/faringoamigdalitis|amigdalitis/, 'J039'], [/faringitis/, 'J029'], [/rinofaringitis|resfriado|catarro comun|gripe comun/, 'J00'],
+  [/hipertension arterial|\bhta\b|hipertension esencial/, 'I10'], [/diabetes (mellitus )?tipo 2|\bdm2\b|diabetes mellitus no insulino/, 'E119'],
+  [/diarrea aguda|enfermedad diarreica|\beda\b|gastroenteritis/, 'A09'], [/infeccion (de vias |del tracto )?urinari|\bivu\b/, 'N390'],
+  [/parasitosis/, 'B829'], [/gastritis aguda/, 'K291'], [/gastritis/, 'K297'], [/dispepsia/, 'K30'], [/lumbalgia|lumbago/, 'M545'], [/cefalea/, 'R51'],
+  [/conjuntivitis/, 'H109'], [/otitis media/, 'H669'], [/neumonia/, 'J189'], [/bronquitis aguda/, 'J209'], [/anemia/, 'D649'],
+  [/dermatitis/, 'L309'], [/vaginosis|vaginitis/, 'N760'], [/infeccion respiratoria alta|\bira\b/, 'J069'],
+];
 export async function sugerirCie(dx) {
-  const frases = sinTildes(dx).replace(/\.$/, '').split(/[,;.]|\s+y\s+|\s+mas\s+/).map((s) => s.replace(/\b(de|del|la|el|los|las|con|sin|por|leve|moderada?|severa?|aguda?|cronica?|probable|descartar)\b/g, ' ').trim()).filter((s) => s.length > 3);
+  const base = sinTildes(dx).replace(/\.$/, '');
+  const frases = base.split(/[,;.]|\s+y\s+|\s+mas\s+/).filter((s) => s.trim().length > 3);
   const out = [];
+  const agregar = (x) => { if (x && !out.some((o) => o.c === x.c)) out.push(x); };
   for (const f of frases.slice(0, 5)) {
-    let r = await buscarCie(f, 3);
-    if (!r.length) { const ps = f.split(/\s+/).filter((p) => p.length > 4); if (ps.length) r = await buscarCie(ps.sort((a, b) => b.length - a.length)[0], 3); }
-    for (let x of r.filter((y) => /^[A-Z]\d{2}/.test(y.c))) {
+    const comun = COMUNES.find(([re]) => re.test(f));
+    if (comun) { agregar((await buscarCie(comun[1], 1))[0]); }
+    const limpia = f.replace(/\b(de|del|la|el|los|las|con|sin|por|leve|moderada?|severa?|aguda?|cronica?|probable|descartar)\b/g, ' ').trim();
+    let r = await buscarCie(limpia, 15);
+    if (!r.length) { const ps = limpia.split(/\s+/).filter((p) => p.length > 4); if (ps.length) r = await buscarCie(ps.sort((a, b) => b.length - a.length)[0], 15); }
+    // el que menos palabras agrega a lo que dijiste (evita "herpética", "en el embarazo"… si no lo dijiste)
+    const dichas = new Set(f.split(/\s+/));
+    const extra = (x) => sinTildes(x.d).split(/[^a-z]+/).filter((w) => w.length > 3 && !dichas.has(w)).length;
+    // perinatales (P) y del embarazo (O) solo si lo dijiste
+    const perinatal = /recien nacido|neonat|perinatal/.test(base), obst = /embaraz|gestante|gestacion|puerper|parto|obstetr/.test(base);
+    r = r.filter((y) => /^[A-Z]\d{2}/.test(y.c) && (perinatal || y.c[0] !== 'P') && (obst || y.c[0] !== 'O')).sort((a, b) => extra(a) - extra(b) || a.c.length - b.c.length).slice(0, 3);
+    for (let x of r) {
       // el PRAS pide 4 caracteres: J03 → J03.9 "no especificada" si existe
       if (x.c.length === 3) { const sub = (await buscarCie(x.c, 30)).filter((y) => y.c.length === 4); x = sub.find((y) => y.c.endsWith('9')) || sub[0] || x; }
-      if (!out.some((o) => o.c === x.c)) out.push(x);
+      agregar(x);
     }
   }
   return out.slice(0, 9);
@@ -339,7 +360,7 @@ export async function vistaNotaVoz(root, ctx, params) {
     <div><b id="voz-est">Toca el micrófono y habla</b><p class="muted peq" id="voz-parcial">Di el nombre de cada parte: ${car === 'enfermeria' ? 'subjetivo, objetivo, análisis, planificación, intervenciones, evaluación' : car === 'odontologia' ? 'motivo de consulta, examen bucal, diagnóstico, procedimiento realizado, indicaciones' : 'motivo de consulta, enfermedad actual, signos vitales, examen físico, diagnóstico, plan'}.</p></div>
   </div>
   <label class="form">Lo que dictaste (puedes corregirlo o escribir)<textarea id="txt" rows="9" data-sin-dictado placeholder="${esc(EJEMPLO[car] || EJEMPLO.medicina)}">${esc(borrador)}</textarea></label>
-  <div class="botones"><button class="btn btn-cta" id="ordenar">✨ Ordenar nota</button><button class="btn btn-borde" id="limpiar">Borrar</button><button class="btn btn-borde" id="ayuda">❓ Sin internet</button></div>
+  <div class="botones"><button class="btn btn-cta" id="ordenar">✨ Ordenar nota</button>${car === 'medicina' ? '<button class="btn btn-borde" id="a-plantilla">📝 Llenar una plantilla</button>' : ''}<button class="btn btn-borde" id="limpiar">Borrar</button><button class="btn btn-borde" id="ayuda">❓ Sin internet</button></div>
   <div id="res"></div>
   <details class="card" id="frases"><summary><b>⚡ Frases rápidas</b> <small class="muted">escribe /clave y un espacio</small></summary><div id="frases-c"></div></details>`;
 
@@ -365,6 +386,21 @@ export async function vistaNotaVoz(root, ctx, params) {
       mic.classList.add('on');
     } catch (e) { parar(); ayudaDictado(e.message); }
   };
+
+  // Lo dictado llena una plantilla del curso: lo que no dijiste queda como en la plantilla
+  root.querySelector('#a-plantilla')?.addEventListener('click', async () => {
+    if (ctrl) { await ctrl.detener(); parar(); }
+    if (!ta.value.trim()) return toast('Dicta o escribe la nota primero', 'error');
+    const { PLANTILLAS } = await import('./contenido.js');
+    modal(`<h2>📝 ¿Qué plantilla llenar?</h2><p class="muted peq">Lo que dictaste reemplaza solo lo que nombraste; el resto queda como en la plantilla.</p>
+      <div class="lista-plantillas">${PLANTILLAS.map((x) => `<button class="btn btn-borde btn-bloque" data-pl="${x.id}">${esc(x.nombre)}</button>`).join('')}</div>
+      <button class="btn-link" data-cerrar>Cancelar</button>`, {
+      onMount: (m, cerrar) => m.querySelectorAll('[data-pl]').forEach((b) => b.onclick = async () => {
+        await kv.set('plantillaVoz:desdeNota', ta.value);
+        cerrar(); ctx.navegar(`#/plantilla?id=${b.dataset.pl}&voz=1${pid ? '&paciente=' + pid : ''}`);
+      }),
+    });
+  });
 
   root.querySelector('#ordenar').onclick = async () => {
     if (ctrl) { await ctrl.detener(); parar(); }

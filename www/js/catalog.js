@@ -43,7 +43,7 @@ export const CATEGORIAS = [
     { id: 'f053', nombre: 'Referencia (053)', desc: 'Datos completos para la referencia', estado: 'listo', ruta: '#/doc?t=referencia' },
     { id: 'f010', nombre: 'Pedido de exámenes', desc: 'Con perfiles: prenatal, ECNT, TB, febril', estado: 'listo', ruta: '#/doc?t=examenes', carreras: [M, O] },
     { id: 'nota-voz', nombre: 'Nota rápida por voz', desc: 'Dicta la atención y se ordena sola para el PRAS', estado: 'listo', ruta: '#/nota-voz' },
-    { id: 'plantillas', nombre: 'Plantillas de historia clínica', desc: '19 plantillas del curso, se llenan con los datos del paciente', estado: 'listo', ruta: '#/plantillas', carreras: [M] },
+    { id: 'plantillas', nombre: 'Plantillas de historia clínica', desc: '19 plantillas del curso: dicta solo lo que cambia y se llenan solas, por pestaña del PRAS', estado: 'listo', ruta: '#/plantillas', carreras: [M] },
     { id: 'informes', nombre: 'Informes del rural', desc: 'Mensual, trimestral y final', estado: 'listo', ruta: '#/informes' },
     { id: 'tramites', nombre: 'Trámites', desc: 'Oficios, permisos, vacaciones', estado: 'listo', ruta: '#/tramites' },
     { id: 'matrices', nombre: 'Matrices de seguimiento', desc: 'Excel por grupo', estado: 'listo', ruta: '#/matrices' },

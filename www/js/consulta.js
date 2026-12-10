@@ -6,6 +6,8 @@ import * as C from './clinica.js';
 import { PLANTILLAS, CHECK_PED, CHECK_PED_ROJO, CHECK_PED_MINI, CHECK_PRENATAL } from './contenido.js';
 import { ETNIAS, DISPENSARIAL, GRUPOS } from './views.js';
 import { elegirCie } from './cie10.js';
+import { llenarConDictado, pendientes } from './plantilla-voz.js';
+import { sugerirCie } from './dictado.js';
 
 const nombreP = (p) => p ? `${p.nombres || ''} ${p.apellidos || ''}`.trim() : '';
 const vacio = (icono, texto, accion = '') => `<div class="vacio"><div class="vacio-ico">${icono}</div><p>${texto}</p>${accion}</div>`;
@@ -83,14 +85,28 @@ export async function vistaPlantilla(root, ctx, params) {
   const p = pid ? await obtener('pacientes', pid) : null;
   const regs = p ? (await listar('registros')).filter((r) => r.paciente_id === p.id) : [];
   registrarUso('plantilla:' + pl.id);
-  const secs = pl.secciones.map((s) => ({ ...s, texto: rellenar(s.texto, p, regs) }));
+  const base = pl.secciones.map((s) => ({ ...s, texto: rellenar(s.texto, p, regs) }));
+  const secs = base.map((s) => ({ ...s }));
+  const claveVoz = 'plantillaVoz:' + pl.id + ':' + (pid || 'libre');
+  const llegaDeNota = params.get('voz') === '1' ? await kv.get('plantillaVoz:desdeNota') : '';
+  if (llegaDeNota) await kv.set('plantillaVoz:desdeNota', '');
+  const dictadoPrevio = llegaDeNota || (await kv.get(claveVoz)) || '';
   root.innerHTML = `
   <a href="#/plantillas${pid ? '?paciente=' + pid : ''}" class="volver">← Plantillas</a>
   <h1>${esc(pl.nombre)}</h1>
   <label class="form">Paciente<select id="pac"><option value="">Sin paciente (solo copiar)</option>${pacientes.map((x) => `<option value="${x.id}" ${x.id === pid ? 'selected' : ''}>${esc(nombreP(x))}${x.fecha_nac ? ' · ' + esc(edad(x.fecha_nac)) : ''}</option>`).join('')}</select></label>
   ${pl.tips.map((t) => `<div class="card alerta"><p class="peq">💡 ${esc(t)}</p></div>`).join('')}
+  <section class="card voz-plantilla">
+    <h2 class="peq">🎙️ Dicta solo lo que cambia</h2>
+    <p class="muted peq">Toca el micrófono y di, por ejemplo: <i>“motivo de consulta… signos vitales presión 110 sobre 70… examen físico abdomen doloroso en epigastrio… diagnóstico… plan…”</i>. Lo que no digas se queda como en la plantilla.</p>
+    <textarea id="vp-txt" rows="3" placeholder="Dicta o escribe aquí…">${esc(dictadoPrevio)}</textarea>
+    <div class="botones"><button class="btn btn-cta" id="vp-llenar">✨ Llenar plantilla</button><button class="btn btn-borde" id="vp-deshacer" hidden>↩ Volver a la plantilla</button></div>
+    <div id="vp-res"></div>
+  </section>
   ${secs.map((s, i) => `<section class="bloque plantilla-sec"><div class="bloque-tit"><h2 class="peq">${esc(s.titulo)}</h2><button class="btn btn-sm btn-borde" data-copiar="${i}">📋 Copiar</button></div>
+    <p class="vp-marca peq" data-marca="${i}" hidden></p>
     <textarea data-sec="${i}" rows="${Math.min(14, Math.max(3, Math.ceil(s.texto.length / 42)))}">${esc(s.texto)}</textarea></section>`).join('')}
+  <div class="pend-barra" id="pend" hidden><span id="pend-n"></span><button type="button" class="btn btn-sm" id="pend-sig">➡️ Ir al siguiente</button></div>
   <section class="bloque"><h2 class="peq">CIE-10</h2><div class="cie-chips">
     ${pl.cie10.map((c) => `<label class="cie-chip"><input type="checkbox" value="${esc(c.codigo)}" ${pl.cie10.length === 1 || c === pl.cie10[0] ? 'checked' : ''}><span><b>${esc(c.codigo)}</b> ${esc(c.desc)}</span></label>`).join('')}
     </div><button type="button" class="btn btn-sm btn-borde" id="cie-buscar" style="margin-top:.5rem">🔎 Buscar otro diagnóstico CIE-10</button>
@@ -109,19 +125,78 @@ export async function vistaPlantilla(root, ctx, params) {
   root.querySelector('#pac').onchange = (e) => ctx.navegar(`#/plantilla?id=${pl.id}${e.target.value ? '&paciente=' + e.target.value : ''}`, true);
   const texto = (i) => root.querySelector(`[data-sec="${i}"]`).value;
   root.querySelectorAll('[data-copiar]').forEach((b) => b.onclick = () => copiar(texto(b.dataset.copiar)));
+
+  // ── Pendientes ("XX", "REFIERE/NIEGA", "(DETALLAR …)") ──
+  const areas = () => [...root.querySelectorAll('[data-sec]')];
+  const contarPend = () => {
+    const n = areas().reduce((a, ta) => a + pendientes(ta.value).length, 0);
+    root.querySelector('#pend').hidden = !n;
+    root.querySelector('#pend-n').textContent = n === 1 ? 'Queda 1 dato por completar' : `Quedan ${n} datos por completar`;
+  };
+  let cursor = { a: 0, i: 0 };
+  root.querySelector('#pend-sig').onclick = () => {
+    const tas = areas();
+    for (let paso = 0; paso <= tas.length; paso++) {
+      const ai = (cursor.a + paso) % tas.length, ta = tas[ai];
+      const desde = paso === 0 ? cursor.i : 0;
+      const x = pendientes(ta.value).find((m) => m.i >= desde);
+      if (x) {
+        ta.focus({ preventScroll: true }); ta.setSelectionRange(x.i, x.i + x.largo);
+        ta.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        cursor = { a: ai, i: x.i + 1 }; return;
+      }
+    }
+    cursor = { a: 0, i: 0 };
+  };
+  areas().forEach((ta) => ta.addEventListener('input', contarPend));
+  contarPend();
+
+  // ── Dictado → plantilla ──
+  const vpTxt = root.querySelector('#vp-txt'), vpRes = root.querySelector('#vp-res'), deshacer = root.querySelector('#vp-deshacer');
+  vpTxt.addEventListener('input', () => kv.set(claveVoz, vpTxt.value));
+  const pintarSecs = (lista, cambios = []) => {
+    lista.forEach((s, i) => {
+      const ta = root.querySelector(`[data-sec="${i}"]`);
+      ta.value = s.texto; ta.rows = Math.min(14, Math.max(3, Math.ceil(s.texto.length / 42)));
+      const c = cambios.find((x) => x.titulo === s.titulo), m = root.querySelector(`[data-marca="${i}"]`);
+      ta.classList.toggle('dictada', !!c); m.hidden = !c; m.textContent = c ? '🎙️ Con tu dictado: ' + c.que : '';
+    });
+    cursor = { a: 0, i: 0 }; contarPend();
+  };
+  const llenar = async () => {
+    if (!vpTxt.value.trim()) return toast('Dicta o escribe primero lo que cambia', 'error');
+    const r = llenarConDictado(base, vpTxt.value);
+    pintarSecs(r.secciones, r.cambios);
+    deshacer.hidden = false;
+    const sug = r.dx ? await sugerirCie(r.dx) : [];
+    const chips = root.querySelector('.cie-chips');
+    // con un diagnóstico dictado, el "examen médico general" (Z00–Z02) ya no corresponde: se desmarca
+    if (sug.length) chips.querySelectorAll('input:checked').forEach((c) => { if (/^Z0[0-2]/.test(c.value)) c.checked = false; });
+    sug.forEach((x, i) => { if (!chips.querySelector(`input[value="${x.c}"]`)) chips.insertAdjacentHTML('beforeend', `<label class="cie-chip sugerido"><input type="checkbox" value="${esc(x.c)}" ${i === 0 ? 'checked' : ''}><span><b>${esc(x.c)}</b> ${esc(x.d)} <small>(por tu dictado)</small></span></label>`); });
+    vpRes.innerHTML = `
+      ${r.cambios.length ? `<p class="peq">✅ Llené: ${r.cambios.map((c) => `<b>${esc(c.titulo)}</b> (${esc(c.que)})`).join(' · ')}.</p>` : '<p class="peq">No reconocí partes de la nota. Di “motivo de consulta”, “signos vitales”, “examen físico”, “diagnóstico” o “plan”.</p>'}
+      ${r.avisos.length ? `<div class="card alerta"><p class="peq">⚠️ Revisa: la plantilla dice ${r.avisos.map((a) => a.frases.map((f) => `“${esc(f.toLowerCase())}”`).join(', ') + ` en <b>${esc(a.titulo)}</b>`).join('; ')}. Cámbialo si no coincide con lo que encontraste.</p></div>` : ''}
+      ${sug.length ? '<p class="muted peq">Te agregué CIE-10 sugeridos por tu diagnóstico: revísalos abajo.</p>' : ''}`;
+    toast('Plantilla llenada con tu dictado');
+  };
+  root.querySelector('#vp-llenar').onclick = llenar;
+  deshacer.onclick = () => { pintarSecs(base); vpRes.innerHTML = ''; deshacer.hidden = true; root.querySelectorAll('.cie-chip.sugerido').forEach((c) => c.remove()); };
+  if (llegaDeNota) llenar();
   const cies = () => [...root.querySelectorAll('.cie-chip input:checked')].map((c) => c.value)
     .concat(root.querySelector('#cie-otros').value.split(/[,;\s]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^[A-Z]\d{2,3}[A-Z0-9]?$/.test(x)));
-  root.querySelector('#todo').onclick = () => copiar(secs.map((s, i) => `${s.titulo.toUpperCase()}:\n${texto(i)}`).join('\n\n') + (cies().length ? `\n\nCIE-10: ${cies().join(', ')}` : ''));
+  const notaCompleta = () => secs.map((s, i) => `${s.titulo.toUpperCase()}:\n${texto(i)}`).join('\n\n') + (cies().length ? `\n\nCIE-10: ${cies().join(', ')}` : '');
+  root.querySelector('#todo').onclick = () => copiar(notaCompleta());
   root.querySelector('#guardar')?.addEventListener('click', async () => {
     const cie10 = cies();
     if (!cie10.length) return toast('Marca al menos un CIE-10', 'error');
-    await guardar('registros', { paciente_id: p.id, tipo: 'consulta', fecha: hoyISO(), datos: { plantilla: pl.nombre, plantilla_id: pl.id, cie10 } });
+    await guardar('registros', { paciente_id: p.id, tipo: 'consulta', fecha: hoyISO(), datos: { plantilla: pl.nombre, plantilla_id: pl.id, cie10, nota: notaCompleta(), ...(vpTxt.value.trim() ? { origen: 'voz' } : {}) } });
     // Si la plantilla corresponde a un control, también cuenta para el seguimiento
     const extra = { 'control-prenatal': 'control_prenatal', captacion: 'control_prenatal', puerperio: 'control_posparto', 'nino-sano': 'control_nino', 'recien-nacido': 'control_nino', lactante: 'control_nino' }[pl.id];
     const yaHoy = regs.some((r) => r.tipo === extra && r.fecha === hoyISO());
     if (extra && !yaHoy && ((extra === 'control_prenatal' && C.esGestante(p)) || (extra === 'control_posparto' && C.esPuerpera(p)) || (extra === 'control_nino' && C.esNinoPeldi(p)))) {
       await guardar('registros', { paciente_id: p.id, tipo: extra, fecha: hoyISO(), datos: { notas: 'Desde plantilla' } });
     }
+    await kv.set(claveVoz, '');
     registrarUso('consulta');
     toast('Atención guardada'); ctx.navegar('#/seguimiento?id=' + p.id);
   });
