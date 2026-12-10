@@ -4,6 +4,10 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Rural360 usa tu ubicación solo cuando tú lo pides, para guardar dónde vive cada paciente y planificar visitas domiciliarias.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Rural360 usa el micrófono solo mientras dictas una nota. El audio no se guarda: solo queda el texto.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Rural360 convierte tu dictado en texto para llenar la historia clínica más rápido. Cuando tu iPhone lo permite, se procesa en el mismo teléfono.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDevelopmentRegion</key>

@@ -212,6 +212,7 @@ export async function vistaInicio(root, ctx) {
     <div class="bloque-tit"><h2>Accesos rápidos</h2></div>
     <div class="rapidos">
       <a href="#/paciente-nuevo"><span>➕</span>Nuevo paciente</a>
+      <a href="#/nota-voz"><span>🎙️</span>Nota por voz</a>
       <a href="#/cita-nueva"><span>📅</span>Agendar cita</a>
       <a href="#/bitacora"><span>📝</span>Bitácora</a>
       <a href="#/produccion"><span>📈</span>Producción</a>

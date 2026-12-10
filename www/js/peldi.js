@@ -224,6 +224,7 @@ export async function vistaSeguimiento(root, ctx, params) {
     ${tiposPara(p).filter(([k]) => k !== 'otro' && (car !== 'odontologia' || k === 'consejeria'))
       .map(([k, v]) => `<button class="btn btn-sm btn-borde" data-reg="${k}">${v.icono} ${v.nombre}</button>`).join('')}
     ${C.esGestante(p) && ve('medicina', 'enfermeria') ? '<button class="btn btn-sm" id="parto">👶 Registrar parto</button><button class="btn btn-sm btn-borde" id="pe">🩺 Riesgo de preeclampsia</button>' : ''}
+    <a class="btn btn-sm" href="#/nota-voz?paciente=${p.id}">🎙️ Nota por voz</a>
     ${ve('medicina') ? `<a class="btn btn-sm btn-borde" href="#/plantillas?paciente=${p.id}">📝 Plantilla HC</a>` : ''}
     ${ve('medicina', 'odontologia') ? `<a class="btn btn-sm btn-borde" href="#/documentos?paciente=${p.id}">🖨️ Documentos</a>` : ''}
     ${ve('odontologia') ? `<a class="btn btn-sm btn-borde" href="#/odonto?paciente=${p.id}">🦷 Odontograma</a><a class="btn btn-sm btn-borde" href="#/odonto?tab=proc&paciente=${p.id}">🛠️ Procedimientos</a><a class="btn btn-sm btn-borde" href="#/odonto?tab=preventivo&paciente=${p.id}">📅 Plan preventivo</a>` : ''}
