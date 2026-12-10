@@ -129,3 +129,16 @@ export function numeroALetras(n) {
   if (n < 1000000) { const m = Math.floor(n / 1000), r = n % 1000; return (m === 1 ? 'mil' : menor1000(m).replace(/uno$/, 'un') + ' mil') + (r ? ' ' + menor1000(r) : ''); }
   return String(n);
 }
+
+// Botón 👁️ para ver lo que se escribe en los campos de contraseña (evita errores al tipear en el celular)
+export function ojosClave(root) {
+  root.querySelectorAll('input[type=password]').forEach((inp) => {
+    if (inp._ojo) return; inp._ojo = true;
+    const w = document.createElement('span'); w.className = 'clave-wrap';
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    inp.setAttribute('autocapitalize', 'none'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('spellcheck', 'false');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'clave-ojo'; b.setAttribute('aria-label', 'Mostrar contraseña'); b.textContent = '👁️';
+    b.onclick = () => { const ver = inp.type === 'password'; inp.type = ver ? 'text' : 'password'; b.textContent = ver ? '🙈' : '👁️'; b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); inp.focus(); };
+    w.appendChild(b);
+  });
+}

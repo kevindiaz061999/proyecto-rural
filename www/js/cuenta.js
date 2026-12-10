@@ -3,7 +3,7 @@
 import { supa } from './sync.js';
 import { kv } from './db.js';
 import { CARRERAS } from './catalog.js';
-import { esc, toast, hoyISO, fmtFecha, formData } from './ui.js';
+import { esc, toast, hoyISO, fmtFecha, formData, ojosClave } from './ui.js';
 
 const MEDIOS = { transferencia: 'Transferencia', deposito: 'Depósito', efectivo: 'Efectivo', otro: 'Otro' };
 const ESTADO = { pendiente: '⏳ En revisión', aprobado: '✅ Aprobado', rechazado: '❌ Rechazado' };
@@ -97,6 +97,7 @@ export async function vistaCrearCuenta(root, ctx) {
     </form>
     <p class="pie">¿Ya tienes cuenta? <a href="#/ingresar">Ingresa</a> · <a href="#/registro">Tengo un código de acceso</a></p>
   </section>`;
+  ojosClave(root);
   const f = root.querySelector('#f');
   f.onsubmit = async (e) => {
     e.preventDefault();

@@ -238,6 +238,10 @@ function editarEstudiante(p, r, recargar) {
       <label>Cuenta vence<input type="date" name="vence" value="${v('vence')}"></label></div>
       <div class="botones"><button class="btn btn-cta">Guardar</button><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button></div>
     </form>
+    ${esDocente ? '' : `<section class="clave-temp"><h3 class="peq">🔑 ¿No puede ingresar?</h3>
+      <p class="muted peq">Las contraseñas se guardan cifradas y nadie puede verlas. Puedes darle una <b>contraseña temporal</b>: al entrar con ella, la app le pide crear la suya.</p>
+      <div id="ct-res"></div>
+      <button type="button" class="btn btn-sm" id="ct-gen">Generar contraseña temporal</button></section>`}
     ${esDocente ? '' : `<details class="zona-peligro"><summary>Eliminar cuenta…</summary>
       <p class="peq">Se borran para siempre su usuario, sus pagos y comprobantes, y todo lo que tenga respaldado en la nube (pacientes, citas, registros, turnos, cadena de frío). Lo que esté guardado solo en su celular no se puede borrar desde aquí.</p>
       ${r ? `<p class="peq">Tiene <b>${r.pacientes}</b> pacientes respaldados.</p>` : ''}
@@ -252,6 +256,24 @@ function editarEstudiante(p, r, recargar) {
         cambios.activo = !!f.activo.checked;
         try { await q(supa.from('perfiles').update(cambios).eq('id', p.id)); cerrar(); toast('Datos guardados'); recargar(); }
         catch (err) { toast('Error: ' + err.message); }
+      };
+      const gen = m.querySelector('#ct-gen');
+      if (gen) gen.onclick = async () => {
+        if (!confirm(`¿Cambiar la contraseña de ${p.nombre || 'este estudiante'} por una temporal?\nLa que tenía deja de funcionar.`)) return;
+        const L = 'abcdefghjkmnpqrstuvwxyz', N = '23456789', r = (x) => x[crypto.getRandomValues(new Uint32Array(1))[0] % x.length];
+        const clave = 'Rural-' + Array.from({ length: 4 }, () => r(N)).join('') + '-' + Array.from({ length: 3 }, () => r(L)).join('');
+        gen.disabled = true;
+        try {
+          await q(supa.rpc('clave_temporal', { p_user: p.id, p_clave: clave }));
+          const tel = String(p.telefono || '').replace(/\D/g, '').replace(/^0/, '');
+          const msg = `Hola ${(p.nombre || '').split(' ')[0]}, soy tu docente de Rural360. Tu contraseña temporal es: ${clave}\nEntra en https://rural360.meducators.study con tu correo ${p.correo || ''} y la app te pedirá crear tu propia contraseña.`;
+          m.querySelector('#ct-res').innerHTML = `<div class="clave-lista"><code>${esc(clave)}</code>
+            <button type="button" class="btn btn-sm btn-borde" id="ct-cop">📋 Copiar</button>
+            ${tel ? `<a class="btn btn-sm btn-cta" target="_blank" rel="noopener" href="https://wa.me/593${esc(tel)}?text=${encodeURIComponent(msg)}">Enviar por WhatsApp</a>` : ''}</div>
+            <p class="muted peq">Correo para ingresar: <b>${esc(p.correo || '')}</b></p>`;
+          m.querySelector('#ct-cop').onclick = async () => { try { await navigator.clipboard.writeText(msg); } catch {} toast('Mensaje copiado'); };
+          gen.textContent = 'Generar otra'; gen.disabled = false;
+        } catch (err) { gen.disabled = false; toast('Error: ' + err.message); }
       };
       const conf = m.querySelector('#conf-del'), del = m.querySelector('#del-cuenta');
       if (conf) conf.oninput = () => { del.disabled = conf.value.trim().toUpperCase() !== 'ELIMINAR'; };

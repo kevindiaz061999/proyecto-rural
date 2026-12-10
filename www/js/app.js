@@ -1,7 +1,7 @@
 // Rural360 Meducators — arranque, sesión, navegación y actualizaciones
 import { kv, borrarTodoLocal } from './db.js';
 import { supa, modoLocal, iniciarSync, sincronizar, registrarError, registrarUso, enviarPendientesAdmin } from './sync.js';
-import { esc, toast, hoyISO, fmtFecha } from './ui.js';
+import { esc, toast, hoyISO, fmtFecha, modal, ojosClave } from './ui.js';
 import * as V from './views.js';
 import { vistaAdmin } from './admin.js';
 import * as PE from './peldi.js';
@@ -149,7 +149,40 @@ async function cargarPerfilRemoto() {
   if (data) {
     await kv.set('perfil', data);
     supa.from('perfiles').update({ ultimo_acceso: new Date().toISOString(), version_app: cfg.VERSION }).eq('id', data.id).then(() => {});
+    if (data.ajustes?.cambiar_clave) pedirClaveNueva(true);
   }
+}
+
+// Crear una contraseña propia (después de una temporal del docente o del correo de recuperación)
+let pidiendoClave = false;
+export function pedirClaveNueva(temporal = false) {
+  if (pidiendoClave) return; pidiendoClave = true;
+  modal(`<h2>🔑 Crea tu contraseña</h2>
+    <p class="peq">${temporal ? 'Entraste con una contraseña temporal de tu docente. Crea una tuya para seguir.' : 'Escribe tu nueva contraseña.'}</p>
+    <form class="form" id="fclave">
+      <label>Nueva contraseña (mínimo 8)<input name="a" type="password" minlength="8" required autocomplete="new-password"></label>
+      <label>Repítela<input name="b" type="password" minlength="8" required autocomplete="new-password"></label>
+      <button class="btn btn-cta">Guardar mi contraseña</button>
+    </form>`, {
+    onMount: (m, cerrar) => {
+      ojosClave(m);
+      const f = m.querySelector('#fclave');
+      m.parentElement.addEventListener('click', (e) => { if (e.target === m.parentElement) pidiendoClave = false; });
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        if (f.a.value !== f.b.value) return toast('Las contraseñas no coinciden', 'error');
+        const btn = f.querySelector('button'); btn.disabled = true;
+        const { error } = await supa.auth.updateUser({ password: f.a.value });
+        if (error) { btn.disabled = false; return toast(/same|different/i.test(error.message) ? 'Usa una contraseña distinta a la temporal' : error.message, 'error'); }
+        if (ctx.perfil?.ajustes?.cambiar_clave) {
+          const ajustes = { ...ctx.perfil.ajustes }; delete ajustes.cambiar_clave;
+          await supa.from('perfiles').update({ ajustes }).eq('id', ctx.perfil.id);
+          ctx.perfil.ajustes = ajustes; await kv.set('perfil', ctx.perfil);
+        }
+        pidiendoClave = false; cerrar(); toast('Listo: tu contraseña quedó guardada');
+      };
+    },
+  });
 }
 
 async function subirPerfilPendiente() {
@@ -400,7 +433,7 @@ if ('serviceWorker' in navigator && !NATIVO) {
     } else if (ctx.perfil && ctx.perfil.id !== 'local') {
       ctx.perfil = null;        // sesión expirada: pedir ingresar de nuevo (los datos locales siguen ahí)
     }
-    supa.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { const n = prompt('Escribe tu nueva contraseña (mínimo 8 caracteres)'); if (n && n.length >= 8) supa.auth.updateUser({ password: n }).then(({ error }) => toast(error ? error.message : 'Contraseña actualizada', error ? 'error' : 'ok')); } });
+    supa.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') pedirClaveNueva(false); });
   } else if (ctx.perfil) {
     iniciarSync();
   }

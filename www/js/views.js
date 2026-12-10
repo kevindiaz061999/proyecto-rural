@@ -3,7 +3,7 @@ import { resumenClases } from './clases.js';
 import { listar, obtener, guardar, borrar, exportarTodo } from './db.js';
 import { estado as syncEstado, registrarUso, supa } from './sync.js';
 import { CATEGORIAS, CARRERAS, PROVINCIAS, itemsPara } from './catalog.js';
-import { esc, toast, modal, hoyISO, fechaISO, parseFecha, fmtFecha, fmtHora, edad, formData, descargar, csv, MESES_LARGO, plataforma } from './ui.js';
+import { esc, toast, modal, hoyISO, fechaISO, parseFecha, fmtFecha, fmtHora, edad, formData, descargar, csv, MESES_LARGO, plataforma, ojosClave } from './ui.js';
 import { kv } from './db.js';
 import { planPaciente, calcularAlertas, fumDe, edadGestacional, fppDesdeFum, edadMeses } from './clinica.js';
 import { METODOS_PF, PROGRAMAS } from './prog.js';
@@ -89,13 +89,15 @@ export function vistaIngresar(root, ctx) {
       <button type="button" id="olvide" class="btn-link" ${ctx.modoLocal ? 'hidden' : ''}>Olvidé mi contraseña</button>
     </form>
     <p class="pie">¿Primera vez? <a href="#/crear-cuenta">Crea tu cuenta</a> · <a href="#/registro">Tengo un código</a></p>
+    <p class="pie peq muted">¿No puedes entrar? Escríbele a tu docente: puede darte una contraseña temporal.</p>
   </section>`;
+  ojosClave(root);
   const f = root.querySelector('#f');
   f.onsubmit = async (e) => {
     e.preventDefault();
     const d = formData(f);
     const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Ingresando…';
-    try { await ctx.ingresar(d.correo, d.clave); }
+    try { await ctx.ingresar(d.correo.trim().toLowerCase(), d.clave); }
     catch (err) { toast(err.message, 'error'); b.disabled = false; b.textContent = 'Ingresar'; }
   };
   root.querySelector('#olvide').onclick = async () => {
@@ -126,6 +128,7 @@ export function vistaRegistro(root, ctx) {
       <button class="btn btn-grande btn-cta">Activar cuenta</button>
     </form>
   </section>`;
+  ojosClave(root);
   const f = root.querySelector('#f');
   f.onsubmit = async (e) => {
     e.preventDefault();

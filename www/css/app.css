@@ -975,3 +975,12 @@ td.acciones .btn { margin: 0 .25rem .25rem 0; }
 .modal .form .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; }
 .modal .form input:not([type=checkbox]):not([type=radio]), .modal .form select, .modal .form textarea { min-width: 0; width: 100%; box-sizing: border-box; }
 .modal .form label.check { display: flex; flex-direction: row; align-items: center; gap: .55rem; }
+
+/* Contraseñas */
+.clave-wrap { position: relative; display: block; }
+.clave-wrap input { width: 100%; padding-right: 3rem !important; box-sizing: border-box; }
+.clave-ojo { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); border: 0; background: transparent; font-size: 1.15rem; padding: .35rem .45rem; cursor: pointer; line-height: 1; }
+.clave-temp { margin-top: 1rem; border: 1px solid #DCE4F2; background: #F5F8FE; border-radius: 12px; padding: .7rem .8rem; }
+.clave-temp h3 { margin: 0 0 .3rem; }
+.clave-lista { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .3rem 0 .5rem; }
+.clave-lista code { font-size: 1.15rem; font-weight: 700; background: #fff; border: 1.5px dashed #003D8F; border-radius: 8px; padding: .3rem .6rem; letter-spacing: .03em; user-select: all; }
