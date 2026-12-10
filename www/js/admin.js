@@ -1,6 +1,6 @@
 // Panel del docente: estudiantes, códigos de acceso, errores, sugerencias, versiones, avisos.
 import { supa } from './sync.js';
-import { CARRERAS } from './catalog.js';
+import { CARRERAS, PROVINCIAS } from './catalog.js';
 import { esc, toast, fmtFecha, fmtHora, formData, descargar, csv, hoyISO, modal } from './ui.js';
 import { idYouTube } from './clases.js';
 import { dinero } from './cuenta.js';
@@ -59,7 +59,9 @@ async function pagos(c) {
         <label>Cuenta vence<input name="vence" type="date" value="${e.vence && e.vence > hoyISO() ? e.vence : masUnAnio()}"></label>
         <button class="btn btn-sm btn-cta" data-ok>Aprobar y habilitar</button>
         <button class="btn btn-sm btn-borde" data-no>Rechazar</button>
-      </div>` : `<p><span class="pago-estado ${p.estado}">${p.estado === 'aprobado' ? '✅ Aprobado' : '❌ Rechazado'}</span>${p.revisado_en ? ` <small>${fmtFecha(p.revisado_en.slice(0, 10))}</small>` : ''}${p.nota ? ` · <small>${esc(p.nota)}</small>` : ''} ${p.comprobante ? `<button class="btn-link" data-ver="${esc(p.comprobante)}">ver comprobante</button>` : ''}</p>`}
+        <button class="btn btn-sm btn-borde peligro" data-borrar>🗑️ Eliminar</button>
+      </div>` : `<p><span class="pago-estado ${p.estado}">${p.estado === 'aprobado' ? '✅ Aprobado' : '❌ Rechazado'}</span>${p.revisado_en ? ` <small>${fmtFecha(p.revisado_en.slice(0, 10))}</small>` : ''}${p.nota ? ` · <small>${esc(p.nota)}</small>` : ''} ${p.comprobante ? `<button class="btn-link" data-ver="${esc(p.comprobante)}">ver comprobante</button>` : ''}</p>
+      <div class="pago-gestion"><button class="btn btn-sm btn-borde" data-editar>✏️ Editar</button><button class="btn btn-sm btn-borde peligro" data-borrar>🗑️ Eliminar pago</button></div>`}
     </article>`; };
   c.innerHTML = `
   <section class="stats">
@@ -107,6 +109,45 @@ async function pagos(c) {
       catch (e) { toast('Error: ' + e.message); }
     };
   });
+  const porId = Object.fromEntries(lista.map((p) => [p.id, p]));
+  c.querySelectorAll('[data-borrar]').forEach((b) => b.onclick = async () => {
+    const p = porId[b.closest('.pago-rev').dataset.id], e = P[p.user_id] || {};
+    if (!confirm(`¿Eliminar el pago de ${dinero(p.monto)} de ${e.nombre || 'este estudiante'}?\n\nSe borra el registro y su comprobante. No se puede deshacer.\n(La cuenta del estudiante no cambia; si quieres suspenderla, hazlo en Estudiantes.)`)) return;
+    try {
+      const ruta = await q(supa.rpc('eliminar_pago', { p_pago: p.id }));
+      if (ruta) await supa.storage.from('comprobantes').remove([ruta]);
+      toast('Pago eliminado'); pagos(c);
+    } catch (err) { toast('Error: ' + err.message); }
+  });
+  c.querySelectorAll('[data-editar]').forEach((b) => b.onclick = () => {
+    const p = porId[b.closest('.pago-rev').dataset.id], e = P[p.user_id] || {};
+    modal(`<h2>✏️ Editar pago</h2><p class="muted peq">${esc(e.nombre || '')} · ${esc(CARRERAS[e.carrera]?.nombre || '')}</p>
+      <form class="form" id="fpago">
+        <label>Estado<select name="estado">${['aprobado', 'rechazado', 'pendiente'].map((x) => `<option value="${x}" ${p.estado === x ? 'selected' : ''}>${{ aprobado: '✅ Aprobado', rechazado: '❌ Rechazado', pendiente: '⏳ Pendiente (volver a revisar)' }[x]}</option>`).join('')}</select></label>
+        <div class="dos"><label>Monto (USD)<input name="monto" type="number" step="0.01" min="0.01" required value="${Number(p.monto).toFixed(2)}"></label>
+        <label>Fecha de pago<input name="fecha_pago" type="date" required value="${esc(p.fecha_pago)}"></label></div>
+        <div class="dos"><label>Medio<select name="medio">${Object.entries(MEDIO).map(([k, v]) => `<option value="${k}" ${p.medio === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label>Banco<input name="banco" value="${esc(p.banco || '')}"></label></div>
+        <label>N.º de comprobante<input name="referencia" value="${esc(p.referencia || '')}"></label>
+        <label>Nota (la ve el estudiante si se rechaza)<input name="nota" value="${esc(p.nota || '')}"></label>
+        <label data-si="aprobado">Cuenta vence<input name="vence" type="date" value="${e.vence || masUnAnio()}"></label>
+        <label class="check" data-si="otro"><input type="checkbox" name="suspender" ${p.estado === 'aprobado' ? 'checked' : ''}> Suspender la cuenta si ya no le queda ningún pago aprobado</label>
+        <div class="botones"><button class="btn btn-cta">Guardar cambios</button><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button></div>
+      </form>`, {
+      onMount: (m, cerrar) => {
+        const f = m.querySelector('#fpago');
+        const ver = () => { const ap = f.estado.value === 'aprobado'; f.querySelector('[data-si="aprobado"]').style.display = ap ? '' : 'none'; f.querySelector('[data-si="otro"]').style.display = ap || p.estado !== 'aprobado' ? 'none' : ''; };
+        f.estado.onchange = ver; ver();
+        f.onsubmit = async (ev) => {
+          ev.preventDefault(); const d = formData(f);
+          try {
+            await q(supa.rpc('editar_pago', { p_pago: p.id, p_estado: d.estado, p_monto: Number(d.monto), p_fecha_pago: d.fecha_pago, p_medio: d.medio, p_banco: d.banco, p_referencia: d.referencia, p_nota: d.nota, p_vence: d.estado === 'aprobado' ? (d.vence || null) : null, p_suspender: !!f.suspender.checked }));
+            cerrar(); toast('Pago actualizado'); pagos(c);
+          } catch (err) { toast('Error: ' + err.message); }
+        };
+      },
+    });
+  });
   c.querySelector('#fcfg').onsubmit = async (e) => {
     e.preventDefault(); const d = formData(e.target);
     await q(supa.from('config').upsert({ clave: 'pago', valor: { texto: d.texto.trim(), valor: d.valor ? Number(d.valor) : null } }));
@@ -115,38 +156,115 @@ async function pagos(c) {
   c.querySelector('#exp').onclick = () => descargar(`pagos-rural360-${hoyISO()}.csv`, csv(lista.map((p) => { const e = P[p.user_id] || {}; return { fecha_pago: p.fecha_pago, estudiante: e.nombre || '', correo: e.correo || '', cedula: e.cedula || '', carrera: CARRERAS[e.carrera]?.nombre || '', monto: Number(p.monto).toFixed(2), medio: p.medio || '', banco: p.banco || '', referencia: p.referencia || '', estado: p.estado, nota: p.nota || '' }; })), 'text/csv;charset=utf-8');
 }
 
+let filtroCarrera = '', filtroTexto = '';
 async function estudiantes(c) {
-  const [rows, uso] = await Promise.all([
+  const [rows, perfiles, uso] = await Promise.all([
     q(supa.rpc('resumen_estudiantes')),
+    q(supa.from('perfiles').select('*')),
     q(supa.from('uso_eventos').select('herramienta').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString()).limit(5000)),
   ]);
+  const PF = Object.fromEntries(perfiles.map((p) => [p.id, p]));
   const hace = (t) => t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null;
-  const activos7 = rows.filter((r) => hace(r.ultimo_acceso) !== null && hace(r.ultimo_acceso) <= 7).length;
   const top = Object.entries(uso.reduce((o, u) => { o[u.herramienta] = (o[u.herramienta] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const cuenta = (k) => rows.filter((r) => r.carrera === k).length;
   c.innerHTML = `
-  <section class="stats">
-    <div class="stat"><b>${rows.length}</b><span>estudiantes</span></div>
-    <div class="stat"><b>${activos7}</b><span>activos 7 días</span></div>
-    <div class="stat"><b>${rows.reduce((n, r) => n + Number(r.pacientes), 0)}</b><span>pacientes</span></div>
-    <div class="stat"><b>${rows.reduce((n, r) => n + Number(r.cumplidas_mes), 0)}</b><span>citas cumplidas (mes)</span></div>
-    <div class="stat"><b>${rows.reduce((n, r) => n + Number(r.peldi || 0), 0)}</b><span>en seguimiento PELDI</span></div>
-  </section>
+  <div id="est-stats"></div>
   ${top.length ? `<section class="bloque"><h2 class="peq">Herramientas más usadas (30 días)</h2><div class="tags">${top.map(([h, n]) => `<i>${esc(h)} · ${n}</i>`).join('')}</div></section>` : ''}
-  <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Estudiante</th><th>Carrera</th><th>Último acceso</th><th>Pac.</th><th>Citas mes</th><th>✗ mes</th><th>PELDI</th><th>Reg. mes</th><th>Bitác.</th><th>Cuenta</th><th></th></tr></thead><tbody>
-  ${rows.map((r) => { const d = hace(r.ultimo_acceso); return `<tr>
-    <td><b>${esc(r.nombre)}</b><br><small>${esc(r.correo)}</small><br><small>${esc(r.unidad_salud || '')}</small></td>
-    <td>${esc(CARRERAS[r.carrera]?.nombre || '')}<br><small>${esc(r.cohorte || '')}</small></td>
-    <td class="${d === null || d > 7 ? 'rojo' : ''}">${d === null ? 'Nunca' : d === 0 ? 'Hoy' : `hace ${d} d`}<br><small>v${esc(r.version_app || '?')}</small></td>
-    <td>${r.pacientes}</td><td>${r.citas_mes}</td><td>${r.no_asistio_mes}</td><td>${r.peldi ?? 0}</td><td>${r.registros_mes ?? 0}</td><td>${r.bitacora_mes}</td>
-    <td>${r.activo ? 'Activa' : '<span class="rojo">Suspendida</span>'}${r.vence ? `<br><small>vence ${fmtFecha(r.vence)}</small>` : ''}</td>
-    <td><button class="btn btn-sm btn-borde" data-toggle="${r.id}" data-activo="${r.activo}">${r.activo ? 'Suspender' : 'Activar'}</button></td></tr>`; }).join('')}
-  </tbody></table></div>`;
-  c.querySelectorAll('[data-toggle]').forEach((b) => b.onclick = async () => {
-    const activo = b.dataset.activo !== 'true';
-    let vence;
-    if (activo) { vence = prompt('Fecha de vencimiento (AAAA-MM-DD), vacío = sin vencimiento', ''); if (vence === null) return; }
-    await q(supa.from('perfiles').update({ activo, ...(activo ? { vence: vence || null } : {}) }).eq('id', b.dataset.toggle));
-    toast(activo ? 'Cuenta activada' : 'Cuenta suspendida'); estudiantes(c);
+  <div class="chips scroll" id="fcar">
+    <button class="chip ${!filtroCarrera ? 'on' : ''}" data-car="">Todas · ${rows.length}</button>
+    ${Object.entries(CARRERAS).map(([k, v]) => `<button class="chip ${filtroCarrera === k ? 'on' : ''}" data-car="${k}">${esc(v.nombre)} · ${cuenta(k)}</button>`).join('')}
+    ${rows.some((r) => !r.carrera) ? `<button class="chip ${filtroCarrera === '-' ? 'on' : ''}" data-car="-">Sin carrera · ${rows.filter((r) => !r.carrera).length}</button>` : ''}
+  </div>
+  <input class="buscar" id="best" type="search" placeholder="Buscar por nombre, correo, cédula o unidad…" value="${esc(filtroTexto)}">
+  <div id="est-tabla"></div>
+  <div class="tit-fila"><span></span><button id="est-csv" class="btn btn-sm btn-borde">⬇️ CSV de esta lista</button></div>`;
+  const visibles = () => rows.filter((r) => {
+    if (filtroCarrera === '-' ? r.carrera : filtroCarrera && r.carrera !== filtroCarrera) return false;
+    if (!filtroTexto) return true;
+    const p = PF[r.id] || {};
+    return [r.nombre, r.correo, p.cedula, p.telefono, r.unidad_salud].join(' ').toLowerCase().includes(filtroTexto.toLowerCase());
+  });
+  const pintar = () => {
+    const vs = visibles();
+    const activos7 = vs.filter((r) => hace(r.ultimo_acceso) !== null && hace(r.ultimo_acceso) <= 7).length;
+    c.querySelector('#est-stats').innerHTML = `<section class="stats">
+      <div class="stat"><b>${vs.length}</b><span>estudiantes${filtroCarrera && filtroCarrera !== '-' ? ' de ' + esc(CARRERAS[filtroCarrera].nombre) : ''}</span></div>
+      <div class="stat"><b>${vs.filter((r) => r.activo).length}</b><span>cuentas activas</span></div>
+      <div class="stat"><b>${activos7}</b><span>activos 7 días</span></div>
+      <div class="stat"><b>${vs.reduce((n, r) => n + Number(r.pacientes), 0)}</b><span>pacientes</span></div>
+      <div class="stat"><b>${vs.reduce((n, r) => n + Number(r.cumplidas_mes), 0)}</b><span>citas cumplidas (mes)</span></div></section>`;
+    c.querySelector('#est-tabla').innerHTML = vs.length ? `<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Estudiante</th><th>Carrera</th><th>Último acceso</th><th>Pac.</th><th>Citas mes</th><th>✗ mes</th><th>PELDI</th><th>Reg. mes</th><th>Bitác.</th><th>Cuenta</th><th></th></tr></thead><tbody>
+    ${vs.map((r) => { const d = hace(r.ultimo_acceso), p = PF[r.id] || {}; return `<tr>
+      <td><b>${esc(r.nombre || 'Sin nombre')}</b>${p.rol === 'admin' ? ' <small class="pago-estado aprobado">docente</small>' : ''}<br><small>${esc(r.correo || '')}</small>${p.cedula ? `<br><small>CI ${esc(p.cedula)}</small>` : ''}<br><small>${esc(r.unidad_salud || '')}</small></td>
+      <td>${esc(CARRERAS[r.carrera]?.nombre || '—')}<br><small>${esc(r.cohorte || '')}</small></td>
+      <td class="${d === null || d > 7 ? 'rojo' : ''}">${d === null ? 'Nunca' : d === 0 ? 'Hoy' : `hace ${d} d`}<br><small>v${esc(r.version_app || '?')}</small></td>
+      <td>${r.pacientes}</td><td>${r.citas_mes}</td><td>${r.no_asistio_mes}</td><td>${r.peldi ?? 0}</td><td>${r.registros_mes ?? 0}</td><td>${r.bitacora_mes}</td>
+      <td>${r.activo ? 'Activa' : '<span class="rojo">Suspendida</span>'}${r.vence ? `<br><small>vence ${fmtFecha(r.vence)}</small>` : ''}</td>
+      <td class="acciones"><button class="btn btn-sm" data-editar="${r.id}">✏️ Editar</button><button class="btn btn-sm btn-borde" data-toggle="${r.id}" data-activo="${r.activo}">${r.activo ? 'Suspender' : 'Activar'}</button></td></tr>`; }).join('')}
+    </tbody></table></div>` : '<p class="muted">No hay estudiantes con ese filtro.</p>';
+    c.querySelectorAll('[data-toggle]').forEach((b) => b.onclick = async () => {
+      const activo = b.dataset.activo !== 'true';
+      let vence;
+      if (activo) { vence = prompt('Fecha de vencimiento (AAAA-MM-DD), vacío = sin vencimiento', PF[b.dataset.toggle]?.vence || ''); if (vence === null) return; }
+      await q(supa.from('perfiles').update({ activo, ...(activo ? { vence: vence || null } : {}) }).eq('id', b.dataset.toggle));
+      toast(activo ? 'Cuenta activada' : 'Cuenta suspendida'); estudiantes(c);
+    });
+    c.querySelectorAll('[data-editar]').forEach((b) => b.onclick = () => editarEstudiante(PF[b.dataset.editar] || { id: b.dataset.editar }, rows.find((r) => r.id === b.dataset.editar), () => estudiantes(c)));
+  };
+  c.querySelectorAll('[data-car]').forEach((b) => b.onclick = () => { filtroCarrera = b.dataset.car; c.querySelectorAll('[data-car]').forEach((x) => x.classList.toggle('on', x === b)); pintar(); });
+  c.querySelector('#best').oninput = (e) => { filtroTexto = e.target.value.trim(); pintar(); };
+  c.querySelector('#est-csv').onclick = () => descargar(`estudiantes-rural360-${filtroCarrera || 'todas'}-${hoyISO()}.csv`, csv(visibles().map((r) => { const p = PF[r.id] || {}; return { nombre: r.nombre || '', correo: r.correo || '', cedula: p.cedula || '', telefono: p.telefono || '', carrera: CARRERAS[r.carrera]?.nombre || '', unidad: r.unidad_salud || '', provincia: p.provincia || '', oficina_tecnica: p.distrito || '', activa: r.activo ? 'sí' : 'no', vence: r.vence || '', ultimo_acceso: r.ultimo_acceso || '' }; })), 'text/csv;charset=utf-8');
+  pintar();
+}
+
+function editarEstudiante(p, r, recargar) {
+  const v = (k) => esc(p[k] ?? '');
+  const esDocente = p.rol === 'admin';
+  modal(`<h2>✏️ Datos del estudiante</h2>
+    <form class="form" id="fest">
+      <label>Nombres y apellidos<input name="nombre" required value="${v('nombre')}"></label>
+      <label>Correo <small class="muted">(con el que inicia sesión; no se cambia aquí)</small><input value="${v('correo')}" disabled></label>
+      <div class="dos"><label>Carrera<select name="carrera"><option value="">—</option>${Object.entries(CARRERAS).map(([k, x]) => `<option value="${k}" ${p.carrera === k ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>
+      <label>Cédula<input name="cedula" inputmode="numeric" value="${v('cedula')}"></label></div>
+      <div class="dos"><label>Teléfono<input name="telefono" inputmode="tel" value="${v('telefono')}"></label>
+      <label>Registro profesional<input name="registro_profesional" value="${v('registro_profesional')}"></label></div>
+      <label>Unidad de salud<input name="unidad_salud" value="${v('unidad_salud')}"></label>
+      <div class="dos"><label>Dirección Provincial<select name="provincia"><option value="">—</option>${PROVINCIAS.map((x) => `<option ${p.provincia === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+      <label>Oficina Técnica<input name="distrito" value="${v('distrito')}"></label></div>
+      <div class="dos"><label>Cantón<input name="canton" value="${v('canton')}"></label><span></span></div>
+      <div class="dos"><label>Inicio del rural<input type="date" name="fecha_inicio" value="${v('fecha_inicio')}"></label>
+      <label>Fin del rural<input type="date" name="fecha_fin" value="${v('fecha_fin')}"></label></div>
+      <div class="dos"><label class="check"><input type="checkbox" name="activo" ${p.activo ? 'checked' : ''}> Cuenta activa</label>
+      <label>Cuenta vence<input type="date" name="vence" value="${v('vence')}"></label></div>
+      <div class="botones"><button class="btn btn-cta">Guardar</button><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button></div>
+    </form>
+    ${esDocente ? '' : `<details class="zona-peligro"><summary>Eliminar cuenta…</summary>
+      <p class="peq">Se borran para siempre su usuario, sus pagos y comprobantes, y todo lo que tenga respaldado en la nube (pacientes, citas, registros, turnos, cadena de frío). Lo que esté guardado solo en su celular no se puede borrar desde aquí.</p>
+      ${r ? `<p class="peq">Tiene <b>${r.pacientes}</b> pacientes respaldados.</p>` : ''}
+      <label class="form">Para confirmar escribe <b>ELIMINAR</b><input id="conf-del" autocapitalize="characters" autocomplete="off"></label>
+      <button type="button" class="btn btn-sm peligro btn-borde" id="del-cuenta" disabled>🗑️ Eliminar cuenta para siempre</button></details>`}`, {
+    onMount: (m, cerrar) => {
+      const f = m.querySelector('#fest');
+      f.onsubmit = async (ev) => {
+        ev.preventDefault(); const d = formData(f);
+        const cambios = { nombre: d.nombre.trim() };
+        for (const k of ['carrera', 'cedula', 'telefono', 'registro_profesional', 'unidad_salud', 'provincia', 'distrito', 'canton', 'fecha_inicio', 'fecha_fin', 'vence']) cambios[k] = (d[k] || '').trim() || null;
+        cambios.activo = !!f.activo.checked;
+        try { await q(supa.from('perfiles').update(cambios).eq('id', p.id)); cerrar(); toast('Datos guardados'); recargar(); }
+        catch (err) { toast('Error: ' + err.message); }
+      };
+      const conf = m.querySelector('#conf-del'), del = m.querySelector('#del-cuenta');
+      if (conf) conf.oninput = () => { del.disabled = conf.value.trim().toUpperCase() !== 'ELIMINAR'; };
+      if (del) del.onclick = async () => {
+        del.disabled = true;
+        try {
+          const { data: archivos } = await supa.storage.from('comprobantes').list(p.id, { limit: 1000 });
+          if (archivos?.length) await supa.storage.from('comprobantes').remove(archivos.map((a) => `${p.id}/${a.name}`));
+          await q(supa.rpc('eliminar_cuenta', { p_user: p.id }));
+          cerrar(); toast('Cuenta eliminada'); recargar();
+        } catch (err) { del.disabled = false; toast('Error: ' + err.message); }
+      };
+    },
   });
 }
 

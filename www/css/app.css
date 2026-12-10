@@ -963,3 +963,15 @@ textarea.dictada { border-color: #F58220; box-shadow: 0 0 0 2px rgba(245,130,32,
 .pras-tag { display: inline-block; border-radius: 999px; padding: .1rem .55rem; margin: .1rem 0; font-size: .8rem; font-weight: 600; }
 .pras-tag.cp { background: #FFE9D6; color: #A04F00; }
 .pras-tag.sp { background: #E3F4EA; color: #17663F; }
+
+/* Gestión del docente */
+.pago-gestion { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .4rem; }
+td.acciones { white-space: nowrap; }
+td.acciones .btn { margin: 0 .25rem .25rem 0; }
+.zona-peligro { margin-top: 1rem; border: 1px solid #F3C4C4; background: #FFF6F6; border-radius: 12px; padding: .6rem .8rem; }
+.zona-peligro summary { cursor: pointer; color: #B42318; font-weight: 700; }
+.modal .check { flex-direction: row; align-items: center; gap: .5rem; }
+.modal .check input { width: 20px; height: 20px; flex: none; }
+.modal .form .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; }
+.modal .form input:not([type=checkbox]):not([type=radio]), .modal .form select, .modal .form textarea { min-width: 0; width: 100%; box-sizing: border-box; }
+.modal .form label.check { display: flex; flex-direction: row; align-items: center; gap: .55rem; }
