@@ -1,0 +1,9 @@
+// Cloudflare Workers: publica SOLO la carpeta www (la app). Nada más del repositorio
+// (contenido/ con las claves de los exámenes, supabase/, android/, ios/) queda público.
+{
+  "name": "proyecto-rural",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./www"
+  }
+}
