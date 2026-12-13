@@ -374,7 +374,7 @@ async function sugerencias(c) {
 async function versiones(c) {
   const lista = await q(supa.from('versiones').select('*').order('publicada_en', { ascending: false }));
   c.innerHTML = `
-  <p class="muted">Versión instalada en este dispositivo: <b>${esc(window.RURAL360_CONFIG.VERSION)}</b>. Al publicar una versión nueva en Netlify, la app de cada estudiante muestra “Hay una actualización”. Aquí escribes las notas que verán en “Qué hay de nuevo”.</p>
+  <p class="muted">Versión instalada en este dispositivo: <b>${esc(window.RURAL360_CONFIG.VERSION)}</b>. Al publicar una versión nueva, la app de cada estudiante muestra “Hay una actualización”. Aquí escribes las notas que verán en “Qué hay de nuevo”.</p>
   <form id="f" class="card form">
     <div class="dos"><label>Versión<input name="version" placeholder="0.2.0" required pattern="\\d+\\.\\d+\\.\\d+"></label>
     <label class="check"><input type="checkbox" name="obligatoria"> Actualización obligatoria</label></div>

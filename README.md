@@ -3,7 +3,7 @@
 App instalable (PWA) para los estudiantes del curso RURAL de Meducators: Medicina, Enfermería y Odontología.
 Funciona sin internet (IndexedDB) y se respalda en Supabase cuando hay señal.
 
-- Netlify: proyecto `rural360-meducators` → https://rural360-meducators.netlify.app
+- Cloudflare Pages: proyecto `proyecto-rural` → https://rural360.meducators.study (dominio en Netlify DNS, CNAME a proyecto-rural.pages.dev)
 - Plan y catálogo: `docs/PLAN-APP-RURAL.md`, `docs/CATALOGO-HERRAMIENTAS.md`
 
 ## Estructura
@@ -22,7 +22,7 @@ Funciona sin internet (IndexedDB) y se respalda en Supabase cuando hay señal.
 
 ## Publicar una versión nueva
 1. Subir la versión en `js/config.js` (`VERSION`), `sw.js` (`VERSION`) y `version.json`.
-2. Subir a `main`: Netlify publica `www/` y GitHub Actions compila Android e iPhone.
+2. Subir a `main`: Cloudflare Pages publica `www/` y GitHub Actions compila Android e iPhone.
 3. En el panel del docente → Versiones, escribir las notas: los estudiantes verán "Hay una actualización".
 
 ## Base de datos
@@ -30,4 +30,4 @@ Funciona sin internet (IndexedDB) y se respalda en Supabase cuando hay señal.
 - Migraciones aplicadas: `supabase/migrations/001_base.sql` y `002_seguridad_y_docente.sql`.
 - Docentes: se crean con un código de acceso con `rol = 'admin'` (desde SQL), o desde SQL:
   `update perfiles set rol = 'admin' where correo = '<correo del docente>';`
-- En Supabase → Authentication → URL configuration: Site URL = la URL de Netlify.
+- En Supabase → Authentication → URL configuration: Site URL = https://rural360.meducators.study.

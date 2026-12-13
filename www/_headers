@@ -1,4 +1,4 @@
-# Cabeceras de seguridad y caché. Sirve igual en Cloudflare Pages y en Netlify.
+# Cabeceras de seguridad y caché. Las lee Cloudflare Pages.
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff

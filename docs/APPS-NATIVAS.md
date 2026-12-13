@@ -4,7 +4,7 @@ Rural360 es una sola app (carpeta `www/`) empaquetada con **Capacitor** como app
 
 | | Carpeta | Se compila en |
 |---|---|---|
-| Web (Netlify) | `www/` | Netlify |
+| Web (Cloudflare Pages) | `www/` | Cloudflare Pages |
 | Android | `android/` | GitHub Actions → workflow **App Android** |
 | iPhone | `ios/` | GitHub Actions (Mac de GitHub) → workflow **App iPhone** |
 
@@ -43,7 +43,7 @@ Identificador de la app en ambas tiendas: **`com.meducators.rural360`** · Nombr
 
 ## Actualizar la app
 1. Cambiar el código en `www/` y subir la versión en `www/js/config.js`, `www/sw.js` y `www/version.json`.
-2. Al subir a `main`: Netlify publica la web y GitHub compila Android e iPhone.
+2. Al subir a `main`: Cloudflare Pages publica la web y GitHub compila Android e iPhone.
 3. Subir el nuevo `.aab` a Google Play y enviar la nueva versión de TestFlight a revisión en App Store.
 
 ## Desarrollo local

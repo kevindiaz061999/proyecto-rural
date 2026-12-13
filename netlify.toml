@@ -1,3 +1,0 @@
-# Las cabeceras están en www/_headers (mismo archivo para Netlify y Cloudflare Pages).
-[build]
-  publish = "www"
