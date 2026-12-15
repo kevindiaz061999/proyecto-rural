@@ -72,6 +72,9 @@ export async function mudarDesdeViejo({ host = location.hostname } = {}) {
       }
     }
     const destino = `https://${NUEVO}/${location.hash || ''}`;
+    // Ya vio el aviso antes (ícono viejo en el celular): pasar directo, sin esperar
+    if (await kv.get('mudanzaHecha')) { location.replace(destino); return 'mudado'; }
+    await kv.set('mudanzaHecha', true);
     document.getElementById('mudanza-aviso')?.remove();
     const o = document.createElement('div');
     o.className = 'mudanza-pantalla';
