@@ -6,7 +6,7 @@ const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_
 const APP = 'https://rural360.meducators.pro';
 
 const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-const escTxt = (s: string) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const escTxt = (s: string) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 // Líneas de máx. 75 octetos (RFC 5545)
 function plegar(linea: string) {
   const enc = new TextEncoder(); const out: string[] = []; let cur = '';
