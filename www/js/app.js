@@ -28,6 +28,7 @@ import { vistaCrearCuenta, vistaPago, enviarPago } from './cuenta.js';
 import { programarAvisos, escucharToques, notificarAvisosNuevos } from './avisos.js';
 import { vistaCronograma, cargarSesiones } from './cronograma.js';
 import { vistaExamen, vistaSimulacros } from './examen.js';
+import { mudarDesdeViejo, recibirTraspaso } from './mudanza.js';
 
 const cfg = window.RURAL360_CONFIG;
 const app = document.getElementById('app');
@@ -74,6 +75,7 @@ const ctx = {
     if (r.error) { await supa.auth.signOut(); throw new Error(r.error.message); }
     ctx.perfil = r.data; await kv.set('perfil', ctx.perfil);
     iniciarSync();
+    mudanzaYTraspaso();
     toast('¡Cuenta activada! Bienvenido/a a Rural360');
     ctx.navegar('#/perfil');
   },
@@ -452,4 +454,11 @@ if ('serviceWorker' in navigator && !NATIVO) {
   }
   render();
   if (ctx.perfil) programarAvisos(8000);
+  mudanzaYTraspaso();
 })();
+
+// Cambio de dominio: en el viejo prepara y lleva al nuevo; en el nuevo devuelve lo que se guardó al mudarse
+function mudanzaYTraspaso() {
+  recibirTraspaso().then((n) => { if (n) { toast(`Recuperamos ${n} dato(s) de tu celular (informes, borradores, favoritos)`); render(); } }).catch(() => {});
+  mudarDesdeViejo().catch(() => {});
+}

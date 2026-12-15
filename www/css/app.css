@@ -1069,3 +1069,7 @@ td.verde, span.verde, b.verde { color: #15803d; } td.amarillo, span.amarillo, b.
 .sim-nota { flex: none; width: 58px; height: 58px; border-radius: 14px; display: grid; place-items: center; font-weight: 700; color: #fff; }
 .sim-nota.ex-ok { background: #16a34a; } .sim-nota.ex-medio { background: #d97706; } .sim-nota.ex-bajo { background: #dc2626; }
 .sim-nota.sim-nueva { background: #e0e7ff; color: var(--azul); font-size: .8rem; }
+.mudanza-aviso { position: fixed; left: .6rem; right: .6rem; bottom: 4.6rem; z-index: 60; background: #003D8F; color: #fff; border-radius: 14px; padding: .75rem .9rem; box-shadow: var(--sombra); font-size: .9rem; }
+.mudanza-pantalla { position: fixed; inset: 0; z-index: 100; background: rgba(0, 31, 77, .92); display: grid; place-items: center; padding: 1rem; }
+.mudanza-pantalla .card { max-width: 440px; text-align: center; display: grid; gap: .6rem; }
+.mudanza-pantalla h1 { margin: 0; font-size: 1.3rem; } .mudanza-ico { font-size: 2.4rem; }

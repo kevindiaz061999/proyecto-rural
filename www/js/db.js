@@ -37,6 +37,7 @@ export const kv = {
   get: (k) => tx('kv', 'readonly', (s) => req2p(s.get(k))),
   set: (k, v) => tx('kv', 'readwrite', (s) => { s.put(v, k); }),
   del: (k) => tx('kv', 'readwrite', (s) => { s.delete(k); }),
+  claves: () => tx('kv', 'readonly', (s) => req2p(s.getAllKeys())),
 };
 
 export const uuid = () => (crypto.randomUUID ? crypto.randomUUID()

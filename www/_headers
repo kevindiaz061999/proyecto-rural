@@ -11,3 +11,4 @@
 
 /version.json
   Cache-Control: no-cache
+  Access-Control-Allow-Origin: https://rural360.meducators.study

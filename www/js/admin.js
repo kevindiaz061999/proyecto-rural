@@ -268,7 +268,7 @@ function editarEstudiante(p, r, recargar) {
         try {
           await q(supa.rpc('clave_temporal', { p_user: p.id, p_clave: clave }));
           const tel = String(p.telefono || '').replace(/\D/g, '').replace(/^0/, '');
-          const msg = `Hola ${(p.nombre || '').split(' ')[0]}, soy tu docente de Rural360. Tu contraseña temporal es: ${clave}\nEntra en https://rural360.meducators.study con tu correo ${p.correo || ''} y la app te pedirá crear tu propia contraseña.`;
+          const msg = `Hola ${(p.nombre || '').split(' ')[0]}, soy tu docente de Rural360. Tu contraseña temporal es: ${clave}\nEntra en https://rural360.meducators.pro con tu correo ${p.correo || ''} y la app te pedirá crear tu propia contraseña.`;
           m.querySelector('#ct-res').innerHTML = `<div class="clave-lista"><code>${esc(clave)}</code>
             <button type="button" class="btn btn-sm btn-borde" id="ct-cop">📋 Copiar</button>
             ${tel ? `<a class="btn btn-sm btn-cta" target="_blank" rel="noopener" href="https://wa.me/593${esc(tel)}?text=${encodeURIComponent(msg)}">Enviar por WhatsApp</a>` : ''}</div>

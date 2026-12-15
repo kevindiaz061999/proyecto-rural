@@ -63,7 +63,7 @@ export async function proximaSesion(ahora = new Date()) {
 
 // ───────── Calendario ─────────
 const utc = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-const detalle = (s) => [s.temas ? 'Temas: ' + s.temas : '', s.enlace ? `Unirse (${plataformaDe(s.enlace).nombre}): ${s.enlace}` : '', 'Cronograma: https://rural360.meducators.study/#/cronograma'].filter(Boolean).join('\n\n');
+const detalle = (s) => [s.temas ? 'Temas: ' + s.temas : '', s.enlace ? `Unirse (${plataformaDe(s.enlace).nombre}): ${s.enlace}` : '', 'Cronograma: https://rural360.meducators.pro/#/cronograma'].filter(Boolean).join('\n\n');
 
 export function linkGoogle(s) {
   const p = new URLSearchParams({ action: 'TEMPLATE', text: s.titulo + ' · Rural360', dates: `${utc(new Date(s.inicio))}/${utc(finDe(s))}`, details: detalle(s), location: s.enlace || 'Clase en vivo', ctz: 'America/Guayaquil' });

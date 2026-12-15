@@ -3,7 +3,8 @@
 App instalable (PWA) para los estudiantes del curso RURAL de Meducators: Medicina, Enfermería y Odontología.
 Funciona sin internet (IndexedDB) y se respalda en Supabase cuando hay señal.
 
-- Cloudflare Pages: proyecto `proyecto-rural` → https://rural360.meducators.study (dominio en Netlify DNS, CNAME a proyecto-rural.pages.dev)
+- Cloudflare Pages: proyecto `proyecto-rural` → https://rural360.meducators.pro (CNAME `rural360` en Namecheap → proyecto-rural.pages.dev).
+  La dirección vieja https://rural360.meducators.study (CNAME en Netlify DNS) sigue activa: `www/js/mudanza.js` sube los datos pendientes del celular (tabla `traspasos`) y lleva al estudiante a la nueva; no quitarla hasta que nadie entre por ahí.
 - Plan y catálogo: `docs/PLAN-APP-RURAL.md`, `docs/CATALOGO-HERRAMIENTAS.md`
 
 ## Estructura
@@ -30,4 +31,4 @@ Funciona sin internet (IndexedDB) y se respalda en Supabase cuando hay señal.
 - Migraciones aplicadas: `supabase/migrations/001_base.sql` y `002_seguridad_y_docente.sql`.
 - Docentes: se crean con un código de acceso con `rol = 'admin'` (desde SQL), o desde SQL:
   `update perfiles set rol = 'admin' where correo = '<correo del docente>';`
-- En Supabase → Authentication → URL configuration: Site URL = https://rural360.meducators.study.
+- En Supabase → Authentication → URL configuration: Site URL = https://rural360.meducators.pro (y en Redirect URLs, ambos dominios).
