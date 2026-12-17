@@ -13,6 +13,7 @@ import { vistaDocumentos, vistaDoc } from './documentos.js';
 import { vistaEscalas, vistaEscala } from './escalas.js';
 import { vistaAIEPI } from './aiepi.js';
 import { vistaClases, vistaClase, cargarCatalogo } from './clases.js';
+import { vistaBiblioteca } from './biblioteca.js';
 import { vistaInmuno } from './inmuno.js';
 import { vistaEnfermeria } from './enfermeria.js';
 import { vistaOdonto } from './odonto.js';
@@ -233,7 +234,7 @@ const PRIVADAS = {
   peldi: PE.vistaPeldi, seguimiento: PE.vistaSeguimiento, alertas: PE.vistaAlertas, vacunas: PE.vistaVacunas, calc: PE.vistaCalc,
   plantillas: CO.vistaPlantillas, plantilla: CO.vistaPlantilla, checklist: CO.vistaChecklist, asis: CO.vistaAsis,
   scoremama: OB.vistaScoreMama, claves: OB.vistaClaves, crecimiento: vistaCrecimiento, cie10: vistaCie10, documentos: vistaDocumentos, doc: vistaDoc,
-  escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI, clases: vistaClases, clase: vistaClase, cronograma: vistaCronograma, examen: vistaExamen, simulacros: vistaSimulacros,
+  escalas: vistaEscalas, escala: vistaEscala, programas: PE.vistaProgramas, aiepi: vistaAIEPI, clases: vistaClases, clase: vistaClase, cronograma: vistaCronograma, examen: vistaExamen, simulacros: vistaSimulacros, biblioteca: vistaBiblioteca,
   inmuno: vistaInmuno, enfermeria: vistaEnfermeria, odonto: vistaOdonto, urgencias: vistaUrgencias, hearts: vistaHearts, vademecum: vistaVademecum, turnos: vistaTurnos, informes: vistaInformes, matrices: vistaMatrices, mapa: vistaMapa, tramites: vistaTramites, pago: vistaPago, 'nota-voz': vistaNotaVoz,
 };
 const ESCRITURA = new Set(['paciente-nuevo', 'cita-nueva']);
@@ -282,7 +283,7 @@ async function render() {
   }
   if (PUBLICAS[ruta] || !PRIVADAS[ruta]) return ctx.navegar('#/inicio', true);
   const main = shell();
-  document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || ((ruta === 'clase' || ruta === 'cronograma' || ruta === 'examen') && a.dataset.r === 'clases') || ((ruta === 'paciente' || ruta === 'seguimiento') && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
+  document.querySelectorAll('.bottom a').forEach((a) => a.classList.toggle('on', a.dataset.r === ruta || ((ruta === 'clase' || ruta === 'cronograma' || ruta === 'examen' || ruta === 'biblioteca') && a.dataset.r === 'clases') || ((ruta === 'paciente' || ruta === 'seguimiento') && a.dataset.r === 'pacientes') || (ruta === 'cita-nueva' && a.dataset.r === 'agenda')));
   document.body.classList.toggle('nf-modo', ruta === 'clases' || ruta === 'clase');
   const banner = document.getElementById('banner-cuenta');
   banner.innerHTML = ctx.cuentaActiva() ? '' : `<div class="banner-vencida">Tu cuenta está vencida o suspendida: puedes ver y exportar tus datos, pero no agregar nuevos. <a href="#/pago">Renovar con tu comprobante</a></div>`;
@@ -319,7 +320,7 @@ let destinoAtras = null;
 const pila = [];   // pantallas visitadas: { h, t }
 const PADRES = { seguimiento: '#/pacientes', paciente: '#/pacientes', 'paciente-nuevo': '#/pacientes', 'cita-nueva': '#/agenda',
   peldi: '#/herramientas', alertas: '#/inicio', vacunas: '#/herramientas', calc: '#/herramientas', plantillas: '#/herramientas', plantilla: '#/plantillas',
-  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', turnos: '#/herramientas', informes: '#/herramientas', matrices: '#/herramientas', mapa: '#/herramientas', tramites: '#/herramientas', pago: '#/mas', 'nota-voz': '#/herramientas', clase: '#/clases', cronograma: '#/clases', examen: '#/clases', simulacros: '#/herramientas', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
+  checklist: '#/herramientas', crecimiento: '#/herramientas', cie10: '#/herramientas', documentos: '#/herramientas', doc: '#/documentos', escalas: '#/herramientas', programas: '#/herramientas', aiepi: '#/herramientas', inmuno: '#/herramientas', enfermeria: '#/herramientas', odonto: '#/herramientas', urgencias: '#/herramientas', hearts: '#/herramientas', vademecum: '#/herramientas', turnos: '#/herramientas', informes: '#/herramientas', matrices: '#/herramientas', mapa: '#/herramientas', tramites: '#/herramientas', pago: '#/mas', 'nota-voz': '#/herramientas', clase: '#/clases', cronograma: '#/clases', examen: '#/clases', simulacros: '#/herramientas', biblioteca: '#/clases', escala: '#/escalas', asis: '#/herramientas', claves: '#/herramientas', scoremama: '#/claves', bitacora: '#/mas', produccion: '#/mas',
   perfil: '#/mas', reportar: '#/mas', novedades: '#/mas', admin: '#/mas', instalar: '#/mas' };
 const NOMBRES = { '#/pacientes': 'Pacientes', '#/agenda': 'Agenda', '#/herramientas': 'Herramientas', '#/inicio': 'Inicio', '#/mas': 'Más', '#/plantillas': 'Plantillas', '#/claves': 'Emergencias', '#/escalas': 'Escalas', '#/clases': 'Clases' };
 function ponerAtras(ruta, main) {

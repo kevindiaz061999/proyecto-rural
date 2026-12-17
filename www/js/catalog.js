@@ -127,6 +127,7 @@ export const CATEGORIAS = [
   { id: 'aprendizaje', nombre: 'Aprendizaje', color: '#0f766e', icono: '🎓', items: [
     { id: 'biblioteca', nombre: 'Clases del curso', desc: 'Módulos en video por carrera', estado: 'listo', ruta: '#/clases' },
     { id: 'simulacros', nombre: 'Simulacros Meducators', desc: 'Casos clínicos de cada clase con tu nota y temas a reforzar', estado: 'listo', ruta: '#/simulacros' },
+    { id: 'docs', nombre: 'Biblioteca de documentos', desc: 'Diapositivas, documentos académicos y plantillas descargables (Word, PowerPoint, PDF)', estado: 'listo', ruta: '#/biblioteca' },
     { id: 'flashcards', nombre: 'Flashcards', desc: '', estado: 'pronto' },
   ]},
 ];

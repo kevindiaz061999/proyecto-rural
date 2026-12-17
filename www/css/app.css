@@ -1073,3 +1073,35 @@ td.verde, span.verde, b.verde { color: #15803d; } td.amarillo, span.amarillo, b.
 .mudanza-pantalla { position: fixed; inset: 0; z-index: 100; background: rgba(0, 31, 77, .92); display: grid; place-items: center; padding: 1rem; }
 .mudanza-pantalla .card { max-width: 440px; text-align: center; display: grid; gap: .6rem; }
 .mudanza-pantalla h1 { margin: 0; font-size: 1.3rem; } .mudanza-ico { font-size: 2.4rem; }
+
+/* ───────── Biblioteca de documentos ───────── */
+.bib-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; background: var(--bg-muted); padding: .3rem; border-radius: 14px; margin: .6rem 0; }
+.bib-tabs button { border: 0; background: transparent; border-radius: 11px; padding: .65rem .4rem; font: inherit; font-weight: 700; font-size: .9rem; color: var(--ink-soft); cursor: pointer; }
+.bib-tabs button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(11,28,48,.12); }
+.bib-buscar { display: flex; align-items: center; gap: .5rem; background: #fff; border: 1.5px solid var(--borde); border-radius: 12px; padding: 0 .75rem; margin: .5rem 0 .8rem; }
+.bib-buscar input { border: 0; outline: 0; flex: 1; min-height: 44px; background: transparent; font: inherit; }
+.bib-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.bib-doc, .bib-adm { display: flex; gap: .75rem; align-items: flex-start; background: #fff; color: var(--texto); border: 1px solid var(--borde); border-radius: 14px; padding: .75rem; }
+.bib-adm { border: 0; border-bottom: 1px solid var(--borde); border-radius: 0; padding: .7rem 0; }
+.bib-adm > div:nth-child(2), .bib-txt { flex: 1; min-width: 0; }
+.bib-txt b { display: block; line-height: 1.25; }
+.bib-txt p { margin: .2rem 0; font-size: .88rem; color: var(--ink-soft); }
+.bib-clase { display: block; color: var(--primary); font-weight: 700; font-size: .8rem; margin-top: .15rem; }
+.bib-ico { flex: none; width: 46px; height: 54px; border-radius: 10px; display: grid; place-items: center; font-size: 1.4rem; line-height: 1; background: #F1F5F9; position: relative; }
+.bib-ico i { font-style: normal; font-size: .58rem; font-weight: 800; letter-spacing: .02em; color: #fff; background: #64748B; border-radius: 4px; padding: 1px 4px; position: absolute; bottom: 4px; }
+.bt-pdf { background: #FEE2E2; } .bt-pdf i { background: #B91C1C; }
+.bt-docx, .bt-doc { background: #DBEAFE; } .bt-docx i, .bt-doc i { background: #1D4ED8; }
+.bt-pptx, .bt-ppt { background: #FFEDD5; } .bt-pptx i, .bt-ppt i { background: #C2410C; }
+.bt-xlsx, .bt-xls { background: #DCFCE7; } .bt-xlsx i, .bt-xls i { background: #15803D; }
+.bib-btns { display: flex; flex-direction: column; gap: .35rem; flex: none; }
+.bib-grupo { font-size: 1rem; margin: 1rem 0 .5rem; }
+.bib-carr { margin-top: .4rem; flex-wrap: wrap; gap: .3rem; }
+.bib-carr .chip { cursor: pointer; padding: .3rem .65rem; font-size: .78rem; }
+.nf-mat { margin-top: 1rem; } .nf-mat h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
+.mod-check span { display: grid; } .mod-check small { color: var(--muted); font-size: .8rem; }
+.tambien { color: var(--verde); font-weight: 700; }
+.btn-mover { background: var(--naranja); border-color: var(--naranja); color: #fff; }
+@media (max-width: 420px) { .bib-doc { flex-wrap: wrap; } .bib-btns { flex-direction: row; width: 100%; } .bib-btns .btn { flex: 1; } }
+.bib-adm { flex-wrap: wrap; }
+.bib-adm > .adm-btns { width: 100%; display: flex; justify-content: flex-end; gap: .35rem; flex-wrap: wrap; }
+.bib-carr { display: flex; flex-wrap: wrap; gap: .3rem; overflow: visible; }

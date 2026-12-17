@@ -6,8 +6,9 @@ import { idYouTube } from './clases.js';
 import { plataformaDe, finDe } from './cronograma.js';
 import { kv } from './db.js';
 import { dinero } from './cuenta.js';
+import { TIPOS, SECCIONES, extDe, pesoTxt, abrirDoc } from './biblioteca.js';
 
-const TABS = { pagos: '💰 Pagos', estudiantes: '👥 Estudiantes', clases: '🎬 Clases', cronograma: '📅 Cronograma', examenes: '📝 Exámenes', codigos: '🔑 Códigos (antiguo)', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
+const TABS = { pagos: '💰 Pagos', estudiantes: '👥 Estudiantes', clases: '🎬 Clases', biblioteca: '📚 Biblioteca', cronograma: '📅 Cronograma', examenes: '📝 Exámenes', codigos: '🔑 Códigos (antiguo)', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
 
 export async function vistaAdmin(root, ctx, params) {
   if (ctx.perfil.rol !== 'admin') { root.innerHTML = '<p>Solo para docentes.</p>'; return; }
@@ -19,7 +20,7 @@ export async function vistaAdmin(root, ctx, params) {
   <div class="chips scroll">${Object.entries(TABS).map(([k, v]) => `<a class="chip ${k === tab ? 'on' : ''}" href="#/admin?tab=${k}">${v}</a>`).join('')}</div>
   <div id="c"><p class="muted">Cargando…</p></div>`;
   const c = root.querySelector('#c');
-  try { await ({ pagos, estudiantes, clases, cronograma, examenes, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
+  try { await ({ pagos, estudiantes, clases, biblioteca, cronograma, examenes, codigos, errores, sugerencias, versiones, avisos })[tab](c, ctx); }
   catch (e) { c.innerHTML = `<p class="aviso">Error: ${esc(e.message)}</p>`; }
 }
 
@@ -432,6 +433,10 @@ async function clases(c) {
   const vistas = {}, abiertas = {};
   for (const p of prog) { abiertas[p.clase_id] = (abiertas[p.clase_id] || 0) + 1; if (p.visto) vistas[p.clase_id] = (vistas[p.clase_id] || 0) + 1; }
   const porMod = (id) => lista.filter((x) => x.modulo_id === id);
+  const carrTxt = (m) => m.carreras ? m.carreras.map((k) => CARRERAS[k]?.nombre).join(', ') : 'Todas las carreras';
+  const modChecks = (marcados, nombre = 'mod') => mods.map((m) => `<label class="check mod-check"><input type="checkbox" name="${nombre}_${m.id}" ${marcados.includes(m.id) ? 'checked' : ''}> <span><b>${esc(m.titulo)}</b><small>${esc(carrTxt(m))}</small></span></label>`).join('');
+  const byId = (id) => lista.find((x) => x.id === id), modId = (id) => mods.find((x) => x.id === id);
+  const mismas = (x) => lista.filter((y) => y.youtube_id === x.youtube_id);   // la misma clase (mismo video) en varios módulos
   c.innerHTML = `
   <div class="card ayuda-clases">
     <b>Cómo subir tus clases</b>
@@ -450,7 +455,7 @@ async function clases(c) {
   </form>
   ${mods.length ? `<form id="fv" class="card form">
     <h2 class="peq">Agregar clases</h2>
-    <label>Módulo<select name="modulo_id">${mods.map((m) => `<option value="${m.id}">${esc(m.titulo)}</option>`).join('')}</select></label>
+    <fieldset class="checks"><legend>¿En qué módulo(s)? Marca varios para que la clase salga en varias carreras</legend>${modChecks([mods[0].id])}</fieldset>
     <label>Links de YouTube (uno por línea)
       <textarea name="links" rows="4" required placeholder="https://youtu.be/XXXXXXXXXXX&#10;https://youtu.be/YYYYYYYYYYY | Título de la clase | 45"></textarea></label>
     <p class="muted">Formato opcional por línea: <code>link | título | minutos</code>. Si no pones título, se toma el de YouTube.</p>
@@ -462,10 +467,11 @@ async function clases(c) {
       <div class="adm-btns"><button class="btn btn-sm btn-borde" data-medit="${m.id}">✏️</button><button class="btn btn-sm btn-borde" data-mpub="${m.id}">${m.publicado ? '🙈 Ocultar' : '👁 Publicar'}</button><button class="btn btn-sm btn-borde" data-mdel="${m.id}">🗑</button></div></div>
     <ul class="adm-clases">${l.map((x, i) => `<li>
       <img src="https://i.ytimg.com/vi/${x.youtube_id}/default.jpg" alt="" width="80" height="60" loading="lazy">
-      <div><b>${i + 1}. ${esc(x.titulo)}</b>${x.publicada ? '' : ' <span class="rojo">(oculta)</span>'}<br><small class="muted">${x.duracion_min ? x.duracion_min + ' min · ' : ''}👀 ${abiertas[x.id] || 0} · ✓ ${vistas[x.id] || 0}</small></div>
+      <div><b>${i + 1}. ${esc(x.titulo)}</b>${x.publicada ? '' : ' <span class="rojo">(oculta)</span>'}<br><small class="muted">${x.duracion_min ? x.duracion_min + ' min · ' : ''}👀 ${abiertas[x.id] || 0} · ✓ ${vistas[x.id] || 0}</small>${(() => { const o = mismas(x).filter((y) => y.id !== x.id).map((y) => modId(y.modulo_id)).filter(Boolean); return o.length ? `<br><small class="tambien">También en: ${o.map((om) => esc(om.titulo)).join(' · ')}</small>` : ''; })()}</div>
       <div class="adm-btns">
         <button class="btn btn-sm btn-borde" data-sub="${x.id}" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
         <button class="btn btn-sm btn-borde" data-baj="${x.id}" ${i === l.length - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button>
+        <button class="btn btn-sm btn-mover" data-mc="${x.id}">↔ Mover / copiar</button>
         <button class="btn btn-sm btn-borde" data-edit="${x.id}" aria-label="Editar">✏️</button>
         <button class="btn btn-sm btn-borde" data-pub="${x.id}">${x.publicada ? '🙈' : '👁'}</button>
         <button class="btn btn-sm btn-borde" data-del="${x.id}" aria-label="Borrar">🗑</button>
@@ -480,16 +486,21 @@ async function clases(c) {
   const fv = c.querySelector('#fv');
   if (fv) fv.onsubmit = async (e) => {
     e.preventDefault(); const d = formData(e.target);
-    const btn = fv.querySelector('button'); btn.disabled = true; btn.textContent = 'Agregando…';
+    const btn = fv.querySelector('button.btn'); btn.disabled = true; btn.textContent = 'Agregando…';
     try {
       const lineas = d.links.split('\n').map((l) => l.trim()).filter(Boolean);
-      const malos = [], filas = [];
-      let orden = Math.max(0, ...porMod(d.modulo_id).map((x) => x.orden));
+      const destinos = mods.filter((m) => d['mod_' + m.id]);
+      if (!destinos.length) return toast('Marca al menos un módulo', 'error');
+      const malos = [], filas = [], orden = Object.fromEntries(destinos.map((m) => [m.id, Math.max(0, ...porMod(m.id).map((x) => x.orden))]));
       for (const l of lineas) {
         const [link, tit, min] = l.split('|').map((s) => s.trim());
         const id = idYouTube(link);
         if (!id) { malos.push(link); continue; }
-        filas.push({ modulo_id: d.modulo_id, youtube_id: id, titulo: tit || (await tituloYouTube(id)) || `Clase ${orden + 1}`, duracion_min: +min || null, orden: ++orden });
+        const titulo = tit || (await tituloYouTube(id)) || 'Clase';
+        for (const m of destinos) {
+          if (porMod(m.id).some((x) => x.youtube_id === id)) continue;   // ya estaba en ese módulo
+          filas.push({ modulo_id: m.id, youtube_id: id, titulo, duracion_min: +min || null, orden: ++orden[m.id] });
+        }
       }
       if (filas.length) await q(supa.from('clases').insert(filas));
       toast(`${filas.length} clase(s) agregada(s)${malos.length ? ` · ${malos.length} link(s) no válidos` : ''}`, malos.length ? 'error' : 'ok');
@@ -497,7 +508,6 @@ async function clases(c) {
       recargar();
     } finally { btn.disabled = false; }
   };
-  const byId = (id) => lista.find((x) => x.id === id), modId = (id) => mods.find((x) => x.id === id);
   const mover = async (id, dir) => {
     const x = byId(id), l = porMod(x.modulo_id), i = l.indexOf(x), y = l[i + dir];
     if (!y) return;
@@ -515,6 +525,40 @@ async function clases(c) {
     if (ds.mpub) { const m = modId(ds.mpub); await q(supa.from('clases_modulos').update({ publicado: !m.publicado }).eq('id', m.id)); return recargar(); }
     if (ds.del) { const x = byId(ds.del); if (!confirm(`¿Borrar la clase “${x.titulo}” de la app? (El video sigue en YouTube.)`)) return; await q(supa.from('clases').delete().eq('id', x.id)); toast('Clase borrada'); return recargar(); }
     if (ds.mdel) { const m = modId(ds.mdel); if (!confirm(`¿Borrar el módulo “${m.titulo}” y sus ${porMod(m.id).length} clases de la app?`)) return; await q(supa.from('clases_modulos').delete().eq('id', m.id)); toast('Módulo borrado'); return recargar(); }
+    if (ds.mc) {
+      const x = byId(ds.mc), antes = mismas(x), enMods = antes.map((y) => y.modulo_id);
+      modal(`<h2>↔ Mover o copiar clase</h2><p><b>${esc(x.titulo)}</b></p>
+        <form class="form"><fieldset class="checks"><legend>Marca los módulos (carreras) donde debe estar esta clase. Desmarca para quitarla.</legend>${modChecks(enMods, 'en')}</fieldset>
+        <p class="muted">Al moverla se conserva lo que los estudiantes ya vieron y su examen. Al copiarla también se copia su examen.</p>
+        <div class="dos"><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button><button class="btn">Guardar</button></div></form>`, { onMount: (el, cerrar) => {
+        el.querySelector('form').onsubmit = async (ev) => {
+          ev.preventDefault(); const d = formData(ev.target);
+          const quiere = mods.filter((m) => d['en_' + m.id]).map((m) => m.id);
+          if (!quiere.length) return toast('Debe quedar en al menos un módulo. Para borrarla usa 🗑', 'error');
+          const agregar = quiere.filter((id) => !enMods.includes(id)), quitar = antes.filter((y) => !quiere.includes(y.modulo_id));
+          const btn = ev.target.querySelector('button:not([data-cerrar])'); btn.disabled = true; btn.textContent = 'Guardando…';
+          try {
+            // 1) mover: la fila que se quita pasa al módulo nuevo (conserva progreso y examen)
+            let movidas = 0;
+            while (quitar.length && agregar.length) {
+              const y = quitar.shift(), m = agregar.shift();
+              await q(supa.from('clases').update({ modulo_id: m, orden: Math.max(0, ...porMod(m).map((z) => z.orden)) + 1 }).eq('id', y.id));
+              movidas++;
+            }
+            // 2) copiar a los módulos que faltan
+            const fuente = antes.find((y) => !quitar.includes(y)) || x;
+            const copiadas = agregar.length ? await q(supa.rpc('copiar_clase', { p_clase: fuente.id, p_modulos: agregar })) : 0;
+            // 3) quitar de los módulos desmarcados (sin módulo nuevo que lo reemplace)
+            if (quitar.length) {
+              const vis = quitar.reduce((t, y) => t + (abiertas[y.id] || 0), 0);
+              if (confirm(`¿Quitar la clase de: ${quitar.map((y) => modId(y.modulo_id)?.titulo).join(', ')}?${vis ? `\n\nOjo: ${vis} estudiante(s) ya la abrieron ahí; se pierde su avance y sus notas de examen en esa copia.` : ''}`))
+                await q(supa.from('clases').delete().in('id', quitar.map((y) => y.id)));
+            }
+            cerrar(); toast([movidas && `Movida (${movidas})`, copiadas && `Copiada a ${copiadas} módulo(s)`].filter(Boolean).join(' · ') || 'Listo'); recargar();
+          } catch (er) { btn.disabled = false; btn.textContent = 'Guardar'; toast('Error: ' + er.message, 'error'); }
+        };
+      } });
+    }
     if (ds.medit) {
       const m = modId(ds.medit);
       modal(`<h2>Editar módulo</h2><form class="form"><label>Nombre<input name="titulo" required value="${esc(m.titulo)}"></label>
@@ -539,6 +583,107 @@ async function clases(c) {
           const yt = idYouTube(d.link); if (!yt) return toast('Ese link no es de YouTube', 'error');
           await q(supa.from('clases').update({ titulo: d.titulo, descripcion: d.descripcion || null, duracion_min: +d.duracion_min || null, modulo_id: d.modulo_id, youtube_id: yt }).eq('id', x.id));
           cerrar(); toast('Clase actualizada'); recargar(); };
+      } });
+    }
+  };
+}
+
+// ───────── Biblioteca de documentos (Word, PowerPoint, PDF, Excel) ─────────
+const nombreSeguro = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '_').replace(/_+/g, '_').slice(-90);
+const sinExt = (n) => n.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+
+async function biblioteca(c) {
+  const [docs, cls] = await Promise.all([
+    q(supa.from('biblioteca').select('*').order('created_at', { ascending: false }).limit(2000)),
+    q(supa.from('clases').select('titulo,youtube_id').order('created_at', { ascending: false }).limit(2000)),
+  ]);
+  const clasesU = [...new Map(cls.map((x) => [x.youtube_id, x])).values()];   // la misma clase en varias carreras, una sola vez
+  const tituloClase = Object.fromEntries(clasesU.map((x) => [x.youtube_id, x.titulo]));
+  const optClases = (sel) => `<option value="">— Ninguna —</option>${clasesU.map((x) => `<option value="${x.youtube_id}" ${x.youtube_id === sel ? 'selected' : ''}>${esc(x.titulo)}</option>`).join('')}`;
+  const optSecc = (sel) => Object.entries(SECCIONES).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v}</option>`).join('');
+  const chipsCarr = (d) => Object.entries(CARRERAS).map(([k, v]) => { const on = !d.carreras || d.carreras.includes(k);
+    return `<button class="chip ${on ? 'on' : ''}" data-tog="${d.id}" data-car="${k}" title="Tocar para ${on ? 'quitar' : 'poner'}">${on ? '✓ ' : ''}${v.nombre}</button>`; }).join('');
+  const fila = (d) => { const t = TIPOS[d.tipo] || TIPOS.pdf; return `<li class="bib-adm">
+    <span class="bib-ico bt-${esc(d.tipo)}">${t.ico}<i>${esc(d.tipo.toUpperCase())}</i></span>
+    <div><b>${esc(d.titulo)}</b>${d.publicado ? '' : ' <span class="rojo">(oculto)</span>'}<br>
+      <small class="muted">${esc(d.nombre_archivo)} · ${pesoTxt(d.tamano)}${d.clase_video ? ' · 🎬 ' + esc(tituloClase[d.clase_video] || 'clase') : ''}</small>
+      <div class="chips bib-carr">${chipsCarr(d)}</div></div>
+    <div class="adm-btns"><button class="btn btn-sm btn-borde" data-ver="${d.id}" aria-label="Ver">👁</button><button class="btn btn-sm btn-borde" data-bedit="${d.id}" aria-label="Editar">✏️</button>
+      <button class="btn btn-sm btn-borde" data-bpub="${d.id}">${d.publicado ? '🙈' : '👁 Publicar'}</button><button class="btn btn-sm btn-borde" data-bdel="${d.id}" aria-label="Borrar">🗑</button></div></li>`; };
+  c.innerHTML = `
+  <form id="fb" class="card form">
+    <h2 class="peq">Subir documentos</h2>
+    <label>Archivo(s): Word, PowerPoint, PDF o Excel · hasta 50 MB cada uno
+      <input type="file" name="archivos" multiple required accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.xls"></label>
+    <label>Título <small class="muted">(si subes varios, cada uno toma el nombre de su archivo)</small><input name="titulo" placeholder="Ej. Diapositivas · Control prenatal"></label>
+    <label>Descripción (opcional)<input name="descripcion"></label>
+    <div class="dos"><label>Sección<select name="seccion">${optSecc('clases')}</select></label>
+      <label>¿De qué clase? (opcional)<select name="clase_video">${optClases('')}</select></label></div>
+    <fieldset class="checks"><legend>Para</legend>${CARR_OPC(null)}</fieldset>
+    <button class="btn">⬆ Subir</button>
+    <p id="fb-prog" class="muted" hidden></p>
+  </form>
+  <p class="muted">Toca el nombre de una carrera para ponerla o quitarla al instante. <a href="#/biblioteca">👀 Ver como estudiante</a></p>
+  <div id="bl">${Object.entries(SECCIONES).map(([k, v]) => { const l = docs.filter((d) => d.seccion === k);
+    return `<section class="card"><h2 class="peq">${k === 'plantillas' ? '📄' : k === 'clases' ? '🎬' : '📚'} ${v} (${l.length})</h2><ul class="bib-lista">${l.map(fila).join('') || '<li class="muted">Nada todavía.</li>'}</ul></section>`; }).join('')}</div>`;
+
+  const recargar = () => biblioteca(c);
+  const fb = c.querySelector('#fb');
+  fb.onsubmit = async (e) => {
+    e.preventDefault(); const d = formData(fb), files = [...fb.archivos.files];
+    const malos = files.filter((f) => !TIPOS[extDe(f.name)]), grandes = files.filter((f) => f.size > 50 * 1024 * 1024);
+    if (malos.length) return toast('Solo Word, PowerPoint, PDF o Excel: ' + malos.map((f) => f.name).join(', '), 'error');
+    if (grandes.length) return toast('Pesa más de 50 MB: ' + grandes.map((f) => f.name).join(', '), 'error');
+    const btn = fb.querySelector('button.btn'), prog = c.querySelector('#fb-prog'); btn.disabled = true; prog.hidden = false;
+    let ok = 0;
+    try {
+      for (const [i, f] of files.entries()) {
+        prog.textContent = `Subiendo ${i + 1} de ${files.length}: ${f.name}…`;
+        const ext = extDe(f.name), ruta = `${d.seccion}/${crypto.randomUUID()}-${nombreSeguro(f.name)}`;
+        const up = await supa.storage.from('biblioteca').upload(ruta, f, { contentType: TIPOS[ext].mime, upsert: false });
+        if (up.error) { toast(`${f.name}: ${up.error.message}`, 'error'); continue; }
+        const { error } = await supa.from('biblioteca').insert({ titulo: (files.length === 1 && d.titulo) || sinExt(f.name), descripcion: d.descripcion || null, seccion: d.seccion,
+          carreras: leerCarreras(d), clase_video: d.clase_video || null, archivo: ruta, nombre_archivo: f.name, tipo: ext, tamano: f.size });
+        if (error) { await supa.storage.from('biblioteca').remove([ruta]); toast(`${f.name}: ${error.message}`, 'error'); continue; }
+        ok++;
+      }
+      if (ok) { toast(`${ok} documento(s) subido(s)`); recargar(); }
+    } finally { btn.disabled = false; prog.hidden = true; }
+  };
+  const doc = (id) => docs.find((x) => x.id === id);
+  c.querySelector('#bl').onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const ds = b.dataset;
+    if (ds.ver) return abrirDoc(doc(ds.ver), 'ver');
+    if (ds.tog) {
+      const d = doc(ds.tog), todas = Object.keys(CARRERAS), act = d.carreras || todas;
+      const nueva = act.includes(ds.car) ? act.filter((k) => k !== ds.car) : [...act, ds.car];
+      if (!nueva.length) return toast('Debe quedar al menos una carrera. Para quitarlo de todas usa 🙈', 'error');
+      const val = nueva.length === todas.length ? null : todas.filter((k) => nueva.includes(k));
+      await q(supa.from('biblioteca').update({ carreras: val }).eq('id', d.id));
+      d.carreras = val;
+      b.closest('.bib-carr').innerHTML = chipsCarr(d);
+      return toast(val ? 'Ahora para: ' + val.map((k) => CARRERAS[k].nombre).join(', ') : 'Ahora para todas las carreras');
+    }
+    if (ds.bpub) { const d = doc(ds.bpub); await q(supa.from('biblioteca').update({ publicado: !d.publicado }).eq('id', d.id)); return recargar(); }
+    if (ds.bdel) {
+      const d = doc(ds.bdel); if (!confirm(`¿Borrar “${d.titulo}”? Los estudiantes ya no lo verán.`)) return;
+      await q(supa.from('biblioteca').delete().eq('id', d.id));
+      await supa.storage.from('biblioteca').remove([d.archivo]);
+      toast('Documento borrado'); return recargar();
+    }
+    if (ds.bedit) {
+      const d = doc(ds.bedit);
+      modal(`<h2>Editar documento</h2><form class="form">
+        <label>Título<input name="titulo" required value="${esc(d.titulo)}"></label>
+        <label>Descripción<input name="descripcion" value="${esc(d.descripcion || '')}"></label>
+        <label>Sección<select name="seccion">${optSecc(d.seccion)}</select></label>
+        <label>¿De qué clase?<select name="clase_video">${optClases(d.clase_video)}</select></label>
+        <fieldset class="checks"><legend>Para</legend>${CARR_OPC(d.carreras)}</fieldset>
+        <div class="dos"><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button><button class="btn">Guardar</button></div></form>`, { onMount: (el, cerrar) => {
+        el.querySelector('form').onsubmit = async (ev) => { ev.preventDefault(); const f = formData(ev.target);
+          await q(supa.from('biblioteca').update({ titulo: f.titulo, descripcion: f.descripcion || null, seccion: f.seccion, clase_video: f.clase_video || null, carreras: leerCarreras(f) }).eq('id', d.id));
+          cerrar(); toast('Documento actualizado'); recargar(); };
       } });
     }
   };

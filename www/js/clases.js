@@ -3,6 +3,7 @@ import { supa } from './sync.js';
 import { kv } from './db.js';
 import { esc, toast } from './ui.js';
 import { proximaSesion } from './cronograma.js';
+import { materialesDeClase, tarjetaDoc, conectarBotones } from './biblioteca.js';
 
 const K_CAT = 'clases:cat', K_PROG = 'clases:prog', K_PEND = 'clases:pend';
 const miniatura = (yt, alta = false) => `https://i.ytimg.com/vi/${yt}/${alta ? 'hq720' : 'hqdefault'}.jpg`;
@@ -111,6 +112,7 @@ export async function vistaClases(root, ctx, params) {
       root.innerHTML = `<div class="nf">
         <h1 class="nf-h1">🎬 Clases</h1>
         <a class="nf-crono" href="#/cronograma"><span>📅</span><div><b>Cronograma de clases en vivo</b><small>${prox ? esc(prox.titulo) : 'Temas, fechas y enlace de Meet o Zoom'}</small></div><i>→</i></a>
+        <a class="nf-crono" href="#/biblioteca"><span>📚</span><div><b>Biblioteca: diapositivas y plantillas</b><small>Word, PowerPoint y PDF para ver o descargar</small></div><i>→</i></a>
         <div class="nf-vacio"><div>🎬</div><p><b>Muy pronto aquí estarán las clases grabadas del curso RURAL.</b></p>
         <p>${!supa ? 'Las clases necesitan la conexión a la base de datos.' : !navigator.onLine ? 'Conéctate a internet para cargarlas.' : ctx.perfil.rol === 'admin' ? 'Agrega la primera desde el Panel del docente.' : 'Te avisaremos cuando se publiquen.'}</p>
         ${ctx.perfil.rol === 'admin' ? '<a class="nf-btn nf-btn-play" href="#/admin?tab=clases">＋ Agregar clases</a>' : ''}</div></div>`;
@@ -140,6 +142,7 @@ export async function vistaClases(root, ctx, params) {
       <div class="nf-arriba"><h1 class="nf-h1">🎬 Clases</h1>
         <label class="nf-buscar"><span>🔍</span><input id="nf-q" type="search" placeholder="Buscar clase o tema" autocomplete="off"></label></div>
       <a class="nf-crono" href="#/cronograma"><span>📅</span><div><b>Cronograma de clases en vivo</b><small>${prox ? esc(prox.titulo) + ' · ' + new Date(prox.inicio).toLocaleString('es-EC', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Temas, fechas y enlace de Meet o Zoom'}</small></div><i>→</i></a>
+      <a class="nf-crono" href="#/biblioteca"><span>📚</span><div><b>Biblioteca: diapositivas y plantillas</b><small>Word, PowerPoint y PDF para ver o descargar</small></div><i>→</i></a>
       <section class="nf-hero" style="--img:url('${miniatura(hero.youtube_id, true)}')">
         <div class="nf-hero-txt">
           <small>${esc(nombreMod[hero.modulo_id]?.titulo || '')}</small>
@@ -237,6 +240,7 @@ export async function vistaClase(root, ctx, params) {
       ${(() => { const e = (cat.examenes || []).find((x) => x.clase_id === c.id && x.n); if (!e) return ''; const nt = cat.notas?.[e.id];
         return `<a class="nf-exboton" href="#/examen?id=${e.id}"><span>📝</span><div><b>Examen de esta clase · ${e.n} casos clínicos</b><small>${nt ? `Tu mejor nota: ${nt.mejor}% · ${nt.n} intento(s)` : '¿Entendiste el manejo? Ponte a prueba con casos del rural.'}${e.publicado === false ? ' · (borrador, solo tú lo ves)' : ''}</small></div><i>→</i></a>`; })()}
       ${c.descripcion ? `<p class="nf-desc">${esc(c.descripcion).replace(/\n/g, '<br>')}</p>` : ''}
+      <div id="mat"></div>
     </div>
     <section class="nf-eps"><h2>${esc(mod?.titulo || 'Episodios')}</h2><div id="eps">${episodios()}</div></section>
     <div id="nf-auto" class="nf-auto" hidden></div>
@@ -252,6 +256,13 @@ export async function vistaClase(root, ctx, params) {
     root.querySelector('#eps').innerHTML = episodios();
     toast(!ya ? 'Clase marcada como vista' : 'Marca quitada');
   });
+
+  materialesDeClase(c.youtube_id).then((docs) => {
+    const m = root.querySelector('#mat');
+    if (!docs.length || !m?.isConnected) return;
+    m.innerHTML = `<section class="nf-mat"><h2>📎 Materiales de esta clase</h2><ul class="bib-lista">${docs.map((d) => tarjetaDoc(d, {}, false)).join('')}</ul></section>`;
+    conectarBotones(m, docs);
+  }).catch(() => {});
 
   if (!navigator.onLine) return;
   const caja = root.querySelector('#yt');

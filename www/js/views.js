@@ -680,6 +680,7 @@ export function vistaMas(root, ctx) {
     <li><a href="#/perfil">👤 Mi perfil y plaza rural</a></li>
     <li><a href="#/produccion">📈 Producción mensual</a></li>
     <li><a href="#/bitacora">📝 Bitácora diaria</a></li>
+    <li><a href="#/biblioteca">📚 Biblioteca: documentos y plantillas</a></li>
     ${esAdmin ? '<li><a href="#/admin" class="destacado">🎓 Panel del docente</a></li>' : ''}
     <li><a href="#/reportar">🐞 Reportar un problema</a></li>
     <li><a href="#/reportar?tipo=sugerencia">💡 Sugerir una herramienta</a></li>
