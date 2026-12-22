@@ -6,6 +6,7 @@ import { idYouTube } from './clases.js';
 import { plataformaDe, finDe } from './cronograma.js';
 import { kv } from './db.js';
 import { dinero } from './cuenta.js';
+import { excel } from './xlsx.js';
 import { TIPOS, SECCIONES, extDe, pesoTxt, abrirDoc } from './biblioteca.js';
 
 const TABS = { pagos: '💰 Pagos', estudiantes: '👥 Estudiantes', clases: '🎬 Clases', biblioteca: '📚 Biblioteca', cronograma: '📅 Cronograma', examenes: '📝 Exámenes', codigos: '🔑 Códigos (antiguo)', errores: '🐞 Errores', sugerencias: '💡 Sugerencias', versiones: '🚀 Versiones', avisos: '📣 Avisos' };
@@ -161,16 +162,20 @@ async function pagos(c) {
 
 let filtroCarrera = '', filtroTexto = '';
 async function estudiantes(c) {
-  const [rows, perfiles, uso] = await Promise.all([
+  const [rows, perfiles, uso, pagosAp] = await Promise.all([
     q(supa.rpc('resumen_estudiantes')),
     q(supa.from('perfiles').select('*')),
     q(supa.from('uso_eventos').select('herramienta').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString()).limit(5000)),
+    q(supa.from('pagos').select('user_id,monto,fecha_pago,created_at').eq('estado', 'aprobado').order('fecha_pago', { ascending: false }).limit(5000)),
   ]);
+  const ULT = {}; for (const pg of pagosAp) ULT[pg.user_id] ||= pg;   // último pago aprobado de cada uno
   const PF = Object.fromEntries(perfiles.map((p) => [p.id, p]));
   const hace = (t) => t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null;
   const top = Object.entries(uso.reduce((o, u) => { o[u.herramienta] = (o[u.herramienta] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const cuenta = (k) => rows.filter((r) => r.carrera === k).length;
   c.innerHTML = `
+  <div class="card est-bajar"><div><b>📥 Base de estudiantes en Excel</b><small>Celular, WhatsApp, cédula, carrera, plaza rural (provincia, cantón, Oficina Técnica, unidad), fechas y pagos. Respeta el filtro de carrera y la búsqueda.</small></div>
+    <button id="est-xlsx" class="btn">⬇ Descargar Excel</button></div>
   <div id="est-stats"></div>
   ${top.length ? `<section class="bloque"><h2 class="peq">Herramientas más usadas (30 días)</h2><div class="tags">${top.map(([h, n]) => `<i>${esc(h)} · ${n}</i>`).join('')}</div></section>` : ''}
   <div class="chips scroll" id="fcar">
@@ -216,7 +221,23 @@ async function estudiantes(c) {
   };
   c.querySelectorAll('[data-car]').forEach((b) => b.onclick = () => { filtroCarrera = b.dataset.car; c.querySelectorAll('[data-car]').forEach((x) => x.classList.toggle('on', x === b)); pintar(); });
   c.querySelector('#best').oninput = (e) => { filtroTexto = e.target.value.trim(); pintar(); };
-  c.querySelector('#est-csv').onclick = () => descargar(`estudiantes-rural360-${filtroCarrera || 'todas'}-${hoyISO()}.csv`, csv(visibles().map((r) => { const p = PF[r.id] || {}; return { nombre: r.nombre || '', correo: r.correo || '', cedula: p.cedula || '', telefono: p.telefono || '', carrera: CARRERAS[r.carrera]?.nombre || '', unidad: r.unidad_salud || '', provincia: p.provincia || '', oficina_tecnica: p.distrito || '', activa: r.activo ? 'sí' : 'no', vence: r.vence || '', ultimo_acceso: r.ultimo_acceso || '' }; })), 'text/csv;charset=utf-8');
+  const fISO = (t) => t ? String(t).slice(0, 10) : '';
+  const wa = (tel) => { let d = String(tel || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('0')) d = '593' + d.slice(1); else if (d.length === 9) d = '593' + d; return 'https://wa.me/' + d; };
+  const filaExcel = (r) => { const p = PF[r.id] || {}, pg = ULT[r.id]; return {
+    'Nombre': r.nombre || p.nombre || '', 'Cédula': p.cedula || '', 'Celular': p.telefono || '', 'WhatsApp': wa(p.telefono), 'Correo': r.correo || p.correo || '',
+    'Carrera': CARRERAS[r.carrera]?.nombre || '', 'Cohorte': r.cohorte || '',
+    'Provincia': p.provincia || '', 'Cantón': p.canton || '', 'Oficina Técnica': p.distrito || '', 'Unidad de salud (plaza)': p.unidad_salud || r.unidad_salud || '',
+    'Inicio del rural': fISO(p.fecha_inicio), 'Fin del rural': fISO(p.fecha_fin), 'Registro profesional': p.registro_profesional || '',
+    'Cuenta': r.activo ? 'Activa' : 'Suspendida', 'Vence': fISO(r.vence || p.vence), 'Último pago': pg ? fISO(pg.fecha_pago) : '', 'Monto último pago': pg ? Number(pg.monto).toFixed(2) : '',
+    'Fecha de registro': fISO(p.created_at), 'Último acceso': fISO(r.ultimo_acceso), 'Versión app': r.version_app || '' }; };
+  c.querySelector('#est-xlsx').onclick = () => {
+    const lista = visibles().filter((r) => PF[r.id]?.rol !== 'admin').sort((a, b) => (a.carrera || '').localeCompare(b.carrera || '') || (a.nombre || '').localeCompare(b.nombre || ''));
+    if (!lista.length) return toast('No hay estudiantes con ese filtro', 'error');
+    const nombre = `estudiantes-rural360-${filtroCarrera && filtroCarrera !== '-' ? filtroCarrera : 'todas'}-${hoyISO()}.xlsx`;
+    descargar(nombre, excel(lista.map(filaExcel), { hoja: 'Estudiantes', anchos: { 'Nombre': 32, 'Correo': 30, 'WhatsApp': 26, 'Unidad de salud (plaza)': 34, 'Oficina Técnica': 22 } }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    toast(`Excel con ${lista.length} estudiante(s)`);
+  };
+  c.querySelector('#est-csv').onclick = () => descargar(`estudiantes-rural360-${filtroCarrera || 'todas'}-${hoyISO()}.csv`, csv(visibles().map((r) => { const p = PF[r.id] || {}; return { nombre: r.nombre || '', correo: r.correo || '', cedula: p.cedula || '', telefono: p.telefono || '', carrera: CARRERAS[r.carrera]?.nombre || '', unidad: p.unidad_salud || r.unidad_salud || '', provincia: p.provincia || '', canton: p.canton || '', oficina_tecnica: p.distrito || '', inicio_rural: p.fecha_inicio || '', fin_rural: p.fecha_fin || '', activa: r.activo ? 'sí' : 'no', vence: r.vence || '', ultimo_acceso: r.ultimo_acceso || '' }; })), 'text/csv;charset=utf-8');
   pintar();
 }
 

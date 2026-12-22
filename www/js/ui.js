@@ -69,7 +69,9 @@ export async function descargar(nombre, contenido, tipo = 'application/json') {
   const P = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
   if (P?.Filesystem && P?.Share) {
     try {
-      const r = await P.Filesystem.writeFile({ path: nombre, data: contenido, directory: 'CACHE', encoding: 'utf8' });
+      const esBlob = contenido instanceof Blob;   // archivos binarios (Excel) van en base64
+      const data = esBlob ? await new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = mal; fr.readAsDataURL(contenido); }) : contenido;
+      const r = await P.Filesystem.writeFile({ path: nombre, data, directory: 'CACHE', ...(esBlob ? {} : { encoding: 'utf8' }) });
       await P.Share.share({ title: nombre, url: r.uri, dialogTitle: 'Guardar o enviar ' + nombre });
     } catch (e) { if (!/cancel/i.test(e?.message || '')) toast('No se pudo exportar: ' + (e?.message || e), 'error'); }
     return;
