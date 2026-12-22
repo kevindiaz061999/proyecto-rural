@@ -170,6 +170,9 @@ async function estudiantes(c) {
   ]);
   const ULT = {}; for (const pg of pagosAp) ULT[pg.user_id] ||= pg;   // último pago aprobado de cada uno
   const PF = Object.fromEntries(perfiles.map((p) => [p.id, p]));
+  const cedN = (p) => String(p?.cedula || '').replace(/\D/g, '');
+  const REP = perfiles.reduce((o, p) => { const k = cedN(p); if (k && p.rol !== 'admin') o[k] = (o[k] || 0) + 1; return o; }, {});
+  const repetida = (id) => REP[cedN(PF[id])] > 1;
   const hace = (t) => t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null;
   const top = Object.entries(uso.reduce((o, u) => { o[u.herramienta] = (o[u.herramienta] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const cuenta = (k) => rows.filter((r) => r.carrera === k).length;
@@ -203,7 +206,7 @@ async function estudiantes(c) {
       <div class="stat"><b>${vs.reduce((n, r) => n + Number(r.cumplidas_mes), 0)}</b><span>citas cumplidas (mes)</span></div></section>`;
     c.querySelector('#est-tabla').innerHTML = vs.length ? `<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Estudiante</th><th>Carrera</th><th>Último acceso</th><th>Pac.</th><th>Citas mes</th><th>✗ mes</th><th>PELDI</th><th>Reg. mes</th><th>Bitác.</th><th>Cuenta</th><th></th></tr></thead><tbody>
     ${vs.map((r) => { const d = hace(r.ultimo_acceso), p = PF[r.id] || {}; return `<tr>
-      <td><b>${esc(r.nombre || 'Sin nombre')}</b>${p.rol === 'admin' ? ' <small class="pago-estado aprobado">docente</small>' : ''}<br><small>${esc(r.correo || '')}</small>${p.cedula ? `<br><small>CI ${esc(p.cedula)}</small>` : ''}<br><small>${esc(r.unidad_salud || '')}</small></td>
+      <td><b>${esc(r.nombre || 'Sin nombre')}</b>${p.rol === 'admin' ? ' <small class="pago-estado aprobado">docente</small>' : ''}<br><small>${esc(r.correo || '')}</small>${p.cedula ? `<br><small>CI ${esc(p.cedula)}</small>${repetida(r.id) ? ' <small class="rojo">⚠ cédula repetida (cuenta duplicada)</small>' : ''}` : ''}${p.rol !== 'admin' && !(p.provincia && p.unidad_salud) ? '<br><small class="ambar">📍 Falta su plaza</small>' : ''}<br><small>${esc(r.unidad_salud || '')}</small></td>
       <td>${esc(CARRERAS[r.carrera]?.nombre || '—')}<br><small>${esc(r.cohorte || '')}</small></td>
       <td class="${d === null || d > 7 ? 'rojo' : ''}">${d === null ? 'Nunca' : d === 0 ? 'Hoy' : `hace ${d} d`}<br><small>v${esc(r.version_app || '?')}</small></td>
       <td>${r.pacientes}</td><td>${r.citas_mes}</td><td>${r.no_asistio_mes}</td><td>${r.peldi ?? 0}</td><td>${r.registros_mes ?? 0}</td><td>${r.bitacora_mes}</td>

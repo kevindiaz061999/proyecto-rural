@@ -14,6 +14,7 @@ import { vistaEscalas, vistaEscala } from './escalas.js';
 import { vistaAIEPI } from './aiepi.js';
 import { vistaClases, vistaClase, cargarCatalogo } from './clases.js';
 import { vistaBiblioteca } from './biblioteca.js';
+import { pedirPlaza } from './plaza.js';
 import { vistaInmuno } from './inmuno.js';
 import { vistaEnfermeria } from './enfermeria.js';
 import { vistaOdonto } from './odonto.js';
@@ -296,6 +297,7 @@ async function render() {
   }
   if (id !== renderId) return;
   ponerAtras(ruta, main);
+  if (ctx.cuentaActiva()) pedirPlaza(ctx);   // datos de la plaza rural: obligatorios para estudiantes
   if (ruta === 'inicio') {
     const avisos = (await kv.get('avisos')) || [];
     const vistos = (await kv.get('avisosVistos')) || [];

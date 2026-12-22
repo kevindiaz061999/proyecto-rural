@@ -1107,3 +1107,5 @@ td.verde, span.verde, b.verde { color: #15803d; } td.amarillo, span.amarillo, b.
 .bib-carr { display: flex; flex-wrap: wrap; gap: .3rem; overflow: visible; }
 .est-bajar { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; border-left: 4px solid var(--verde); }
 .est-bajar > div { flex: 1; min-width: 200px; display: grid; gap: .2rem; } .est-bajar small { color: var(--muted); }
+.ambar { color: var(--ambar); font-weight: 700; }
+.plaza-wrap .modal { max-height: 92vh; overflow: auto; }
