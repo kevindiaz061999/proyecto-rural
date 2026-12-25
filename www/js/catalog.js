@@ -42,6 +42,7 @@ export const CATEGORIAS = [
     { id: 'certificados', nombre: 'Certificados médicos', desc: 'De atención o con reposo, en PDF', estado: 'listo', ruta: '#/doc?t=certificado', carreras: [M, O] },
     { id: 'f053', nombre: 'Referencia (053)', desc: 'Datos completos para la referencia', estado: 'listo', ruta: '#/doc?t=referencia' },
     { id: 'f010', nombre: 'Pedido de exámenes', desc: 'Con perfiles: prenatal, ECNT, TB, febril', estado: 'listo', ruta: '#/doc?t=examenes', carreras: [M, O] },
+    { id: 'hojas', nombre: 'Hojas para el paciente', desc: 'Registro de presión y glucosa, señales de alarma, horario de medicinas, cuidados dentales', estado: 'listo', ruta: '#/hojas' },
     { id: 'nota-voz', nombre: 'Nota rápida por voz', desc: 'Dicta la atención y se ordena sola para el PRAS', estado: 'listo', ruta: '#/nota-voz' },
     { id: 'plantillas', nombre: 'Plantillas de historia clínica', desc: '19 plantillas del curso: dicta solo lo que cambia y se llenan solas, por pestaña del PRAS', estado: 'listo', ruta: '#/plantillas', carreras: [M] },
     { id: 'informes', nombre: 'Informes del rural', desc: 'Mensual, trimestral y final', estado: 'listo', ruta: '#/informes' },
@@ -121,7 +122,7 @@ export const CATEGORIAS = [
   { id: 'rural', nombre: 'Año rural', color: '#65a30d', icono: '📍', items: [
     { id: 'plaza', nombre: 'Mi plaza rural', desc: 'Unidad, Oficina Técnica y fechas', estado: 'listo', ruta: '#/perfil' },
     { id: 'mapa-plazas', nombre: 'Mapa de plazas', desc: 'Con experiencias del curso', estado: 'pronto' },
-    { id: 'primer-dia', nombre: 'Guía del primer día', desc: '', estado: 'pronto' },
+    { id: 'inicio-rural', nombre: 'Inicio del rural', desc: 'Checklist: requisitos del MSP, ingreso a tu plaza y primera semana', estado: 'listo', ruta: '#/inicio-rural' },
     { id: 'pras', nombre: 'PRAS detector', desc: 'Sube tu Excel y revisa', estado: 'pronto' },
   ]},
   { id: 'aprendizaje', nombre: 'Aprendizaje', color: '#0f766e', icono: '🎓', items: [

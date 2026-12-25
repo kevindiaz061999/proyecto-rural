@@ -1109,3 +1109,29 @@ td.verde, span.verde, b.verde { color: #15803d; } td.amarillo, span.amarillo, b.
 .est-bajar > div { flex: 1; min-width: 200px; display: grid; gap: .2rem; } .est-bajar small { color: var(--muted); }
 .ambar { color: var(--ambar); font-weight: 700; }
 .plaza-wrap .modal { max-height: 92vh; overflow: auto; }
+
+/* ───── Inicio del rural (checklist) ───── */
+.ir-avance { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .2rem .8rem; }
+.ir-avance span { font-weight: 800; color: var(--brand-blue, #003d8f); }
+.ir-barra { grid-column: 1 / -1; background: #e2e8f0 !important; margin: .3rem 0 0; }
+.ir-lista { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .5rem; }
+.ir-item { background: #fff; border-radius: 12px; box-shadow: var(--sombra); padding: .7rem .8rem; }
+.ir-item label { display: flex; gap: .7rem; align-items: flex-start; cursor: pointer; }
+.ir-item input[type=checkbox] { width: 22px; height: 22px; flex: 0 0 22px; margin-top: .1rem; accent-color: #16a34a; }
+.ir-item b { display: block; font-size: .93rem; }
+.ir-item small { display: block; color: var(--muted); font-size: .8rem; margin-top: .15rem; line-height: 1.35; }
+.ir-item.ok { background: #f0fdf4; }
+.ir-item.ok b { text-decoration: line-through; color: #15803d; }
+.ir-acc { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; margin: .45rem 0 0 2.15rem; font-size: .8rem; }
+.ir-acc a { font-weight: 700; }
+.ir-acc .btn-link { padding: 0; font-size: .8rem; }
+.ir-f { font-style: normal; font-size: .68rem; font-weight: 700; border-radius: 99px; padding: .12rem .5rem; }
+.ir-msp { background: #dbeafe; color: #1e40af; }
+.ir-ley { background: #fef3c7; color: #92400e; }
+.ir-consejo { background: #f1f5f9; color: #475569; }
+.ir-nuevo { display: flex; gap: .5rem; margin-top: .6rem; }
+.ir-nuevo input { flex: 1; min-width: 0; }
+
+/* ───── Hojas para el paciente ───── */
+.hj-med { margin: 0; }
+.hj-hrs { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }

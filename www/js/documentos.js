@@ -43,7 +43,7 @@ export function cargarJsPDF() {
 }
 
 // Pequeño "maquetador": escribe texto con saltos automáticos y nuevas páginas
-export function hoja(doc, perfil, titulo, formato) {
+export function hoja(doc, perfil, titulo, formato, reserva = 30) {
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), m = formato === 'a5' ? 12 : 16;
   let y = m;
   const cab = () => {
@@ -58,7 +58,7 @@ export function hoja(doc, perfil, titulo, formato) {
     y = m + 23;
   };
   cab();
-  const salto = (h) => { if (y + h > H - m - 30) { doc.addPage(); cab(); } };
+  const salto = (h) => { if (y + h > H - m - reserva) { doc.addPage(); cab(); } };
   return {
     doc, W, H, m,
     get y() { return y; }, set y(v) { y = v; },
