@@ -5,8 +5,9 @@ import { listar, guardar, obtener } from './db.js';
 import { registrarUso } from './sync.js';
 import { esc, toast, hoyISO, fmtFecha, formData, descargar, csv } from './ui.js';
 import { sumarDias, sumarMeses, edadMeses } from './clinica.js';
+import { urgencias, farmacos, indicesOdo, guia } from './odonto-guia.js';
 
-const TABS = { odontograma: '🦷 Odontograma', proc: '🛠️ Procedimientos', preventivo: '📅 Preventivo', anestesia: '💉 Anestésicos', produccion: '📈 Producción' };
+const TABS = { odontograma: '🦷 Odontograma', proc: '🛠️ Procedimientos', preventivo: '📅 Preventivo', anestesia: '💉 Anestésicos', produccion: '📈 Producción', urgencias: '🚑 Urgencias', farmacos: '💊 Fármacos', indices: '📊 Índices', guia: '📘 Guía rápida' };
 const nombre = (p) => `${p.nombres || ''} ${p.apellidos || ''}`.trim();
 const copiar = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { toast('No se pudo copiar', 'error'); } };
 export const FUENTE_ODO = 'MSP Ecuador. Protocolos Odontológicos 2014 (instructivo del formulario 033)';
@@ -25,7 +26,7 @@ export async function vistaOdonto(root, ctx, params) {
   root.querySelector('#pac')?.addEventListener('change', (e) => { location.hash = `#/odonto?tab=${tab}${e.target.value ? '&paciente=' + e.target.value : ''}`; });
   const c = root.querySelector('#c');
   if (usaPac && !p && tab !== 'preventivo') { c.innerHTML = `<p class="muted">Elige un paciente. ${pacientes.length ? '' : 'Primero regístralo en 👥 Pacientes.'}</p>`; return; }
-  await ({ odontograma, proc, preventivo, anestesia, produccion })[tab](c, ctx, p);
+  await ({ odontograma, proc, preventivo, anestesia, produccion, urgencias, farmacos, indices: indicesOdo, guia })[tab](c, ctx, p, params);
 }
 
 // ───────── Odontograma ─────────

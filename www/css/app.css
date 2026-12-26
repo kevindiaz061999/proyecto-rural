@@ -1135,3 +1135,33 @@ td.verde, span.verde, b.verde { color: #15803d; } td.amarillo, span.amarillo, b.
 /* ───── Hojas para el paciente ───── */
 .hj-med { margin: 0; }
 .hj-hrs { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+
+/* ───── Odontología: urgencias, fármacos, índices y guía ───── */
+.og-sub { margin: .2rem 0 .7rem; }
+.og-h { font-size: 1rem; margin: .2rem 0 .5rem; }
+.og-sel { display: grid; gap: .3rem; font-weight: 600; margin-bottom: .7rem; }
+.og-res { border-left: 5px solid var(--brand-blue, #003d8f); }
+.og-res ol, .og-res ul { padding-left: 1.2rem; margin: .4rem 0; } .og-res li { margin: .3rem 0; font-size: .9rem; }
+.og-verde { border-left-color: #16a34a; background: #f0fdf4; }
+.og-ambar { border-left-color: #d97706; background: #fffbeb; }
+.og-rojo { border-left-color: #dc2626; background: #fef2f2; }
+.og-crono { display: flex; align-items: center; justify-content: space-between; gap: .8rem; background: #0f172a; color: #fff; border-radius: 12px; padding: .7rem .9rem; }
+.og-crono small { display: block; opacity: .75; font-size: .75rem; }
+.og-crono b { font-size: 2rem; font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+.og-crono .btn { background: #fff; }
+.og-tabla { font-size: .82rem; margin: .3rem 0 .6rem; }
+.og-tabla td.og-no { color: #15803d; font-weight: 800; } .og-tabla td.og-si { color: #b91c1c; font-weight: 800; }
+.og-fdi td { text-align: center; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.og-dosis { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.og-dosis div { background: #f1f5f9; border-radius: 10px; padding: .6rem; display: grid; gap: .15rem; }
+.og-dosis span { font-weight: 800; color: var(--brand-blue, #003d8f); } .og-dosis small { color: var(--muted); font-size: .74rem; }
+.og-sext { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.og-sext label { font-weight: 700; font-size: .85rem; } .og-sext small { color: var(--muted); font-weight: 500; }
+.og-sext select { font-size: .8rem; }
+.og-icdas { display: grid; gap: .5rem; }
+.og-ic b { display: flex; gap: .5rem; align-items: center; }
+.og-ic b span { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; color: #fff; background: #16a34a; flex: 0 0 auto; }
+.og-ic3 b span, .og-ic4 b span { background: #d97706; } .og-ic5 b span, .og-ic6 b span { background: #dc2626; } .og-ic1 b span, .og-ic2 b span { background: #65a30d; }
+.og-ic p { margin: .3rem 0 0; }
+.og-err { color: #b91c1c; font-weight: 700; }
+#u .res-grande small { display: block; font-size: .85rem; font-weight: 500; color: var(--muted); margin-top: .2rem; }

@@ -106,6 +106,10 @@ export const CATEGORIAS = [
     { id: 'anest-dental', nombre: 'Anestésicos dentales', desc: 'Máximo de cartuchos por peso', estado: 'listo', ruta: '#/odonto?tab=anestesia', carreras: [O] },
     { id: 'preventivo', nombre: 'Calendario preventivo dental', desc: 'Flúor barniz, profilaxis y sellantes, agendados', estado: 'listo', ruta: '#/odonto?tab=preventivo', carreras: [O] },
     { id: 'proc-odonto', nombre: 'Procedimientos odontológicos', desc: 'Registra la atención en un toque', estado: 'listo', ruta: '#/odonto?tab=proc', carreras: [O] },
+    { id: 'urg-odonto', nombre: 'Urgencias dentales', desc: 'Avulsión con cronómetro, fracturas y luxaciones, absceso, alveolitis y sangrado', estado: 'listo', ruta: '#/odonto?tab=urgencias', carreras: [O] },
+    { id: 'farm-odonto', nombre: 'Analgésicos, antibióticos y profilaxis', desc: 'Dolor por peso, cuándo sí dar antibiótico y profilaxis AHA 2021', estado: 'listo', ruta: '#/odonto?tab=farmacos', carreras: [O] },
+    { id: 'ind-odonto', nombre: "Índices: CPI/PSR, O'Leary, ICDAS", desc: 'Calculadoras y códigos con qué hacer', estado: 'listo', ruta: '#/odonto?tab=indices', carreras: [O] },
+    { id: 'guia-odonto', nombre: 'Erupción y numeración FDI', desc: 'Tablas de erupción, FDI y clases de Black', estado: 'listo', ruta: '#/odonto?tab=guia', carreras: [O] },
     { id: 'prod-odonto', nombre: 'Producción odontológica', desc: 'Mensual con CPOD, ceod e IHOS promedio', estado: 'listo', ruta: '#/odonto?tab=produccion', carreras: [O] },
   ]},
   { id: 'urgencias', carreras: [M, E], nombre: 'Urgencias rurales', color: '#dc2626', icono: '🚑', items: [
