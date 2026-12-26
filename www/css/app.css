@@ -1205,3 +1205,5 @@ td.verde, span.verde, b.verde { color: #15803d; } td.amarillo, span.amarillo, b.
 .fm-grid > .fm-v { grid-column: auto; }
 .fm-grid > .fm-texto { grid-column: 1 / -1; background: #f1f5f9; border-radius: 10px; padding: .6rem; margin: 0; }
 .fm-div { color: var(--naranja, #f58220); font-size: .95rem; margin: 1rem 0 .2rem; border-bottom: 2px solid var(--naranja, #f58220); padding-bottom: .2rem; }
+.fm-h { font-size: .85rem; margin: .9rem 0 .3rem; padding: .35rem .5rem; background: #e7e9ff; border-left: 4px solid var(--navy, #003d8f); border-radius: 6px; }
+.fm-dibujo { background: #f1f5f9; border-radius: 10px; padding: .5rem .6rem; margin: .3rem 0; }
