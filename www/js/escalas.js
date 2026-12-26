@@ -157,10 +157,123 @@ export const ESCALAS = {
     interp: (s) => s >= 13 ? r('≥ 13: probable depresión posparto, referir a salud mental', 'rojo') : s >= 10 ? r('10–12: posible depresión, repetir en 2–4 semanas', 'naranja') : r('< 10: sin indicios de depresión', 'verde'),
     alerta: (sel) => sel[9] > 0 ? '⚠️ Pregunta 10 positiva (ideas de hacerse daño): evaluar riesgo hoy y activar la ruta de salud mental.' : '',
   },
+  // ───── Medicina (solo se listan para la carrera de Medicina) ─────
+  curb65: {
+    nombre: 'CURB-65 (neumonía adquirida en la comunidad)', cat: 'Respiratorio e infecciones', icono: '🫁', tipo: 'multi', med: true,
+    items: [{ t: 'Marca los que presenta', ops: [op('Confusión nueva', 1), op('Urea > 42 mg/dL (BUN > 19 mg/dL)', 1), op('Frecuencia respiratoria ≥ 30 rpm', 1), op('PA sistólica < 90 o diastólica ≤ 60 mmHg', 1), op('Edad ≥ 65 años', 1)] }],
+    interp: (s) => s >= 3 ? r('3–5: neumonía grave — hospitalizar; con 4–5 valorar UCI. Referir', 'rojo') : s === 2 ? r('2: riesgo intermedio — considerar hospitalización o control estrecho', 'naranja') : r('0–1: riesgo bajo — tratamiento ambulatorio', 'verde'),
+    nota: 'Lim WS et al., Thorax 2003 (BTS). Sin laboratorio usa CRB-65 (sin la urea): 0 ambulatorio; 1–2 valorar referencia; 3–4 referir urgente.',
+  },
+  centor: {
+    nombre: 'Centor / McIsaac (faringoamigdalitis)', cat: 'Respiratorio e infecciones', icono: '🗣️', med: true,
+    items: [
+      { t: 'Fiebre > 38 °C', ops: [op('Sí', 1), op('No', 0)] },
+      { t: 'Ausencia de tos', ops: [op('Sí (no tiene tos)', 1), op('No (tiene tos)', 0)] },
+      { t: 'Adenopatías cervicales anteriores dolorosas', ops: [op('Sí', 1), op('No', 0)] },
+      { t: 'Amígdalas inflamadas o con exudado', ops: [op('Sí', 1), op('No', 0)] },
+      { t: 'Edad', ops: [op('3 a 14 años', 1), op('15 a 44 años', 0), op('45 años o más', -1)] },
+    ],
+    interp: (s) => s >= 4 ? r('≥ 4: alta probabilidad de estreptococo — prueba rápida/cultivo o antibiótico empírico', 'naranja') : s >= 2 ? r('2–3: hacer prueba rápida o cultivo; antibiótico solo si es positiva', 'amarillo') : r('≤ 1: no prueba ni antibiótico (probable viral)', 'verde'),
+    nota: 'McIsaac WJ et al., CMAJ 1998.',
+  },
+  wells_tvp: {
+    nombre: 'Wells para trombosis venosa profunda', cat: 'Trombosis', icono: '🦵', tipo: 'multi', med: true,
+    items: [{ t: 'Marca los que presenta', ops: [op('Cáncer activo (tratamiento en los últimos 6 meses o paliativo)', 1), op('Parálisis, paresia o inmovilización con yeso de la pierna', 1), op('Encamado > 3 días o cirugía mayor en las últimas 12 semanas', 1), op('Dolor localizado en el trayecto venoso profundo', 1), op('Toda la pierna hinchada', 1), op('Pantorrilla > 3 cm más gruesa que la otra', 1), op('Edema con fóvea solo en la pierna afectada', 1), op('Venas superficiales colaterales (no varicosas)', 1), op('TVP previa documentada', 1), op('Otro diagnóstico es igual o más probable que TVP', -2)] }],
+    interp: (s) => s >= 2 ? r('≥ 2: TVP probable — ecografía Doppler; referir', 'rojo') : r('< 2: TVP improbable — dímero D; si es negativo se descarta', 'verde'),
+    nota: 'Wells PS et al., N Engl J Med 2003.',
+  },
+  wells_tep: {
+    nombre: 'Wells para tromboembolia pulmonar', cat: 'Trombosis', icono: '🫀', tipo: 'multi', med: true,
+    items: [{ t: 'Marca los que presenta', ops: [op('Signos clínicos de TVP', 3), op('TEP es el diagnóstico más probable', 3), op('Frecuencia cardiaca > 100 lpm', 1.5), op('Inmovilización ≥ 3 días o cirugía en las últimas 4 semanas', 1.5), op('TVP o TEP previos', 1.5), op('Hemoptisis', 1), op('Cáncer activo', 1)] }],
+    interp: (s) => s > 4 ? r('> 4: TEP probable — referir para angiotomografía; anticoagular si no hay contraindicación', 'rojo') : r('≤ 4: TEP improbable — dímero D (o criterios PERC)', 'verde'),
+    nota: 'Wells PS et al., Thromb Haemost 2000 (modelo de dos niveles).',
+  },
+  perc: {
+    nombre: 'PERC (descartar TEP)', cat: 'Trombosis', icono: '✅', tipo: 'multi', med: true,
+    intro: 'Úsalo solo si tu sospecha clínica de TEP es baja.',
+    items: [{ t: 'Marca los que presenta', ops: [op('Edad ≥ 50 años', 1), op('Frecuencia cardiaca ≥ 100 lpm', 1), op('SatO₂ < 95 % al aire ambiente', 1), op('Hemoptisis', 1), op('Uso de estrógenos', 1), op('TVP o TEP previos', 1), op('Edema unilateral de pierna', 1), op('Cirugía o trauma con hospitalización en las últimas 4 semanas', 1)] }],
+    interp: (s) => s === 0 ? r('0 criterios: PERC negativo — con sospecha baja se descarta TEP sin más pruebas', 'verde') : r('≥ 1 criterio: no se puede descartar — usar Wells y dímero D', 'naranja'),
+    nota: 'Kline JA et al., J Thromb Haemost 2004.',
+  },
+  alvarado: {
+    nombre: 'Alvarado (apendicitis)', cat: 'Cirugía', icono: '🩻', tipo: 'multi', med: true,
+    items: [{ t: 'Marca los que presenta', ops: [op('Dolor que migra a la fosa ilíaca derecha', 1), op('Anorexia', 1), op('Náuseas o vómitos', 1), op('Dolor a la palpación en fosa ilíaca derecha', 2), op('Rebote (Blumberg)', 1), op('Temperatura ≥ 37,3 °C', 1), op('Leucocitos > 10 000/mm³', 2), op('Neutrófilos > 75 %', 1)] }],
+    max: 10,
+    interp: (s) => s >= 7 ? r('7–10: apendicitis probable — referir a cirugía', 'rojo') : s >= 5 ? r('5–6: posible — observación, reevaluar y ecografía; referir si no mejora', 'naranja') : r('1–4: poco probable — buscar otra causa y dar signos de alarma', 'verde'),
+    nota: 'Alvarado A, Ann Emerg Med 1986. Sin laboratorio el máximo es 7 (Alvarado modificado clínico).',
+  },
+  findrisc: {
+    nombre: 'FINDRISC (riesgo de diabetes a 10 años)', cat: 'Diabetes y metabolismo', icono: '🩸', med: true,
+    items: [
+      { t: 'Edad', ops: [op('Menos de 45 años', 0), op('45 a 54 años', 2), op('55 a 64 años', 3), op('Más de 64 años', 4)] },
+      { t: 'IMC (kg/m²)', ops: [op('Menos de 25', 0), op('25 a 30', 1), op('Más de 30', 3)] },
+      { t: 'Perímetro de cintura', ops: [op('Hombre < 94 cm · Mujer < 80 cm', 0), op('Hombre 94–102 cm · Mujer 80–88 cm', 3), op('Hombre > 102 cm · Mujer > 88 cm', 4)] },
+      { t: '¿Hace al menos 30 minutos de actividad física al día?', ops: [op('Sí', 0), op('No', 2)] },
+      { t: '¿Come verduras o frutas todos los días?', ops: [op('Sí', 0), op('No', 1)] },
+      { t: '¿Toma medicación para la presión alta?', ops: [op('No', 0), op('Sí', 2)] },
+      { t: '¿Le han encontrado alguna vez la glucosa alta?', ops: [op('No', 0), op('Sí', 5)] },
+      { t: '¿Familiares con diabetes?', ops: [op('No', 0), op('Abuelos, tíos o primos', 3), op('Padres, hermanos o hijos', 5)] },
+    ],
+    max: 26,
+    interp: (s) => s > 20 ? r('> 20: riesgo muy alto (≈ 50 %) — glucosa en ayunas o HbA1c', 'rojo') : s >= 15 ? r('15–20: riesgo alto (≈ 33 %) — glucosa en ayunas o HbA1c', 'naranja') : s >= 12 ? r('12–14: riesgo moderado (≈ 17 %) — cambios de estilo de vida; considerar glucosa', 'amarillo') : s >= 7 ? r('7–11: riesgo ligeramente elevado (≈ 4 %)', 'amarillo') : r('< 7: riesgo bajo (≈ 1 %)', 'verde'),
+    nota: 'Lindström J, Tuomilehto J, Diabetes Care 2003. Recomendado para tamizaje en la GPC Diabetes mellitus tipo 2, MSP 2017.',
+  },
+  bishop: {
+    nombre: 'Bishop (maduración cervical)', cat: 'Obstetricia', icono: '🤰', med: true,
+    items: [
+      { t: 'Dilatación', ops: [op('0 cm', 0), op('1–2 cm', 1), op('3–4 cm', 2), op('≥ 5 cm', 3)] },
+      { t: 'Borramiento', ops: [op('0–30 %', 0), op('40–50 %', 1), op('60–70 %', 2), op('≥ 80 %', 3)] },
+      { t: 'Altura de la presentación', ops: [op('−3', 0), op('−2', 1), op('−1 / 0', 2), op('+1 / +2', 3)] },
+      { t: 'Consistencia del cuello', ops: [op('Firme', 0), op('Media', 1), op('Blanda', 2)] },
+      { t: 'Posición del cuello', ops: [op('Posterior', 0), op('Media', 1), op('Anterior', 2)] },
+    ],
+    max: 13,
+    interp: (s) => s >= 8 ? r('≥ 8: cuello favorable — buena probabilidad de parto vaginal con inducción', 'verde') : s >= 7 ? r('7: intermedio', 'amarillo') : r('≤ 6: cuello desfavorable — requiere maduración cervical', 'naranja'),
+    nota: 'Bishop EH, Obstet Gynecol 1964. La inducción se hace solo en un establecimiento con capacidad resolutiva: en primer nivel, referir.',
+  },
+  cha2ds2va: {
+    nombre: 'CHA₂DS₂-VA (fibrilación auricular)', cat: 'Cardiovascular', icono: '💓', tipo: 'multi', med: true,
+    items: [{ t: 'Marca los que presenta', ops: [op('Insuficiencia cardiaca', 1), op('Hipertensión arterial', 1), op('Edad ≥ 75 años', 2), op('Diabetes mellitus', 1), op('ACV, AIT o tromboembolia previa', 2), op('Enfermedad vascular (infarto, arteriopatía periférica, placa aórtica)', 1), op('Edad 65–74 años', 1)] }],
+    interp: (s) => s >= 2 ? r('≥ 2: anticoagulación oral recomendada', 'rojo') : s === 1 ? r('1: considerar anticoagulación oral', 'naranja') : r('0: anticoagulación no indicada', 'verde'),
+    nota: 'Guía ESC 2024 de fibrilación auricular (ya no suma el sexo femenino). Valorar también el riesgo de sangrado (HAS-BLED).',
+  },
+  hasbled: {
+    nombre: 'HAS-BLED (riesgo de sangrado)', cat: 'Cardiovascular', icono: '🩸', tipo: 'multi', med: true,
+    items: [{ t: 'Marca los que presenta', ops: [op('Hipertensión no controlada (sistólica > 160 mmHg)', 1), op('Función renal alterada (diálisis, trasplante, creatinina > 2,26 mg/dL)', 1), op('Función hepática alterada (cirrosis o bilirrubina > 2× / transaminasas > 3×)', 1), op('ACV previo', 1), op('Sangrado previo o predisposición', 1), op('INR lábil', 1), op('Edad > 65 años', 1), op('Fármacos que aumentan el sangrado (antiagregantes, AINE)', 1), op('Alcohol ≥ 8 bebidas por semana', 1)] }],
+    interp: (s) => s >= 3 ? r('≥ 3: riesgo alto de sangrado — corregir factores modificables y controlar de cerca (no es motivo para no anticoagular)', 'naranja') : r('0–2: riesgo bajo a moderado', 'verde'),
+    nota: 'Pisters R et al., Chest 2010.',
+  },
+  childpugh: {
+    nombre: 'Child-Pugh (cirrosis)', cat: 'Hígado', icono: '🫃', med: true,
+    items: [
+      { t: 'Bilirrubina total', ops: [op('< 2 mg/dL', 1), op('2–3 mg/dL', 2), op('> 3 mg/dL', 3)] },
+      { t: 'Albúmina', ops: [op('> 3,5 g/dL', 1), op('2,8–3,5 g/dL', 2), op('< 2,8 g/dL', 3)] },
+      { t: 'INR', ops: [op('< 1,7', 1), op('1,7–2,3', 2), op('> 2,3', 3)] },
+      { t: 'Ascitis', ops: [op('Ausente', 1), op('Leve', 2), op('Moderada a severa', 3)] },
+      { t: 'Encefalopatía hepática', ops: [op('Ausente', 1), op('Grado 1–2', 2), op('Grado 3–4', 3)] },
+    ],
+    max: 15,
+    interp: (s) => s >= 10 ? r('Clase C (10–15): enfermedad descompensada — sobrevida a 1 año ≈ 45 %', 'rojo') : s >= 7 ? r('Clase B (7–9): compromiso funcional significativo — sobrevida a 1 año ≈ 80 %', 'naranja') : r('Clase A (5–6): enfermedad compensada — sobrevida a 1 año ≈ 100 %', 'verde'),
+    nota: 'Pugh RN et al., Br J Surg 1973.',
+  },
+  westley: {
+    nombre: 'Westley (crup / laringotraqueítis)', cat: 'Pediatría', icono: '🐶', med: true,
+    items: [
+      { t: 'Estridor', ops: [op('Ninguno', 0), op('Con agitación', 1), op('En reposo', 2)] },
+      { t: 'Tiraje', ops: [op('Ninguno', 0), op('Leve', 1), op('Moderado', 2), op('Severo', 3)] },
+      { t: 'Entrada de aire', ops: [op('Normal', 0), op('Disminuida', 1), op('Muy disminuida', 2)] },
+      { t: 'Cianosis', ops: [op('Ninguna', 0), op('Con agitación', 4), op('En reposo', 5)] },
+      { t: 'Nivel de conciencia', ops: [op('Normal', 0), op('Desorientado', 5)] },
+    ],
+    max: 17,
+    interp: (s) => s >= 12 ? r('≥ 12: insuficiencia respiratoria inminente — adrenalina nebulizada, dexametasona, oxígeno y referir urgente', 'rojo') : s >= 8 ? r('8–11: crup grave — adrenalina nebulizada + dexametasona y referir', 'rojo') : s >= 3 ? r('3–7: crup moderado — dexametasona 0,15–0,6 mg/kg y observar', 'naranja') : r('≤ 2: crup leve — dexametasona 0,15 mg/kg dosis única, manejo en casa con signos de alarma', 'verde'),
+    nota: 'Westley CR et al., Am J Dis Child 1978. Dosis según Canadian Paediatric Society.',
+  },
 };
 
 // ───────── Calculadoras numéricas ─────────
 const n = (v) => { if (v === '' || v == null) return null; const x = Number(String(v).trim().replace(',', '.')); return Number.isFinite(x) ? x : null; };
+const fx1 = (x) => (Math.round(x * 10) / 10).toLocaleString('es-EC');
 export const CALCULOS = {
   news2: {
     nombre: 'NEWS2 (alerta temprana adulto)', cat: 'Urgencias', icono: '📟',
@@ -247,6 +360,99 @@ export const CALCULOS = {
         detalle: 'Pérdidas insensibles del adulto: 0,5 mL/kg/h, +10 % por cada °C sobre 37 °C.' };
     },
   },
+  // ───── Medicina ─────
+  na_corr: {
+    nombre: 'Sodio corregido por glucosa', cat: 'Laboratorio y líquidos', icono: '🧂', med: true,
+    campos: [['na', 'Sodio medido (mmol/L)'], ['glu', 'Glucosa (mg/dL)']],
+    calc(d) {
+      const na = n(d.na), g = n(d.glu); if (!na || !g) return null;
+      const k = na + 1.6 * (g - 100) / 100, h = na + 2.4 * (g - 100) / 100;
+      const c = k < 135 ? 'naranja' : k > 145 ? 'naranja' : 'verde';
+      return { grande: `${fx1(k)} mmol/L`, c, txt: k < 135 ? 'Hiponatremia verdadera' : k > 145 ? 'Hipernatremia' : 'Sodio corregido normal (135–145)', html: `<p>Con el factor de Hillier (2,4): <b>${fx1(h)} mmol/L</b></p>`, detalle: 'Katz 1973: +1,6 mmol/L por cada 100 mg/dL de glucosa sobre 100. Hillier 1999: +2,4.' };
+    },
+  },
+  anion_gap: {
+    nombre: 'Anion gap (brecha aniónica)', cat: 'Laboratorio y líquidos', icono: '⚗️', med: true,
+    campos: [['na', 'Sodio (mmol/L)'], ['cl', 'Cloro (mmol/L)'], ['hco3', 'Bicarbonato (mmol/L)'], ['alb', 'Albúmina (g/dL, opcional)', 0.1]],
+    calc(d) {
+      const na = n(d.na), cl = n(d.cl), b = n(d.hco3), al = n(d.alb); if (!na || !cl || b == null) return null;
+      const ag = na - (cl + b), agc = al ? ag + 2.5 * (4 - al) : null, v = agc ?? ag;
+      return { grande: `${fx1(ag)} mmol/L`, c: v > 12 ? 'naranja' : 'verde', txt: v > 12 ? 'Anion gap elevado: cetoacidosis, acidosis láctica, insuficiencia renal, tóxicos (metanol, etilenglicol, salicilatos)' : 'Anion gap normal (8–12)', html: agc != null ? `<p>Corregido por albúmina: <b>${fx1(agc)} mmol/L</b></p>` : '', detalle: 'AG = Na − (Cl + HCO₃). Corrección: + 2,5 por cada g/dL de albúmina bajo 4 (Figge 1998).' };
+    },
+  },
+  ca_corr: {
+    nombre: 'Calcio corregido por albúmina', cat: 'Laboratorio y líquidos', icono: '🦴', med: true,
+    campos: [['ca', 'Calcio total (mg/dL)', 0.1], ['alb', 'Albúmina (g/dL)', 0.1]],
+    calc(d) {
+      const ca = n(d.ca), al = n(d.alb); if (!ca || !al) return null;
+      const c = ca + 0.8 * (4 - al);
+      return { grande: `${fx1(c)} mg/dL`, c: c < 8.5 || c > 10.5 ? 'naranja' : 'verde', txt: c < 8.5 ? 'Hipocalcemia' : c > 10.5 ? 'Hipercalcemia' : 'Normal (8,5–10,5)', detalle: 'Payne 1973: Ca + 0,8 × (4 − albúmina). Si está disponible, el calcio iónico es más exacto.' };
+    },
+  },
+  osmolaridad: {
+    nombre: 'Osmolaridad sérica calculada', cat: 'Laboratorio y líquidos', icono: '💧', med: true,
+    campos: [['na', 'Sodio (mmol/L)'], ['glu', 'Glucosa (mg/dL)'], ['urea', 'Urea (mg/dL)', 0.1], ['medida', 'Osmolalidad medida (opcional)']],
+    calc(d) {
+      const na = n(d.na), g = n(d.glu), u = n(d.urea), me = n(d.medida); if (!na || g == null || u == null) return null;
+      const bun = u / 2.14, o = 2 * na + g / 18 + bun / 2.8, gap = me ? me - o : null;
+      return { grande: `${Math.round(o)} mOsm/L`, c: o < 275 || o > 295 ? 'naranja' : 'verde', txt: o < 275 ? 'Hipoosmolar' : o > 295 ? 'Hiperosmolar (> 320 sugiere estado hiperosmolar si hay hiperglucemia)' : 'Normal (275–295)',
+        html: gap != null ? `<p>Brecha osmolar: <b>${Math.round(gap)}</b> ${gap > 10 ? '<span class="t-rojo">(> 10: sospechar tóxicos como metanol o etilenglicol)</span>' : ''}</p>` : '', detalle: '2 × Na + glucosa/18 + BUN/2,8. BUN = urea ÷ 2,14.' };
+    },
+  },
+  agua_libre: {
+    nombre: 'Déficit de agua libre (hipernatremia)', cat: 'Laboratorio y líquidos', icono: '🚰', med: true,
+    campos: [['na', 'Sodio (mmol/L)'], ['peso', 'Peso (kg)', 0.1]],
+    extra: `<label class="check"><input type="checkbox" name="mujer"> Mujer</label><label class="check"><input type="checkbox" name="mayor"> 65 años o más</label>`,
+    calc(d) {
+      const na = n(d.na), p = n(d.peso); if (!na || !p) return null;
+      if (na <= 145) return { grande: 'Sin déficit', c: 'verde', txt: 'Esta fórmula es para sodio > 145 mmol/L' };
+      const f = d.mayor ? (d.mujer ? 0.45 : 0.5) : (d.mujer ? 0.5 : 0.6), act = f * p, def = act * (na / 140 - 1);
+      return { grande: `${fx1(def)} L`, c: 'naranja', txt: 'Déficit de agua libre', html: `<p>Agua corporal total: ${fx1(act)} L (factor ${String(f).replace('.', ',')})</p><p>Corregir el sodio <b>máximo 10 mmol/L en 24 horas</b> (≈ 0,5 mmol/L por hora) para evitar edema cerebral. Controlar sodio cada 4–6 horas.</p>`, detalle: 'Déficit = ACT × (Na/140 − 1). Suma las pérdidas que continúan.' };
+    },
+  },
+  parkland: {
+    nombre: 'Parkland (líquidos en quemaduras)', cat: 'Laboratorio y líquidos', icono: '🔥', med: true,
+    campos: [['peso', 'Peso (kg)', 0.1], ['scq', '% de superficie corporal quemada (2.º y 3.er grado)']],
+    calc(d) {
+      const p = n(d.peso), q = n(d.scq); if (!p || !q) return null;
+      const t = 4 * p * q, f = (x) => Math.round(x).toLocaleString('es-EC');
+      return { grande: `${f(t)} mL en 24 h`, c: q >= 20 ? 'rojo' : 'naranja', txt: 'Lactato de Ringer',
+        html: `<ul class="clave-lista"><li>Primeras 8 horas (desde la hora de la quemadura): <b>${f(t / 2)} mL</b> ≈ ${f(t / 2 / 8)} mL/h</li><li>Siguientes 16 horas: <b>${f(t / 2)} mL</b> ≈ ${f(t / 2 / 16)} mL/h</li></ul><p>Meta de diuresis: <b>0,5 mL/kg/h</b> en adultos (${fx1(0.5 * p)} mL/h) y 1 mL/kg/h en niños; ajustar el goteo según la diuresis. En niños añadir líquidos de mantenimiento con dextrosa.</p>${q >= 20 ? '<p class="t-rojo"><b>≥ 20 % de SCQ: quemadura mayor, referir a una unidad de quemados.</b></p>' : ''}`,
+        detalle: 'Baxter 1968. No contar las quemaduras de primer grado.' };
+    },
+  },
+  pam: {
+    nombre: 'Presión arterial media', cat: 'Cardiovascular', icono: '🩺', med: true,
+    campos: [['pas', 'PA sistólica (mmHg)'], ['pad', 'PA diastólica (mmHg)']],
+    calc(d) {
+      const s1 = n(d.pas), d1 = n(d.pad); if (!s1 || !d1) return null;
+      const m = (s1 + 2 * d1) / 3;
+      return { grande: `${Math.round(m)} mmHg`, c: m < 65 ? 'rojo' : 'verde', txt: m < 65 ? 'PAM < 65 mmHg: hipoperfusión — en sepsis es la meta mínima' : 'PAM ≥ 65 mmHg', detalle: 'PAM = (PAS + 2 × PAD) / 3.' };
+    },
+  },
+  qtc: {
+    nombre: 'QT corregido (QTc)', cat: 'Cardiovascular', icono: '📈', med: true,
+    campos: [['qt', 'QT medido (ms)'], ['fc', 'Frecuencia cardiaca (lpm)']],
+    extra: '<label class="check"><input type="checkbox" name="mujer"> Mujer</label>',
+    calc(d) {
+      const qt = n(d.qt), fc = n(d.fc); if (!qt || !fc) return null;
+      const rr = 60 / fc, baz = qt / Math.sqrt(rr), fri = qt / Math.cbrt(rr), lim = d.mujer ? 460 : 450;
+      return { grande: `${Math.round(baz)} ms`, c: baz > 500 ? 'rojo' : baz > lim ? 'naranja' : 'verde', txt: baz > 500 ? '> 500 ms: alto riesgo de torsades de pointes — suspender fármacos que alargan el QT y corregir K y Mg' : baz > lim ? `QT prolongado (> ${lim} ms)` : 'QTc normal',
+        html: `<p>Fridericia: <b>${Math.round(fri)} ms</b> (más exacta con FC > 100 o < 60)</p>`, detalle: 'Bazett: QT / √RR. Fridericia: QT / ∛RR (RR en segundos).' };
+    },
+  },
+  ldl: {
+    nombre: 'LDL calculado (Friedewald) y colesterol no-HDL', cat: 'Diabetes y metabolismo', icono: '🧈', med: true,
+    campos: [['ct', 'Colesterol total (mg/dL)'], ['hdl', 'HDL (mg/dL)'], ['tg', 'Triglicéridos (mg/dL)']],
+    calc(d) {
+      const ct = n(d.ct), hdl = n(d.hdl), tg = n(d.tg); if (!ct || !hdl || !tg) return null;
+      const noHdl = ct - hdl;
+      if (tg >= 400) return { grande: `No-HDL ${Math.round(noHdl)} mg/dL`, c: 'amarillo', txt: 'Con triglicéridos ≥ 400 mg/dL la fórmula de Friedewald no es válida: usa el no-HDL o pide LDL directo' };
+      const ldl = ct - hdl - tg / 5;
+      return { grande: `LDL ${Math.round(ldl)} mg/dL`, c: ldl >= 190 ? 'rojo' : ldl >= 130 ? 'naranja' : 'verde', txt: ldl >= 190 ? '≥ 190: hipercolesterolemia severa — estatina de alta intensidad' : ldl >= 130 ? 'LDL elevado' : 'LDL en rango deseable para la mayoría (< 130)',
+        html: `<p>Colesterol no-HDL: <b>${Math.round(noHdl)} mg/dL</b></p>`, detalle: 'Friedewald 1972: CT − HDL − TG/5. La meta de LDL depende del riesgo cardiovascular (ver HEARTS).' };
+    },
+  },
 };
 
 // ───────── Dosis pediátricas (por peso) ─────────
@@ -283,16 +489,17 @@ const TODAS = () => ({ ...Object.fromEntries(Object.entries(ESCALAS).map(([k, v]
   dosis: { k: 'dosis', nombre: 'Dosis pediátricas por peso', cat: 'Pediatría', icono: '💊', es: 'dosis' } });
 
 export function vistaEscalas(root, ctx, params) {
-  const pid = params.get('paciente') || '';
-  const todas = TODAS();
+  const pid = params.get('paciente') || '', soloMed = params.get('med') === '1';
+  const esMed = (ctx.perfil?.carrera || 'medicina') === 'medicina';
+  const todas = Object.fromEntries(Object.entries(TODAS()).filter(([, x]) => soloMed ? x.med : (!x.med || esMed)));
   const cats = [...new Set(Object.values(todas).map((x) => x.cat))];
-  root.innerHTML = `<h1>📏 Escalas y cálculos</h1><input id="q" class="buscar" type="search" placeholder="Buscar: Glasgow, Barthel, dosis…" value="${esc(params.get('q') || '')}"><div id="l"></div>`;
+  root.innerHTML = `<h1>${soloMed ? '🧮 Calculadoras de Medicina' : '📏 Escalas y cálculos'}</h1>${soloMed ? '<p class="muted peq">Cada una indica su fuente. Son apoyo a tu criterio clínico.</p>' : ''}<input id="q" class="buscar" type="search" placeholder="${soloMed ? 'Buscar: Wells, Centor, sodio…' : 'Buscar: Glasgow, Barthel, dosis…'}" value="${esc(params.get('q') || '')}"><div id="l"></div>`;
   const pintar = () => {
     const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const q = norm(root.querySelector('#q').value);
     root.querySelector('#l').innerHTML = cats.map((c) => {
       const xs = Object.values(todas).filter((x) => x.cat === c && (!q || norm(x.nombre + ' ' + x.cat).includes(q)));
-      return xs.length ? `<h2 class="peq">${esc(c)}</h2><div class="herrs">${xs.map((x) => `<a class="herr listo" href="#/escala?id=${x.k}${pid ? '&paciente=' + pid : ''}"><b>${x.icono} ${esc(x.nombre)}</b></a>`).join('')}</div>` : '';
+      return xs.length ? `<h2 class="peq">${esc(c)}</h2><div class="herrs">${xs.map((x) => `<a class="herr listo" href="#/escala?id=${x.k}${pid ? '&paciente=' + pid : ''}${soloMed ? '&med=1' : ''}"><b>${x.icono} ${esc(x.nombre)}</b></a>`).join('')}</div>` : '';
     }).join('');
   };
   root.querySelector('#q').oninput = pintar; pintar();
@@ -305,7 +512,8 @@ export async function vistaEscala(root, ctx, params) {
   registrarUso('escala:' + id);
   const pid = params.get('paciente') || '';
   const p = pid ? await obtener('pacientes', pid) : null;
-  const cab = `<a href="#/escalas${pid ? '?paciente=' + pid : ''}" class="volver">← Escalas</a><h1>${x.icono} ${esc(x.nombre)}</h1>${p ? `<p class="muted">${esc(nombreP(p))}</p>` : ''}`;
+  const volver = params.get('med') === '1' ? '#/escalas?med=1' : `#/escalas${pid ? '?paciente=' + pid : ''}`;
+  const cab = `<a href="${volver}" class="volver">← ${params.get('med') === '1' ? 'Calculadoras' : 'Escalas'}</a><h1>${x.icono} ${esc(x.nombre)}</h1>${p ? `<p class="muted">${esc(nombreP(p))}</p>` : ''}`;
 
   if (x.es === 'dosis') {
     root.innerHTML = `${cab}<form class="form" onsubmit="return false"><label>Peso (kg)<input id="peso" type="number" step="0.1" inputmode="decimal" autofocus></label></form>
@@ -342,10 +550,10 @@ export async function vistaEscala(root, ctx, params) {
     const res = x.interp(total);
     const al = x.alerta ? x.alerta(sel.map((v, i) => v == null ? 0 : x.items[i].ops[v].v)) : '';
     barra.className = 'esc-barra esc-' + (faltan ? 'gris' : res.c);
-    barra.innerHTML = `<div><b>${total}${x.max ? '/' + x.max : ''}</b><span>${faltan ? `Faltan ${faltan} ítem(s)` : esc(res.txt)}</span></div>
+    barra.innerHTML = `<div><b>${total.toLocaleString('es-EC')}${x.max ? '/' + x.max : ''}</b><span>${faltan ? `Faltan ${faltan} ítem(s)` : esc(res.txt)}</span></div>
       ${!faltan && p ? '<button class="btn btn-sm" id="guardar">Guardar</button>' : ''}${!faltan ? '<button class="btn btn-sm btn-borde" id="copiar">Copiar</button>' : ''}
       ${al ? `<p class="esc-alerta">${esc(al)}</p>` : ''}`;
-    const texto = `${x.nombre.toUpperCase()}: ${total}${x.max ? '/' + x.max : ''} PUNTOS. ${res.txt.toUpperCase()}.`;
+    const texto = `${x.nombre.toUpperCase()}: ${total.toLocaleString('es-EC')}${x.max ? '/' + x.max : ''} PUNTOS. ${res.txt.toUpperCase()}.`;
     barra.querySelector('#copiar')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(texto); } catch {} toast('Copiado'); });
     barra.querySelector('#guardar')?.addEventListener('click', async () => {
       await guardar('registros', { paciente_id: p.id, tipo: 'escala', fecha: hoyISO(), datos: { escala: id, nombre: x.nombre, puntaje: total, interpretacion: res.txt } });

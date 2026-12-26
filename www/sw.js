@@ -1,5 +1,5 @@
 // Service worker de Rural360: la app abre sin internet.
-const VERSION = '0.29.1';
+const VERSION = '0.30.0';
 const CACHE = 'rural360-' + VERSION;
 const CORE = [
   '/', '/index.html', '/manifest.webmanifest', '/css/app.css',
