@@ -1183,3 +1183,16 @@ td.verde, span.verde, b.verde { color: #15803d; } td.amarillo, span.amarillo, b.
 .eg-op.ok { border-color: #16a34a; background: #f0fdf4; color: #15803d; } .eg-op.mal { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
 .eg-bien { color: #15803d; } .eg-malt { color: #b91c1c; }
 .eg-fin { text-align: center; } .eg-fin b { font-size: 2.4rem; display: block; color: var(--navy); }
+
+/* ───── Formularios MSP ───── */
+.fm-auto { border-left: 5px solid var(--naranja, #f58220); }
+.fm-auto textarea { width: 100%; }
+.fm-bts, .fm-desc { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.fm-desc .btn { flex: 1 1 30%; }
+.fm-sec { background: #fff; border-radius: 12px; box-shadow: var(--sombra); padding: .2rem .8rem .6rem; margin: .5rem 0; }
+.fm-sec summary { font-weight: 800; color: var(--navy, #003d8f); padding: .5rem 0; cursor: pointer; text-transform: uppercase; font-size: .82rem; letter-spacing: .02em; }
+.fm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .7rem; }
+.fm-grid > label:has(textarea), .fm-grid > .fm-full, .fm-grid > .fm-checks, .fm-grid > label:has(select) { grid-column: 1 / -1; }
+.fm-checks { border: 1px solid var(--borde); border-radius: 10px; padding: .4rem .6rem; display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+.fm-checks legend { font-weight: 700; font-size: .85rem; padding: 0 .3rem; }
+.fm-checks .check { font-weight: 500; font-size: .88rem; }

@@ -3,7 +3,7 @@ const enc = new TextEncoder();
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = (b) => { let c = 0xFFFFFFFF; for (const x of b) c = CRC[(c ^ x) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
 
-function zip(archivos) {   // [{ nombre, datos: Uint8Array }] sin compresión
+export function zip(archivos, tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {   // [{ nombre, datos: Uint8Array }] sin compresión
   const partes = [], central = []; let off = 0;
   for (const { nombre, datos } of archivos) {
     const n = enc.encode(nombre), crc = crc32(datos), L = new DataView(new ArrayBuffer(30));
@@ -19,7 +19,7 @@ function zip(archivos) {   // [{ nombre, datos: Uint8Array }] sin compresión
   const tam = central.reduce((s, p) => s + p.length, 0), E = new DataView(new ArrayBuffer(22));
   E.setUint32(0, 0x06054b50, true); E.setUint16(8, archivos.length, true); E.setUint16(10, archivos.length, true);
   E.setUint32(12, tam, true); E.setUint32(16, off, true);
-  return new Blob([...partes, ...central, new Uint8Array(E.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  return new Blob([...partes, ...central, new Uint8Array(E.buffer)], { type: tipo });
 }
 
 const x = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

@@ -679,6 +679,7 @@ export function vistaMas(root, ctx) {
   <ul class="menu">
     <li><a href="#/perfil">👤 Mi perfil y plaza rural</a></li>
     <li><a href="#/inicio-rural">🚀 Inicio del rural: checklist</a></li>
+    <li><a href="#/formularios">📑 Formularios MSP</a></li>
     <li><a href="#/hojas">🖨️ Hojas para el paciente</a></li>
     <li><a href="#/produccion">📈 Producción mensual</a></li>
     <li><a href="#/bitacora">📝 Bitácora diaria</a></li>
