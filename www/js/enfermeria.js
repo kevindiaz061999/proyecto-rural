@@ -2,8 +2,10 @@
 import { listar, guardar, obtener } from './db.js';
 import { registrarUso } from './sync.js';
 import { esc, toast, hoyISO, fmtFecha, formData } from './ui.js';
+import { tablas, calculos, procedimientos, practica } from './enf-guia.js';
 
-const TABS = { soapie: '📝 Nota SOAPIE', kardex: '💊 Kárdex', pae: '🧠 PAE' };
+const TABS = { soapie: '📝 Nota SOAPIE', kardex: '💊 Kárdex', pae: '🧠 PAE', tablas: '📋 Tablas', calc: '🧮 Cálculos', proc: '✅ Procedimientos', practica: '🎯 Práctica' };
+const SIN_PACIENTE = ['pae', 'tablas', 'calc', 'proc', 'practica'];
 const nombre = (p) => `${p.nombres || ''} ${p.apellidos || ''}`.trim();
 const copiar = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { toast('No se pudo copiar', 'error'); } };
 
@@ -15,12 +17,12 @@ export async function vistaEnfermeria(root, ctx, params) {
   const pacientes = (await listar('pacientes')).sort((a, b) => (a.apellidos || '').localeCompare(b.apellidos || ''));
   root.innerHTML = `<h1>🩹 Enfermería</h1>
     <div class="chips scroll">${Object.entries(TABS).map(([k, v]) => `<a class="chip ${k === tab ? 'on' : ''}" href="#/enfermeria?tab=${k}${pid ? '&paciente=' + pid : ''}">${v}</a>`).join('')}</div>
-    <label class="enf-pac">Paciente<select id="pac"><option value="">— Elige un paciente —</option>${pacientes.map((x) => `<option value="${x.id}" ${x.id === pid ? 'selected' : ''}>${esc(x.apellidos || '')} ${esc(x.nombres || '')}</option>`).join('')}</select></label>
+    ${['tablas', 'calc', 'proc', 'practica'].includes(tab) ? '<span hidden>' : ''}<label class="enf-pac">Paciente<select id="pac"><option value="">— Elige un paciente —</option>${pacientes.map((x) => `<option value="${x.id}" ${x.id === pid ? 'selected' : ''}>${esc(x.apellidos || '')} ${esc(x.nombres || '')}</option>`).join('')}</select></label>${['tablas', 'calc', 'proc', 'practica'].includes(tab) ? '</span>' : ''}
     <div id="c"></div>`;
   root.querySelector('#pac').addEventListener('change', (e) => { location.hash = `#/enfermeria?tab=${tab}${e.target.value ? '&paciente=' + e.target.value : ''}`; });
   const c = root.querySelector('#c');
-  if (!p && tab !== 'pae') { c.innerHTML = `<p class="muted">Elige un paciente para ${tab === 'kardex' ? 'ver su kárdex' : 'escribir la nota'}. ${pacientes.length ? '' : 'Primero registra pacientes en 👥 Pacientes.'}</p>`; return; }
-  await ({ soapie, kardex, pae })[tab](c, ctx, p);
+  if (!p && !SIN_PACIENTE.includes(tab)) { c.innerHTML = `<p class="muted">Elige un paciente para ${tab === 'kardex' ? 'ver su kárdex' : 'escribir la nota'}. ${pacientes.length ? '' : 'Primero registra pacientes en 👥 Pacientes.'}</p>`; return; }
+  await ({ soapie, kardex, pae, tablas, calc: calculos, proc: procedimientos, practica })[tab](c, ctx, p, params);
 }
 
 // ───────── SOAPIE ─────────

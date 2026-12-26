@@ -1165,3 +1165,21 @@ td.verde, span.verde, b.verde { color: #15803d; } td.amarillo, span.amarillo, b.
 .og-ic p { margin: .3rem 0 0; }
 .og-err { color: #b91c1c; font-weight: 700; }
 #u .res-grande small { display: block; font-size: .85rem; font-weight: 500; color: var(--muted); margin-top: .2rem; }
+
+/* ───── Enfermería: tablas, cálculos, procedimientos y práctica ───── */
+.eg-color { display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; background: var(--c); border: 1px solid rgba(0,0,0,.15); vertical-align: -2px; margin-right: .35rem; }
+.eg-ais { display: grid; gap: .5rem; }
+.eg-ais .card { border-left: 5px solid #64748b; } .eg-ais p { margin: .3rem 0 0; }
+.eg-std { border-left-color: #16a34a !important; } .eg-cont { border-left-color: #d97706 !important; } .eg-gotas { border-left-color: #2563eb !important; } .eg-aer { border-left-color: #dc2626 !important; }
+.eg-metas { padding-left: 1.2rem; } .eg-metas li { margin: .45rem 0; font-size: .9rem; }
+.eg-avance { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: .85rem; color: var(--muted); margin-bottom: .4rem; }
+.eg-pasos { list-style: none; padding: 0; margin: 0; display: grid; gap: .35rem; }
+.eg-pasos label { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem .6rem; border-radius: 10px; background: #f8fafc; font-size: .9rem; cursor: pointer; }
+.eg-pasos input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.eg-pasos input:checked + span { color: var(--muted); text-decoration: line-through; }
+.eg-q { font-size: 1.05rem; font-weight: 700; line-height: 1.4; }
+.eg-ops { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .6rem 0; }
+.eg-op { padding: .8rem .5rem; border-radius: 12px; border: 2px solid var(--borde); background: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
+.eg-op.ok { border-color: #16a34a; background: #f0fdf4; color: #15803d; } .eg-op.mal { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
+.eg-bien { color: #15803d; } .eg-malt { color: #b91c1c; }
+.eg-fin { text-align: center; } .eg-fin b { font-size: 2.4rem; display: block; color: var(--navy); }
