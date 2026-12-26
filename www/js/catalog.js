@@ -42,7 +42,7 @@ export const CATEGORIAS = [
     { id: 'certificados', nombre: 'Certificados médicos', desc: 'De atención o con reposo, en PDF', estado: 'listo', ruta: '#/doc?t=certificado', carreras: [M, O] },
     { id: 'f053', nombre: 'Referencia (053)', desc: 'Datos completos para la referencia', estado: 'listo', ruta: '#/doc?t=referencia' },
     { id: 'f010', nombre: 'Pedido de exámenes', desc: 'Con perfiles: prenatal, ECNT, TB, febril', estado: 'listo', ruta: '#/doc?t=examenes', carreras: [M, O] },
-    { id: 'formularios', nombre: 'Formularios MSP en Word, Excel y PDF', desc: '29 formularios (002, 053, 010A, 024, 033, 020…) que se llenan solos con los datos del paciente', estado: 'listo', ruta: '#/formularios' },
+    { id: 'formularios', nombre: 'Formularios MSP en Word, Excel y PDF', desc: 'Los de la Historia Clínica Única (002, 053, 010A, 024, 033, 020, 117…) que se llenan solos con los datos del paciente', estado: 'listo', ruta: '#/formularios' },
     { id: 'hojas', nombre: 'Hojas para el paciente', desc: 'Registro de presión y glucosa, señales de alarma, horario de medicinas, cuidados dentales', estado: 'listo', ruta: '#/hojas' },
     { id: 'nota-voz', nombre: 'Nota rápida por voz', desc: 'Dicta la atención y se ordena sola para el PRAS', estado: 'listo', ruta: '#/nota-voz' },
     { id: 'plantillas', nombre: 'Plantillas de historia clínica', desc: '19 plantillas del curso: dicta solo lo que cambia y se llenan solas, por pestaña del PRAS', estado: 'listo', ruta: '#/plantillas', carreras: [M] },
