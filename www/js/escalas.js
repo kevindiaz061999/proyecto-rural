@@ -269,6 +269,81 @@ export const ESCALAS = {
     interp: (s) => s >= 12 ? r('≥ 12: insuficiencia respiratoria inminente — adrenalina nebulizada, dexametasona, oxígeno y referir urgente', 'rojo') : s >= 8 ? r('8–11: crup grave — adrenalina nebulizada + dexametasona y referir', 'rojo') : s >= 3 ? r('3–7: crup moderado — dexametasona 0,15–0,6 mg/kg y observar', 'naranja') : r('≤ 2: crup leve — dexametasona 0,15 mg/kg dosis única, manejo en casa con signos de alarma', 'verde'),
     nota: 'Westley CR et al., Am J Dis Child 1978. Dosis según Canadian Paediatric Society.',
   },
+  // ───── Enfermería ─────
+  flacc: {
+    nombre: 'FLACC (dolor en niños o pacientes que no hablan)', cat: 'Dolor y sedación', icono: '😣', carr: 'enfermeria',
+    items: [
+      { t: 'Cara', ops: [op('Sin expresión particular o sonrisa', 0), op('Mueca o ceño fruncido ocasional, retraído', 1), op('Ceño fruncido frecuente o constante, mandíbula apretada, temblor del mentón', 2)] },
+      { t: 'Piernas', ops: [op('Posición normal o relajadas', 0), op('Inquietas, tensas', 1), op('Patea o piernas encogidas', 2)] },
+      { t: 'Actividad', ops: [op('Tranquilo, posición normal, se mueve con facilidad', 0), op('Se retuerce, se balancea, tenso', 1), op('Arqueado, rígido o con sacudidas', 2)] },
+      { t: 'Llanto', ops: [op('No llora', 0), op('Gime o lloriquea, queja ocasional', 1), op('Llanto constante, gritos o sollozos, quejas frecuentes', 2)] },
+      { t: 'Consuelo', ops: [op('Contento, relajado', 0), op('Se calma al tocarlo, abrazarlo o hablarle', 1), op('Difícil de consolar', 2)] },
+    ],
+    max: 10,
+    interp: (s) => s >= 7 ? r('7–10: dolor intenso — avisar al médico, analgesia y reevaluar en 30 minutos', 'rojo') : s >= 4 ? r('4–6: dolor moderado — analgesia según indicación y reevaluar', 'naranja') : s >= 1 ? r('1–3: dolor leve — medidas de confort', 'amarillo') : r('0: relajado y cómodo', 'verde'),
+    nota: 'Merkel SI et al., Pediatr Nurs 1997. Para niños de 2 meses a 7 años o pacientes que no pueden comunicarse.',
+  },
+  rass: {
+    nombre: 'RASS (agitación y sedación)', cat: 'Dolor y sedación', icono: '😴', carr: 'enfermeria',
+    items: [{ t: 'Observa al paciente 30 segundos; si no está alerta, llámalo por su nombre', ops: [op('+4 Combativo: violento, peligro para el personal', 4), op('+3 Muy agitado: se quita sondas o catéteres', 3), op('+2 Agitado: movimientos sin propósito, lucha con el ventilador', 2), op('+1 Inquieto: ansioso, sin movimientos agresivos', 1), op('0 Alerta y tranquilo', 0), op('−1 Somnoliento: se mantiene despierto > 10 s al llamarlo', -1), op('−2 Sedación leve: despierta < 10 s al llamarlo', -2), op('−3 Sedación moderada: se mueve al llamarlo pero sin contacto visual', -3), op('−4 Sedación profunda: no responde a la voz, se mueve al estímulo físico', -4), op('−5 No despierta: sin respuesta a la voz ni al estímulo físico', -5)] }],
+    interp: (s) => s >= 2 ? r('Agitación: proteger al paciente, buscar causa (dolor, hipoxia, delirio) y avisar al médico', 'rojo') : s === 1 ? r('Inquieto: buscar causa y reorientar', 'amarillo') : s === 0 ? r('Alerta y tranquilo', 'verde') : s >= -2 ? r('Sedación leve: vigilar', 'amarillo') : s === -3 ? r('Sedación moderada: vigilar vía aérea y signos vitales', 'naranja') : r('Sedación profunda o coma: vigilar vía aérea, avisar al médico', 'rojo'),
+    nota: 'Sessler CN et al., Am J Respir Crit Care Med 2002.',
+  },
+  morse: {
+    nombre: 'Morse (riesgo de caídas)', cat: 'Seguridad del paciente', icono: '⚠️', carr: 'enfermeria',
+    items: [
+      { t: 'Antecedente de caídas (últimos 3 meses o en esta hospitalización)', ops: [op('No', 0), op('Sí', 25)] },
+      { t: 'Diagnóstico secundario (más de un diagnóstico)', ops: [op('No', 0), op('Sí', 15)] },
+      { t: 'Ayuda para deambular', ops: [op('Ninguna, reposo en cama o ayuda de enfermería', 0), op('Bastón, muletas o andador', 15), op('Se apoya en los muebles', 30)] },
+      { t: 'Vía intravenosa o catéter heparinizado', ops: [op('No', 0), op('Sí', 20)] },
+      { t: 'Marcha', ops: [op('Normal, reposo en cama o silla de ruedas', 0), op('Débil', 10), op('Alterada', 20)] },
+      { t: 'Estado mental', ops: [op('Consciente de sus capacidades', 0), op('Olvida sus limitaciones', 15)] },
+    ],
+    max: 125,
+    interp: (s) => s >= 45 ? r('≥ 45: riesgo alto — medidas de prevención de caídas de alto riesgo', 'rojo') : s >= 25 ? r('25–44: riesgo medio — medidas estándar de prevención', 'naranja') : r('0–24: riesgo bajo — cuidados básicos', 'verde'),
+    nota: 'Morse JM et al., Can J Aging 1989.',
+  },
+  aldrete: {
+    nombre: 'Aldrete modificado (recuperación postanestésica)', cat: 'Dolor y sedación', icono: '🛌', carr: 'enfermeria',
+    items: [
+      { t: 'Actividad', ops: [op('Mueve las 4 extremidades', 2), op('Mueve 2 extremidades', 1), op('No mueve ninguna', 0)] },
+      { t: 'Respiración', ops: [op('Respira profundo y tose', 2), op('Disnea o respiración limitada', 1), op('Apnea', 0)] },
+      { t: 'Circulación (PA respecto a la previa)', ops: [op('± 20 % de la basal', 2), op('± 20–49 %', 1), op('± 50 % o más', 0)] },
+      { t: 'Conciencia', ops: [op('Despierto', 2), op('Despierta al llamarlo', 1), op('No responde', 0)] },
+      { t: 'Saturación de oxígeno', ops: [op('> 92 % al aire ambiente', 2), op('Necesita O₂ para mantener > 90 %', 1), op('< 90 % aun con O₂', 0)] },
+    ],
+    max: 10,
+    interp: (s) => s >= 9 ? r('≥ 9: criterio de alta de la sala de recuperación', 'verde') : s >= 7 ? r('7–8: continuar en recuperación y reevaluar', 'amarillo') : r('≤ 6: vigilancia estrecha, avisar al anestesiólogo', 'rojo'),
+    nota: 'Aldrete JA, J Clin Anesth 1995. Se registra en el formulario 019.',
+  },
+  vip: {
+    nombre: 'Flebitis (escala VIP)', cat: 'Seguridad del paciente', icono: '💉', carr: 'enfermeria',
+    items: [{ t: '¿Cómo está el sitio del catéter?', ops: [op('Sano', 0), op('Uno de estos: dolor leve o enrojecimiento leve', 1), op('Dos de estos: dolor, eritema, hinchazón', 2), op('Todos: dolor en el trayecto, eritema, induración', 3), op('Todos y cordón venoso palpable', 4), op('Todos, cordón venoso y fiebre', 5)] }],
+    interp: (s) => s === 0 ? r('0: sin signos — observar el sitio', 'verde') : s === 1 ? r('1: posible flebitis — observar de cerca', 'amarillo') : s === 2 ? r('2: flebitis temprana — retirar el catéter y canalizar en otro sitio', 'naranja') : s === 3 ? r('3: flebitis moderada — retirar, canalizar en otro sitio y considerar tratamiento', 'naranja') : r(`${s}: tromboflebitis — retirar, iniciar tratamiento y avisar al médico`, 'rojo'),
+    nota: 'Jackson A, Nurs Times 1998 (Visual Infusion Phlebitis score). Registrar en la nota de enfermería.',
+  },
+  // ───── Odontología ─────
+  asa: {
+    nombre: 'Clasificación ASA (estado físico)', cat: 'Riesgo antes de atender', icono: '🩺', carr: 'odontologia',
+    items: [{ t: '¿Cómo está el paciente?', ops: [op('ASA I · sano', 1), op('ASA II · enfermedad sistémica leve y controlada (HTA o diabetes controlada, fumador, embarazo, obesidad IMC 30–40)', 2), op('ASA III · enfermedad sistémica grave que limita (diabetes o HTA mal controladas, EPOC, IMC ≥ 40, infarto o ACV hace > 3 meses)', 3), op('ASA IV · enfermedad grave que amenaza la vida (infarto o ACV < 3 meses, angina inestable, insuficiencia cardiaca descompensada)', 4), op('ASA V · moribundo', 5)] }],
+    interp: (s) => s <= 2 ? r('Atención odontológica habitual en el consultorio', 'verde') : s === 3 ? r('Atender con precauciones: sesiones cortas, control de signos vitales y anestesia con poco vasoconstrictor; interconsulta médica si no está controlado', 'naranja') : r('Solo urgencias para aliviar dolor o infección; tratamiento electivo diferido. Referir a un establecimiento con capacidad resolutiva', 'rojo'),
+    nota: 'American Society of Anesthesiologists, ASA Physical Status Classification System (actualización 2020).',
+  },
+  mdas: {
+    nombre: 'Ansiedad dental (MDAS)', cat: 'Conducta y ansiedad', icono: '😟', carr: 'odontologia',
+    intro: 'Pregúntele al paciente cómo se sentiría en cada situación.',
+    items: ['Si mañana tuviera que ir al dentista', 'Sentado en la sala de espera', 'Cuando está por empezar a usar la fresa en un diente', 'Cuando le van a hacer una limpieza', 'Cuando le van a poner anestesia en la encía']
+      .map((t) => ({ t, ops: [op('Tranquilo', 1), op('Un poco nervioso', 2), op('Bastante nervioso', 3), op('Muy nervioso', 4), op('Extremadamente nervioso', 5)] })),
+    max: 25,
+    interp: (s) => s >= 19 ? r('≥ 19: ansiedad dental extrema (posible fobia) — citas cortas, explicar cada paso, valorar referencia a psicología', 'rojo') : s >= 11 ? r('11–18: ansiedad moderada — explicar antes de cada paso, acordar una señal para parar, técnica indolora', 'naranja') : r('5–10: ansiedad baja', 'verde'),
+    nota: 'Humphris GM et al., Community Dent Health 1995 (Modified Dental Anxiety Scale).',
+  },
+  frankl: {
+    nombre: 'Frankl (conducta del niño en la consulta)', cat: 'Conducta y ansiedad', icono: '🧒', carr: 'odontologia',
+    items: [{ t: '¿Cómo se comporta el niño?', ops: [op('1 · Definitivamente negativa: rechaza el tratamiento, llora con fuerza, miedo intenso', 1), op('2 · Negativa: poco dispuesto, signos de rechazo leves (retraído, malhumorado)', 2), op('3 · Positiva: acepta el tratamiento con cautela, sigue instrucciones', 3), op('4 · Definitivamente positiva: buena relación, interesado, disfruta', 4)] }],
+    interp: (s) => s === 1 ? r('Definitivamente negativa: solo urgencias; decir-mostrar-hacer en varias citas cortas; considerar referir a odontopediatría', 'rojo') : s === 2 ? r('Negativa: decir-mostrar-hacer, refuerzo positivo, presencia del padre o madre, citas cortas', 'naranja') : s === 3 ? r('Positiva: puede tratarse con decir-mostrar-hacer y refuerzo positivo', 'verde') : r('Definitivamente positiva: tratamiento habitual', 'verde'),
+    nota: 'Frankl SN et al., J Dent Child 1962. Técnicas según la guía de manejo de conducta de la AAPD.',
+  },
 };
 
 // ───────── Calculadoras numéricas ─────────
@@ -453,6 +528,67 @@ export const CALCULOS = {
         html: `<p>Colesterol no-HDL: <b>${Math.round(noHdl)} mg/dL</b></p>`, detalle: 'Friedewald 1972: CT − HDL − TG/5. La meta de LDL depende del riesgo cardiovascular (ver HEARTS).' };
     },
   },
+  // ───── Enfermería ─────
+  sc: {
+    nombre: 'Superficie corporal (Mosteller)', cat: 'Cálculos', icono: '📐', carr: 'enfermeria',
+    campos: [['peso', 'Peso (kg)', 0.1], ['talla', 'Talla (cm)', 0.1]],
+    calc(d) {
+      const p = n(d.peso), t = n(d.talla); if (!p || !t) return null;
+      const sc = Math.sqrt(p * t / 3600);
+      return { grande: `${(Math.round(sc * 100) / 100).toLocaleString('es-EC')} m²`, c: 'verde', txt: 'Superficie corporal', detalle: 'Mosteller RD, N Engl J Med 1987: √(peso × talla / 3600). Se usa para dosis por m² y líquidos.' };
+    },
+  },
+  holliday: {
+    nombre: 'Líquidos de mantenimiento en niños (Holliday-Segar)', cat: 'Cálculos', icono: '🍼', carr: 'enfermeria',
+    campos: [['peso', 'Peso (kg)', 0.1]],
+    calc(d) {
+      const p = n(d.peso); if (!p) return null;
+      const dia = p <= 10 ? 100 * p : p <= 20 ? 1000 + 50 * (p - 10) : 1500 + 20 * (p - 20);
+      const hora = p <= 10 ? 4 * p : p <= 20 ? 40 + 2 * (p - 10) : 60 + (p - 20);
+      const tope = Math.min(dia, 2400);
+      return { grande: `${Math.round(tope).toLocaleString('es-EC')} mL/día`, c: 'verde', txt: `≈ ${Math.round(Math.min(hora, 100))} mL/h (regla 4-2-1)`,
+        html: `<p>Microgotas/min = mL/h → <b>${Math.round(Math.min(hora, 100))} microgotas/min</b></p>${dia > 2400 ? '<p class="peq">Se limita al máximo del adulto: 2 400 mL/día (100 mL/h).</p>' : ''}<p class="peq">En niños hospitalizados se recomiendan soluciones isotónicas con dextrosa. Ajustar si hay deshidratación, fiebre, pérdidas o restricción hídrica, y vigilar diuresis y sodio.</p>`,
+        detalle: 'Holliday MA, Segar WE, Pediatrics 1957: 100 mL/kg los primeros 10 kg, 50 mL/kg los siguientes 10 y 20 mL/kg por cada kg sobre 20. Soluciones isotónicas: guía AAP 2018.' };
+    },
+  },
+  // ───── Odontología ─────
+  pa_odo: {
+    nombre: 'Presión arterial antes de la atención', cat: 'Riesgo antes de atender', icono: '🩺', carr: 'odontologia',
+    campos: [['pas', 'PA sistólica (mmHg)'], ['pad', 'PA diastólica (mmHg)']],
+    extra: '<label class="check"><input type="checkbox" name="sintomas"> Tiene dolor de pecho, dolor de cabeza intenso, visión borrosa, falta de aire o confusión</label>',
+    calc(d) {
+      const a = n(d.pas), b = n(d.pad); if (!a || !b) return null;
+      if (d.sintomas && (a >= 180 || b >= 110)) return { grande: `${a}/${b} mmHg`, c: 'rojo', txt: 'Posible emergencia hipertensiva: no atender, activar la referencia de emergencia (ECU 911)' };
+      if (a >= 180 || b >= 110) return { grande: `${a}/${b} mmHg`, c: 'rojo', txt: '≥ 180/110: diferir el tratamiento electivo y referir a control médico. Solo manejo del dolor o la infección sin procedimientos invasivos', html: '<p class="peq">Repite la toma tras 5 minutos de reposo antes de decidir.</p>' };
+      if (a >= 160 || b >= 100) return { grande: `${a}/${b} mmHg`, c: 'naranja', txt: '160–179 / 100–109: se puede atender con precaución — citas cortas, control del dolor, poco vasoconstrictor; referir a control médico' };
+      if (a >= 140 || b >= 90) return { grande: `${a}/${b} mmHg`, c: 'amarillo', txt: '140–159 / 90–99: atención habitual; recomendar control de la presión' };
+      return { grande: `${a}/${b} mmHg`, c: 'verde', txt: '< 140/90: atención habitual' };
+    },
+    nota: 'Umbral de 180/110 mmHg para diferir la atención electiva: American Dental Association (Oral Health Topics: Hypertension).',
+  },
+  inr_odo: {
+    nombre: 'INR y extracciones (pacientes con warfarina)', cat: 'Riesgo antes de atender', icono: '🩸', carr: 'odontologia',
+    campos: [['inr', 'INR (tomado en las últimas 72 horas)', 0.1]],
+    calc(d) {
+      const i = n(d.inr); if (!i) return null;
+      if (i >= 4) return { grande: `INR ${i.toLocaleString('es-EC')}`, c: 'rojo', txt: '≥ 4: no hacer extracciones ni procedimientos que sangren. Referir al médico que controla la anticoagulación' };
+      return { grande: `INR ${i.toLocaleString('es-EC')}`, c: 'verde', txt: '< 4: se puede hacer la extracción sin suspender la warfarina',
+        html: '<ul class="clave-lista"><li>Atender temprano en el día y al inicio de la semana.</li><li>Empezar por un área limitada (pocas piezas) y medir el sangrado.</li><li>Medidas locales: hemostático en el alvéolo (celulosa oxidada o gelatina), sutura y gasa con presión 20 minutos.</li><li>Analgesia con paracetamol; evitar AINE.</li></ul>' };
+    },
+    nota: 'Scottish Dental Clinical Effectiveness Programme (SDCEP), Management of Dental Patients Taking Anticoagulants or Antiplatelet Drugs, 2015.',
+  },
+  glu_odo: {
+    nombre: 'Glucemia antes de la atención (diabetes)', cat: 'Riesgo antes de atender', icono: '🍬', carr: 'odontologia',
+    campos: [['glu', 'Glucemia capilar (mg/dL)']],
+    calc(d) {
+      const g = n(d.glu); if (!g) return null;
+      if (g < 70) return { grande: `${g} mg/dL`, c: 'rojo', txt: '< 70: hipoglucemia — dar 15 g de azúcar (3 cucharaditas en agua o jugo), repetir la glucemia en 15 minutos y no atender hasta corregir' };
+      if (g > 300) return { grande: `${g} mg/dL`, c: 'rojo', txt: '> 300: diferir el tratamiento electivo y referir a control médico; si hay infección, manejo de urgencia y referencia' };
+      if (g > 200) return { grande: `${g} mg/dL`, c: 'naranja', txt: '201–300: solo procedimientos no invasivos o de urgencia; recomendar control médico' };
+      return { grande: `${g} mg/dL`, c: 'verde', txt: '70–200: se puede atender. Que haya comido y tomado su medicación; citas por la mañana' };
+    },
+    nota: 'Little JW et al., Dental Management of the Medically Compromised Patient (Elsevier). Usar como orientación junto con la evaluación clínica.',
+  },
 };
 
 // ───────── Dosis pediátricas (por peso) ─────────
@@ -488,18 +624,29 @@ function calcDosis(x, peso) {
 const TODAS = () => ({ ...Object.fromEntries(Object.entries(ESCALAS).map(([k, v]) => [k, { ...v, k, es: 'escala' }])), ...Object.fromEntries(Object.entries(CALCULOS).map(([k, v]) => [k, { ...v, k, es: 'calc' }])),
   dosis: { k: 'dosis', nombre: 'Dosis pediátricas por peso', cat: 'Pediatría', icono: '💊', es: 'dosis' } });
 
+// Herramientas propias de cada carrera: med: true (Medicina) o carr: 'enfermeria' | 'odontologia'
+const deCarrera = (x) => (x.med ? 'medicina' : x.carr || '');
+const GRUPOS_CALC = {
+  medicina: { titulo: '🧮 Calculadoras de Medicina', buscar: 'Buscar: Wells, Centor, sodio…' },
+  enfermeria: { titulo: '🧮 Calculadoras de Enfermería', buscar: 'Buscar: FLACC, Morse, flebitis…' },
+  odontologia: { titulo: '🧮 Calculadoras de Odontología', buscar: 'Buscar: ASA, INR, ansiedad…' },
+};
+const grupoDe = (params) => (params.get('med') === '1' ? 'medicina' : GRUPOS_CALC[params.get('carr')] ? params.get('carr') : '');
+const paramGrupo = (g) => (g === 'medicina' ? 'med=1' : 'carr=' + g);
+
 export function vistaEscalas(root, ctx, params) {
-  const pid = params.get('paciente') || '', soloMed = params.get('med') === '1';
-  const esMed = (ctx.perfil?.carrera || 'medicina') === 'medicina';
-  const todas = Object.fromEntries(Object.entries(TODAS()).filter(([, x]) => soloMed ? x.med : (!x.med || esMed)));
+  const pid = params.get('paciente') || '', grupo = grupoDe(params);
+  const carrera = ctx.perfil?.carrera || 'medicina';
+  const todas = Object.fromEntries(Object.entries(TODAS()).filter(([, x]) => grupo ? deCarrera(x) === grupo : (!deCarrera(x) || deCarrera(x) === carrera)));
   const cats = [...new Set(Object.values(todas).map((x) => x.cat))];
-  root.innerHTML = `<h1>${soloMed ? '🧮 Calculadoras de Medicina' : '📏 Escalas y cálculos'}</h1>${soloMed ? '<p class="muted peq">Cada una indica su fuente. Son apoyo a tu criterio clínico.</p>' : ''}<input id="q" class="buscar" type="search" placeholder="${soloMed ? 'Buscar: Wells, Centor, sodio…' : 'Buscar: Glasgow, Barthel, dosis…'}" value="${esc(params.get('q') || '')}"><div id="l"></div>`;
+  const G = GRUPOS_CALC[grupo];
+  root.innerHTML = `<h1>${G ? G.titulo : '📏 Escalas y cálculos'}</h1>${G ? '<p class="muted peq">Cada una indica su fuente. Son apoyo a tu criterio clínico.</p>' : ''}<input id="q" class="buscar" type="search" placeholder="${G ? G.buscar : 'Buscar: Glasgow, Barthel, dosis…'}" value="${esc(params.get('q') || '')}"><div id="l"></div>`;
   const pintar = () => {
     const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const q = norm(root.querySelector('#q').value);
     root.querySelector('#l').innerHTML = cats.map((c) => {
       const xs = Object.values(todas).filter((x) => x.cat === c && (!q || norm(x.nombre + ' ' + x.cat).includes(q)));
-      return xs.length ? `<h2 class="peq">${esc(c)}</h2><div class="herrs">${xs.map((x) => `<a class="herr listo" href="#/escala?id=${x.k}${pid ? '&paciente=' + pid : ''}${soloMed ? '&med=1' : ''}"><b>${x.icono} ${esc(x.nombre)}</b></a>`).join('')}</div>` : '';
+      return xs.length ? `<h2 class="peq">${esc(c)}</h2><div class="herrs">${xs.map((x) => `<a class="herr listo" href="#/escala?id=${x.k}${pid ? '&paciente=' + pid : ''}${grupo ? '&' + paramGrupo(grupo) : ''}"><b>${x.icono} ${esc(x.nombre)}</b></a>`).join('')}</div>` : '';
     }).join('');
   };
   root.querySelector('#q').oninput = pintar; pintar();
@@ -512,8 +659,9 @@ export async function vistaEscala(root, ctx, params) {
   registrarUso('escala:' + id);
   const pid = params.get('paciente') || '';
   const p = pid ? await obtener('pacientes', pid) : null;
-  const volver = params.get('med') === '1' ? '#/escalas?med=1' : `#/escalas${pid ? '?paciente=' + pid : ''}`;
-  const cab = `<a href="${volver}" class="volver">← ${params.get('med') === '1' ? 'Calculadoras' : 'Escalas'}</a><h1>${x.icono} ${esc(x.nombre)}</h1>${p ? `<p class="muted">${esc(nombreP(p))}</p>` : ''}`;
+  const grupo = grupoDe(params);
+  const volver = grupo ? '#/escalas?' + paramGrupo(grupo) : `#/escalas${pid ? '?paciente=' + pid : ''}`;
+  const cab = `<a href="${volver}" class="volver">← ${grupo ? 'Calculadoras' : 'Escalas'}</a><h1>${x.icono} ${esc(x.nombre)}</h1>${p ? `<p class="muted">${esc(nombreP(p))}</p>` : ''}`;
 
   if (x.es === 'dosis') {
     root.innerHTML = `${cab}<form class="form" onsubmit="return false"><label>Peso (kg)<input id="peso" type="number" step="0.1" inputmode="decimal" autofocus></label></form>

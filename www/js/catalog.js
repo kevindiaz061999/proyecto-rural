@@ -125,6 +125,8 @@ export const CATEGORIAS = [
   ]},
   { id: 'escalas', carreras: [M, E], nombre: 'Escalas clínicas', color: '#be123c', icono: '📊', items: [
     { id: 'calc-med', nombre: 'Calculadoras de Medicina', desc: 'CURB-65, Centor, Wells, PERC, Alvarado, FINDRISC, Bishop, CHA₂DS₂-VA, HAS-BLED, Child-Pugh, Westley, sodio y calcio corregidos, anion gap, osmolaridad, Parkland, QTc, LDL', estado: 'listo', ruta: '#/escalas?med=1', carreras: [M] },
+    { id: 'calc-enf', nombre: 'Calculadoras de Enfermería', desc: 'FLACC, RASS, Morse, Aldrete, flebitis (VIP), superficie corporal y líquidos de mantenimiento en niños', estado: 'listo', ruta: '#/escalas?carr=enfermeria', carreras: [E] },
+    { id: 'calc-odo', nombre: 'Calculadoras de Odontología', desc: 'ASA, presión arterial, INR, glucemia antes de atender, ansiedad dental (MDAS) y conducta del niño (Frankl)', estado: 'listo', ruta: '#/escalas?carr=odontologia', carreras: [O] },
     { id: 'escalas', nombre: 'Escalas clínicas', desc: 'Glasgow, NEWS2, qSOFA, APGAR, Barthel, PHQ-9, Edimburgo… guardadas en la ficha', estado: 'listo', ruta: '#/escalas' },
     { id: 'news2', nombre: 'NEWS2', desc: 'Alerta temprana en adultos', estado: 'listo', ruta: '#/escala?id=news2' },
     { id: 'salud-mental', nombre: 'PHQ-9 / GAD-7 / Edimburgo', desc: 'Tamizaje de depresión y ansiedad', estado: 'listo', ruta: '#/escalas?q=salud' },
