@@ -695,7 +695,7 @@ async function biblioteca(c) {
     if (ds.bdel) {
       const d = doc(ds.bdel); if (!confirm(`¿Borrar “${d.titulo}”? Los estudiantes ya no lo verán.`)) return;
       await q(supa.from('biblioteca').delete().eq('id', d.id));
-      await supa.storage.from('biblioteca').remove([d.archivo]);
+      if (!String(d.archivo).startsWith('drive:')) await supa.storage.from('biblioteca').remove([d.archivo]);
       toast('Documento borrado'); return recargar();
     }
     if (ds.bedit) {

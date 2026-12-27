@@ -37,7 +37,15 @@ export async function cargarBiblioteca() {
 
 // Abrir (ver) o descargar con un enlace temporal. La ventana se abre antes de esperar, para que el navegador no la bloquee.
 export async function abrirDoc(d, modo) {
-  if (!supa || !navigator.onLine) return toast('Necesitas internet para abrir o descargar el documento', 'error');
+  if (!navigator.onLine) return toast('Necesitas internet para abrir o descargar el documento', 'error');
+  // Documento guardado en Google Drive (archivo = 'drive:<id>', compartido con "Cualquier persona con el enlace")
+  if (String(d.archivo).startsWith('drive:')) {
+    const id = d.archivo.slice(6);
+    const url = modo === 'descargar' ? `https://drive.google.com/uc?export=download&id=${id}` : `https://drive.google.com/file/d/${id}/view`;
+    if (!window.open(url, '_blank')) location.href = url;
+    return;
+  }
+  if (!supa) return toast('Necesitas internet para abrir o descargar el documento', 'error');
   const ventana = window.open('', '_blank');   // también para descargar: en la app instalada del iPhone no saca al estudiante de Rural360
   const { data, error } = await supa.storage.from('biblioteca').createSignedUrl(d.archivo, 3600, modo === 'descargar' ? { download: d.nombre_archivo } : undefined);
   if (error || !data?.signedUrl) { ventana?.close(); return toast('No se pudo abrir el documento. Intenta de nuevo.', 'error'); }
