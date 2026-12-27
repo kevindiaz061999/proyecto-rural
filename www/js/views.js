@@ -1,5 +1,5 @@
 // Pantallas principales de Rural360
-import { resumenClases } from './clases.js';
+import { resumenClases, miniatura } from './clases.js';
 import { tarjetaInicio as tarjetaCronograma } from './cronograma.js';
 import { listar, obtener, guardar, borrar, exportarTodo } from './db.js';
 import { estado as syncEstado, registrarUso, supa } from './sync.js';
@@ -177,7 +177,7 @@ export async function vistaInicio(root, ctx) {
   </section>
   ${await tarjetaCronograma().catch(() => '')}
   ${await (async () => { const rc = await resumenClases(); if (!rc) return '';
-    return `<a class="card card-clases" href="${rc.seguir ? '#/clase?id=' + rc.seguir.id : '#/clases'}">${rc.seguir ? `<img src="https://i.ytimg.com/vi/${rc.seguir.youtube_id}/hqdefault.jpg" alt="" loading="lazy">` : '<span class="cc-ico">🎬</span>'}
+    return `<a class="card card-clases" href="${rc.seguir ? '#/clase?id=' + rc.seguir.id : '#/clases'}">${rc.seguir ? `<img src="${miniatura(rc.seguir.youtube_id)}" alt="" loading="lazy">` : '<span class="cc-ico">🎬</span>'}
       <div><small>🎬 CLASES · ${rc.vistas}/${rc.total} vistas</small><b>${rc.seguir ? (rc.enCurso ? 'Continúa: ' : rc.vistas ? 'Sigue con: ' : 'Empieza: ') + esc(rc.seguir.titulo) : '¡Viste todas las clases! 🎉'}</b>
       <div class="barra"><div style="width:${Math.round(100 * rc.vistas / rc.total)}%"></div></div></div><i>▶</i></a>`; })()}
   ${p.rol === 'admin' ? `<a class="card card-docente" href="#/admin"><span>🎓</span><div><b>Panel del docente</b><p>Estudiantes, códigos de acceso, errores, sugerencias, versiones y avisos.</p></div><i>→</i></a>` : ''}

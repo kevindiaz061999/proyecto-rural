@@ -6,7 +6,11 @@ import { proximaSesion } from './cronograma.js';
 import { materialesDeClase, tarjetaDoc, conectarBotones } from './biblioteca.js';
 
 const K_CAT = 'clases:cat', K_PROG = 'clases:prog', K_PEND = 'clases:pend';
-const miniatura = (yt, alta = false) => `https://i.ytimg.com/vi/${yt}/${alta ? 'hq720' : 'hqdefault'}.jpg`;
+// youtube_id guarda el video: 11 caracteres = YouTube · 'drive:<id>' = video de Google Drive (compartido con el enlace).
+export const esDrive = (v) => String(v || '').startsWith('drive:');
+const idDrive = (v) => String(v).slice(6);
+export const miniatura = (v, alta = false) => esDrive(v) ? `https://drive.google.com/thumbnail?id=${idDrive(v)}&sz=w${alta ? 1280 : 640}` : `https://i.ytimg.com/vi/${v}/${alta ? 'hq720' : 'hqdefault'}.jpg`;
+export const linkVideo = (v, inicio = 0) => esDrive(v) ? `https://drive.google.com/file/d/${idDrive(v)}/view` : `https://www.youtube.com/watch?v=${v}${inicio ? `&t=${inicio}s` : ''}`;
 
 // Saca el ID de 11 caracteres de cualquier link de YouTube (watch, youtu.be, shorts, embed, live) o del ID suelto.
 export function idYouTube(txt) {
@@ -14,6 +18,14 @@ export function idYouTube(txt) {
   if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
   const m = s.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live|v)\/)([A-Za-z0-9_-]{11})/);
   return m ? m[1] : null;
+}
+// YouTube o Google Drive (drive.google.com/file/d/ID/…, open?id=ID, uc?id=ID). Devuelve el valor para youtube_id.
+export function idVideo(txt) {
+  const s = String(txt || '').trim();
+  if (/^drive:[A-Za-z0-9_-]{20,}$/.test(s)) return s;
+  const d = s.match(/drive\.google\.com\/(?:file\/d\/|(?:open|uc)\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{20,})/);
+  if (d) return 'drive:' + d[1];
+  return idYouTube(s);
 }
 
 const durTxt = (min) => !min ? '' : min >= 60 ? `${Math.floor(min / 60)} h ${min % 60 ? (min % 60) + ' min' : ''}`.trim() : `${min} min`;
@@ -216,7 +228,7 @@ export async function vistaClase(root, ctx, params) {
   let prog = await progreso();
   const p0 = prog[c.id];
   const inicio = p0 && !p0.v && p0.s > 10 ? Math.floor(p0.s - 3) : 0;
-  const linkYT = `https://www.youtube.com/watch?v=${c.youtube_id}${inicio ? `&t=${inicio}s` : ''}`;
+  const linkYT = linkVideo(c.youtube_id, inicio), drive = esDrive(c.youtube_id);
 
   const episodios = () => lista.map((e, i) => { const p = prog[e.id], pc = pct(p);
     return `<a class="nf-ep ${e.id === c.id ? 'on' : ''}" href="#/clase?id=${e.id}">
@@ -235,7 +247,7 @@ export async function vistaClase(root, ctx, params) {
       <div class="nf-acciones">
         <button id="visto" class="nf-btn ${p0?.v ? 'nf-btn-ok' : 'nf-btn-sec'}">${p0?.v ? '✓ Vista' : '✓ Marcar como vista'}</button>
         ${sig ? `<a class="nf-btn nf-btn-play" href="#/clase?id=${sig.id}">Siguiente ▶</a>` : ''}
-        <a class="nf-btn nf-btn-sec" href="${linkYT}" target="_blank" rel="noopener">Abrir en YouTube ↗</a>
+        <a class="nf-btn nf-btn-sec" href="${linkYT}" target="_blank" rel="noopener">${drive ? 'Abrir en Drive ↗' : 'Abrir en YouTube ↗'}</a>
       </div>
       ${(() => { const e = (cat.examenes || []).find((x) => x.clase_id === c.id && x.n); if (!e) return ''; const nt = cat.notas?.[e.id];
         return `<a class="nf-exboton" href="#/examen?id=${e.id}"><span>📝</span><div><b>Examen de esta clase · ${e.n} casos clínicos</b><small>${nt ? `Tu mejor nota: ${nt.mejor}% · ${nt.n} intento(s)` : '¿Entendiste el manejo? Ponte a prueba con casos del rural.'}${e.publicado === false ? ' · (borrador, solo tú lo ves)' : ''}</small></div><i>→</i></a>`; })()}
@@ -293,6 +305,14 @@ export async function vistaClase(root, ctx, params) {
     auto.onclick = (e) => { const a = e.target.closest('button')?.dataset.a; if (!a) return; clearInterval(t); auto.hidden = true; if (a === 'ya') location.hash = `#/clase?id=${sig.id}`; };
   };
 
+  if (drive) {
+    // Google Drive: su propio reproductor (no avisa el minuto; se marca como empezada y el estudiante marca "vista").
+    caja.outerHTML = `<iframe src="https://drive.google.com/file/d/${idDrive(c.youtube_id)}/preview" title="${esc(c.titulo)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+    root.querySelector('.nf-player').insertAdjacentHTML('afterend', `<p class="muted peq nf-drive-nota">Si el video no carga, usa <a href="${linkYT}" target="_blank" rel="noopener">Abrir en Drive ↗</a>.</p>`);
+    if (!p0) guardarProgreso(c.id, { s: 1 });
+    limpiar();
+    return;
+  }
   try {
     const YT = await cargarApiYT();
     if (!vivo()) return limpiar();

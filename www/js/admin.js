@@ -2,7 +2,7 @@
 import { supa } from './sync.js';
 import { CARRERAS, PROVINCIAS } from './catalog.js';
 import { esc, toast, fmtFecha, fmtHora, formData, descargar, csv, hoyISO, modal } from './ui.js';
-import { idYouTube } from './clases.js';
+import { idVideo, miniatura, linkVideo } from './clases.js';
 import { plataformaDe, finDe } from './cronograma.js';
 import { kv } from './db.js';
 import { dinero } from './cuenta.js';
@@ -441,6 +441,7 @@ const CARR_OPC = (sel) => Object.entries(CARRERAS).map(([k, v]) => `<label class
 const leerCarreras = (d) => { const l = Object.keys(CARRERAS).filter((k) => d['car_' + k]); return l.length === Object.keys(CARRERAS).length || !l.length ? null : l; };
 
 async function tituloYouTube(id) {
+  if (id.startsWith('drive:')) return null;   // Drive no da el título sin iniciar sesión
   try {
     const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`);
     if (r.ok) return (await r.json()).title || null;
@@ -480,9 +481,10 @@ async function clases(c) {
   ${mods.length ? `<form id="fv" class="card form">
     <h2 class="peq">Agregar clases</h2>
     <fieldset class="checks"><legend>¿En qué módulo(s)? Marca varios para que la clase salga en varias carreras</legend>${modChecks([mods[0].id])}</fieldset>
-    <label>Links de YouTube (uno por línea)
-      <textarea name="links" rows="4" required placeholder="https://youtu.be/XXXXXXXXXXX&#10;https://youtu.be/YYYYYYYYYYY | Título de la clase | 45"></textarea></label>
-    <p class="muted">Formato opcional por línea: <code>link | título | minutos</code>. Si no pones título, se toma el de YouTube.</p>
+    <label>Links de YouTube o de Google Drive (uno por línea)
+      <textarea name="links" rows="4" required placeholder="https://youtu.be/XXXXXXXXXXX&#10;https://drive.google.com/file/d/…/view | Título de la clase | 45"></textarea></label>
+    <p class="muted">Formato opcional por línea: <code>link | título | minutos</code>. Si no pones título, se toma el de YouTube (en los de Drive escribe el título).</p>
+    <p class="muted">Videos de Drive: en Drive → Compartir → Acceso general → <b>Cualquier persona con el enlace</b> (Lector). Si no, los estudiantes no los pueden ver.</p>
     <button class="btn">Agregar</button>
   </form>` : ''}
   <div id="lm">${mods.map((m) => { const l = porMod(m.id); return `<section class="card adm-mod">
@@ -490,7 +492,7 @@ async function clases(c) {
       <small class="muted">Orden ${m.orden} · ${l.length} clases · ${m.carreras ? m.carreras.map((k) => CARRERAS[k]?.nombre).join(', ') : 'Todas las carreras'}</small></div>
       <div class="adm-btns"><button class="btn btn-sm btn-borde" data-medit="${m.id}">✏️</button><button class="btn btn-sm btn-borde" data-mpub="${m.id}">${m.publicado ? '🙈 Ocultar' : '👁 Publicar'}</button><button class="btn btn-sm btn-borde" data-mdel="${m.id}">🗑</button></div></div>
     <ul class="adm-clases">${l.map((x, i) => `<li>
-      <img src="https://i.ytimg.com/vi/${x.youtube_id}/default.jpg" alt="" width="80" height="60" loading="lazy">
+      <img src="${miniatura(x.youtube_id)}" alt="" width="80" height="60" loading="lazy">
       <div><b>${i + 1}. ${esc(x.titulo)}</b>${x.publicada ? '' : ' <span class="rojo">(oculta)</span>'}<br><small class="muted">${x.duracion_min ? x.duracion_min + ' min · ' : ''}👀 ${abiertas[x.id] || 0} · ✓ ${vistas[x.id] || 0}</small>${(() => { const o = mismas(x).filter((y) => y.id !== x.id).map((y) => modId(y.modulo_id)).filter(Boolean); return o.length ? `<br><small class="tambien">También en: ${o.map((om) => esc(om.titulo)).join(' · ')}</small>` : ''; })()}</div>
       <div class="adm-btns">
         <button class="btn btn-sm btn-borde" data-sub="${x.id}" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
@@ -518,7 +520,7 @@ async function clases(c) {
       const malos = [], filas = [], orden = Object.fromEntries(destinos.map((m) => [m.id, Math.max(0, ...porMod(m.id).map((x) => x.orden))]));
       for (const l of lineas) {
         const [link, tit, min] = l.split('|').map((s) => s.trim());
-        const id = idYouTube(link);
+        const id = idVideo(link);
         if (!id) { malos.push(link); continue; }
         const titulo = tit || (await tituloYouTube(id)) || 'Clase';
         for (const m of destinos) {
@@ -528,7 +530,7 @@ async function clases(c) {
       }
       if (filas.length) await q(supa.from('clases').insert(filas));
       toast(`${filas.length} clase(s) agregada(s)${malos.length ? ` · ${malos.length} link(s) no válidos` : ''}`, malos.length ? 'error' : 'ok');
-      if (malos.length) alert('Estos links no son de YouTube:\n' + malos.join('\n'));
+      if (malos.length) alert('Estos links no son de YouTube ni de Google Drive:\n' + malos.join('\n'));
       recargar();
     } finally { btn.disabled = false; }
   };
@@ -601,10 +603,10 @@ async function clases(c) {
         <label>Descripción / temas<textarea name="descripcion" rows="4">${esc(x.descripcion || '')}</textarea></label>
         <div class="dos"><label>Duración (min)<input name="duracion_min" type="number" min="0" value="${x.duracion_min || ''}"></label>
         <label>Módulo<select name="modulo_id">${mods.map((m) => `<option value="${m.id}" ${m.id === x.modulo_id ? 'selected' : ''}>${esc(m.titulo)}</option>`).join('')}</select></label></div>
-        <label>Link de YouTube<input name="link" value="https://youtu.be/${x.youtube_id}"></label>
+        <label>Link de YouTube o de Google Drive<input name="link" value="${linkVideo(x.youtube_id)}"></label>
         <div class="dos"><button type="button" class="btn btn-borde" data-cerrar>Cancelar</button><button class="btn">Guardar</button></div></form>`, { onMount: (el, cerrar) => {
         el.querySelector('form').onsubmit = async (ev) => { ev.preventDefault(); const d = formData(ev.target);
-          const yt = idYouTube(d.link); if (!yt) return toast('Ese link no es de YouTube', 'error');
+          const yt = idVideo(d.link); if (!yt) return toast('Ese link no es de YouTube ni de Google Drive', 'error');
           await q(supa.from('clases').update({ titulo: d.titulo, descripcion: d.descripcion || null, duracion_min: +d.duracion_min || null, modulo_id: d.modulo_id, youtube_id: yt }).eq('id', x.id));
           cerrar(); toast('Clase actualizada'); recargar(); };
       } });
